@@ -137,8 +137,8 @@ export class Aldea extends Phaser.Scene {
     this.medir();
     const c = aPantallaX(16, 15.4);
     this.gestos.x = c;
-    // con el teléfono acostado la barra de arriba taparía la huerta, lo primero que hay que tocar
-    this.gestos.y = aPantallaY(16.4, 15.4) - (this.scale.width > this.scale.height * 1.4 ? 90 : 0);
+    // la barra de arriba no tiene que tapar la huerta, que es lo primero que hay que tocar
+    this.gestos.y = aPantallaY(16.4, 15.4) - 90;
     this.gestos.zoom = this.zoomBase();
     this.gestos.actualizar(0);
     this.scale.on('resize', this.medir, this);

@@ -24,11 +24,11 @@ const paso = (texto, bien, dato = '') => { if (!bien) mal++; console.log(`${bien
 let sharp = null;
 try { ({ default: sharp } = await import('sharp')); } catch { /* sin sharp no hay fotos */ }
 const captura = () => execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 28 });
-/** Parte de la pantalla, de 0 a 1, más verde o azul que roja: el pasto y el mar. La portada y la carga son todas de barro. */
-async function verdor() {
-  const d = await sharp(captura()).resize(60, 120, { fit: 'fill' }).removeAlpha().raw().toBuffer();
+/** Parte de la mitad de abajo de la pantalla, de 0 a 1, del color del papel: el cartel de bienvenida. La portada y la carga no tienen nada así. */
+async function cartel() {
+  const d = await sharp(captura()).resize(60, 120, { fit: 'fill' }).extract({ left: 0, top: 60, width: 60, height: 60 }).removeAlpha().raw().toBuffer();
   let n = 0;
-  for (let i = 0; i < d.length; i += 3) if (Math.max(d[i + 1], d[i + 2]) > d[i] * 1.06 + 3) n++;
+  for (let i = 0; i < d.length; i += 3) if (d[i] > 235 && d[i + 1] > 222 && d[i + 2] > 195 && d[i] - d[i + 2] > 10) n++;
   return n / (d.length / 3);
 }
 /** Si en la pantalla hay letras claras y nada oscuro: la página de aviso, y no la portada con el dragón. */
@@ -149,8 +149,8 @@ try {
   if (modo === 'portada') {
     let v = 0;
     const t = Date.now();
-    while (v < 0.3 && Date.now() - t < 90000) { await espera(1500); v = await verdor(); }
-    paso('se llega a ver la aldea', v >= 0.3, `${Math.round((Date.now() - t) / 1000)} s, ${Math.round(v * 100)} % de pasto y mar`);
+    while (v < 0.08 && Date.now() - t < 90000) { await espera(1500); v = await cartel(); }
+    paso('se llega a ver la aldea, con el cartel de bienvenida', v >= 0.08, `${Math.round((Date.now() - t) / 1000)} s, ${Math.round(v * 100)} % de papel`);
     await espera(2500); await foto('juego');
     paso('la app sigue al frente', alFrente());
   } else if (modo === 'nube') {

@@ -105,6 +105,8 @@ export interface DatosDragon extends Combate {
 export type TipoSoplo = 'fuego' | 'cura' | 'viento' | 'corteza' | 'hielo' | 'destello' | 'vapor' | 'estrellas' | 'alud' | 'vidrio' | 'molde';
 export interface Soplo {
   nombre: string;
+  /** para el botón, donde hay poco lugar */
+  corto?: string;
   texto: string;
   tipo: TipoSoplo;
   radio: number;
@@ -127,11 +129,11 @@ export const DRAGONES: Record<Especie, DatosDragon> = {
   candil: { ...vuelo, nombre: 'Candil', vida: 990, dano: 42, cadencia: 1.6, vel: 1.7, incuba: 5400, lena: 420, texto: 'Sale de noche y las polillas lo siguen en fila.', soplo: { nombre: 'Destello', texto: 'Encandila: los enemigos no pegan y reciben más daño.', tipo: 'destello', radio: 2.8, fuerza: 50, dura: 3.5 } },
 
   // ---- solo nacen en el nidal
-  vaporina: { ...vuelo, nombre: 'Vaporina', vida: 1340, dano: 40, cadencia: 1.5, vel: 1.8, incuba: 3600, lena: 480, mezcla: ['hornalla', 'nenufaria'], texto: 'Mitad tetera, mitad nube. Silba cuando está contenta.', soplo: { nombre: 'Vapor tibio', texto: 'Quema y frena a los enemigos, y cura a tu gente.', tipo: 'vapor', radio: 2.5, fuerza: 150, dura: 4, amigos: { cura: 170 } } },
-  obsidiana: { ...vuelo, nombre: 'Obsidiana', vida: 1760, dano: 47, cadencia: 1.7, vel: 1.4, coraza: 3, incuba: 5400, lena: 560, mezcla: ['hornalla', 'cerroverde'], texto: 'Piedra que alguna vez fue fuego. Se acuerda de los dos.', soplo: { nombre: 'Vidrio hirviente', texto: 'La llamarada más fuerte de todas.', tipo: 'vidrio', radio: 2, fuerza: 330 } },
-  estelaria: { ...vuelo, nombre: 'Estelaria', vida: 1180, dano: 46, cadencia: 1.3, vel: 2.2, incuba: 7200, lena: 640, mezcla: ['papalote', 'candil'], texto: 'Lleva el cielo de noche cosido en las alas.', soplo: { nombre: 'Lluvia de estrellas', texto: 'Cae sobre un grupo grande y lo encandila.', tipo: 'estrellas', radio: 3.2, fuerza: 170, dura: 2.6 } },
+  vaporina: { ...vuelo, nombre: 'Vaporina', vida: 1340, dano: 40, cadencia: 1.5, vel: 1.8, incuba: 3600, lena: 480, mezcla: ['hornalla', 'nenufaria'], texto: 'Mitad tetera, mitad nube. Silba cuando está contenta.', soplo: { nombre: 'Vapor tibio', corto: 'Vapor', texto: 'Quema y frena a los enemigos, y cura a tu gente.', tipo: 'vapor', radio: 2.5, fuerza: 150, dura: 4, amigos: { cura: 170 } } },
+  obsidiana: { ...vuelo, nombre: 'Obsidiana', vida: 1760, dano: 47, cadencia: 1.7, vel: 1.4, coraza: 3, incuba: 5400, lena: 560, mezcla: ['hornalla', 'cerroverde'], texto: 'Piedra que alguna vez fue fuego. Se acuerda de los dos.', soplo: { nombre: 'Vidrio hirviente', corto: 'Vidrio', texto: 'La llamarada más fuerte de todas.', tipo: 'vidrio', radio: 2, fuerza: 330 } },
+  estelaria: { ...vuelo, nombre: 'Estelaria', vida: 1180, dano: 46, cadencia: 1.3, vel: 2.2, incuba: 7200, lena: 640, mezcla: ['papalote', 'candil'], texto: 'Lleva el cielo de noche cosido en las alas.', soplo: { nombre: 'Lluvia de estrellas', corto: 'Estrellas', texto: 'Cae sobre un grupo grande y lo encandila.', tipo: 'estrellas', radio: 3.2, fuerza: 170, dura: 2.6 } },
   morrena: { ...vuelo, nombre: 'Morrena', vida: 1980, dano: 43, cadencia: 1.8, vel: 1.3, coraza: 4, incuba: 7200, lena: 640, mezcla: ['cerroverde', 'carambara'], texto: 'Avanza un paso por año. En batalla se apura un poco.', soplo: { nombre: 'Alud', texto: 'Congela, frena por un buen rato y protege a tu gente.', tipo: 'alud', radio: 2.6, fuerza: 120, dura: 2, amigos: { escudo: 140 } } },
-  arcillon: { ...vuelo, nombre: 'Arcillón', vida: 2300, dano: 54, cadencia: 1.5, vel: 1.7, coraza: 4, incuba: 10800, lena: 900, texto: 'El primero de todos. Tiene parches de cada dragón que vino después.', soplo: { nombre: 'Volver a moldear', texto: 'Cura, protege y anima a tu gente.', tipo: 'molde', radio: 4, fuerza: 300, dura: 8, amigos: { escudo: 200, animo: 5 } } },
+  arcillon: { ...vuelo, nombre: 'Arcillón', vida: 2300, dano: 54, cadencia: 1.5, vel: 1.7, coraza: 4, incuba: 10800, lena: 900, texto: 'El primero de todos. Tiene parches de cada dragón que vino después.', soplo: { nombre: 'Volver a moldear', corto: 'Moldear', texto: 'Cura, protege y anima a tu gente.', tipo: 'molde', radio: 4, fuerza: 300, dura: 8, amigos: { escudo: 200, animo: 5 } } },
 };
 export const ESPECIES = Object.keys(DRAGONES) as Especie[];
 
@@ -141,7 +143,7 @@ export interface DatosHeroe extends Combate {
   texto: string;
   /** qué hay que hacer para que venga */
   llega: { texto: string; casa?: number; mision?: string; fortalezas?: number };
-  poder: { nombre: string; texto: string; tipo: 'llamarada' | 'muralla' | 'flechas' | 'abrazo'; radio: number; fuerza: number; dura?: number; cada: number };
+  poder: { nombre: string; corto?: string; texto: string; tipo: 'llamarada' | 'muralla' | 'flechas' | 'abrazo'; radio: number; fuerza: number; dura?: number; cada: number };
 }
 
 export const HEROES: Record<HeroeId, DatosHeroe> = {
@@ -153,17 +155,17 @@ export const HEROES: Record<HeroeId, DatosHeroe> = {
   cantaro: {
     nombre: 'Don Cántaro', lema: 'Guardián de la plaza', vida: 1900, dano: 40, area: 0.8, alcance: 1.1, cadencia: 1.5, vel: 1.15, radio: 0.44, coraza: 6, prefiere: 'torres',
     texto: 'Lo rompieron tres veces y las tres se pegó solo.', llega: { texto: 'Mejora el Salón de los Héroes a nivel 2 y gana «Estampida»', casa: 2, mision: 'dunas-3' },
-    poder: { nombre: 'Muralla de barro', texto: 'Todos los enemigos cercanos lo atacan a él, y tu gente recibe un escudo.', tipo: 'muralla', radio: 3.6, fuerza: 240, dura: 6, cada: 20 },
+    poder: { nombre: 'Muralla de barro', corto: 'Muralla', texto: 'Todos los enemigos cercanos lo atacan a él, y tu gente recibe un escudo.', tipo: 'muralla', radio: 3.6, fuerza: 240, dura: 6, cada: 20 },
   },
   brisa: {
     nombre: 'Brisa', lema: 'Arquera de la cumbre', vida: 760, dano: 52, alcance: 5.2, cadencia: 1, vel: 1.6, radio: 0.3, proyectil: 'flecha', busca: 'lejos',
     texto: 'Escucha el viento antes de soltar la cuerda. Nunca dice qué le contesta.', llega: { texto: 'Vence al Rey Reseco', casa: 2, mision: 'cumbre-4' },
-    poder: { nombre: 'Lluvia de flechas', texto: 'Diez flechas para quienes estén más cerca.', tipo: 'flechas', radio: 6, fuerza: 90, cada: 16 },
+    poder: { nombre: 'Lluvia de flechas', corto: 'Flechas', texto: 'Diez flechas para quienes estén más cerca.', tipo: 'flechas', radio: 6, fuerza: 90, cada: 16 },
   },
   grumo: {
     nombre: 'Grumo', lema: 'Hecho con lo que sobró', vida: 1150, dano: 30, alcance: 1, cadencia: 1.3, vel: 1.5, radio: 0.36, coraza: 3,
     texto: 'Nadie lo terminó de amasar. A él le gusta así.', llega: { texto: 'Toma cuatro fortalezas', casa: 3, fortalezas: 4 },
-    poder: { nombre: 'Abrazo tibio', texto: 'Cura a tu gente y le da ánimo.', tipo: 'abrazo', radio: 4, fuerza: 260, dura: 5, cada: 18 },
+    poder: { nombre: 'Abrazo tibio', corto: 'Abrazo', texto: 'Cura a tu gente y le da ánimo.', tipo: 'abrazo', radio: 4, fuerza: 260, dura: 5, cada: 18 },
   },
 };
 export const HEROE_IDS = Object.keys(HEROES) as HeroeId[];

@@ -9,6 +9,7 @@ import { cargarFuerte, cargarSuelos } from '../escena/fabricar';
 import { soltarHojas } from '../escena/hojas';
 import { Batalla, CUESTA, HUMO_MAX, type Ejercito, type Figura } from '../nucleo/batalla';
 import type { Ganado } from '../nucleo/juego';
+import { pedido, pelear } from '../nucleo/pronostico';
 import { planoDeAldea, type Rival } from '../nucleo/rivales';
 import type { Especie, HeroeId, ResecoId, TropaId } from '../nucleo/tipos';
 import { dibujoDe, laureles } from './comun';
@@ -21,6 +22,8 @@ const PRONOSTICOS: [number, string, string][] = [[0.99, 'Van con ventaja', 'bien
 const reloj = (seg: number) => `${Math.floor(Math.max(0, seg) / 60)}:${String(Math.floor(Math.max(0, seg)) % 60).padStart(2, '0')}`;
 const especie = (f: { tipo: string }) => DRAGONES[f.tipo.replace('_adulto', '') as Especie];
 const nombreJefe = (f: Figura) => f.c.nombre;
+/** nombre que entra debajo de un botón */
+const corto = (p: { nombre: string; corto?: string }) => p.corto ?? p.nombre;
 
 /** Antes, durante y después de una pelea: misiones, grietas en la aldea, asaltos y desafíos. */
 export class BatallaUI {
@@ -29,6 +32,8 @@ export class BatallaUI {
   private dragones: number[] = [];
   private heroes: HeroeId[] = [];
   private turno = 0;
+  /** el hilo del pronóstico; null si este navegador no deja abrirlo */
+  private hilo: Worker | null | undefined;
   private b: Batalla | null = null;
   private combate: Combate | null = null;
   private barra: HTMLElement | null = null;
@@ -63,7 +68,7 @@ export class BatallaUI {
     const veces = j.e.estrellas[id] ?? 0, tomas = f ? j.e.asaltos[f.id] ?? 0 : 0, repite = rival !== null && j.desafiada(rival.clave, hoy());
     const vista = plano && croquis(plano, rival?.j);
     this.ui.abrir({
-      titulo: plano?.nombre ?? m?.nombre ?? 'Defender la aldea', icono: f ? 'i_fortaleza' : rival ? 'i_laurel' : m ? 'i_ataque' : 'i_defensa', clase: 'alto preparar', alCerrar: () => { this.turno++; },
+      titulo: plano?.nombre ?? m?.nombre ?? 'Defender la aldea', icono: f ? 'i_fortaleza' : rival ? 'i_laurel' : m ? 'i_ataque' : 'i_defensa', clase: 'alto preparar', alCerrar: () => { this.turno++; this.hilo?.postMessage(null); },
       cuerpo: () => {
         const hay = TROPA_IDS.filter((t) => (j.e.tropas[t] ?? 0) > 0), listos = j.dragonesListos(), cansados = j.e.dragones.filter((d) => d.fase === 'adulto' && !listos.includes(d));
         const nadie = !Object.values(this.tropas).some(Boolean) && !this.dragones.length && !this.heroes.length;
@@ -108,30 +113,37 @@ export class BatallaUI {
 
   private nueva(id: string, e: Ejercito, semilla: number): Batalla { return new Batalla(this.plano?.id ?? id, e, semilla, app.juego, this.plano); }
 
-  /** Pelea varias veces de mentira, de a poco, para decir qué tan difícil será. */
+  /** Pelea varias veces de mentira para decir qué tan difícil será: en otro hilo o, si no se puede, de a poco. */
   private pronosticar(id: string): void {
-    const yo = ++this.turno, e = this.ejercito();
-    if (!Object.keys(e.tropas).length && !e.dragones.length && !e.heroes?.length) return;
-    const VECES = this.plano ? 2 : 5;
-    let gana = 0, k = 0, b: Batalla | null = null;
-    const trozo = () => {
-      if (yo !== this.turno) return;
-      const t = performance.now();
-      while (performance.now() - t < 7) {
-        if (!b) { b = this.nueva(id, e, 1000 + k * 7919); b.auto = true; }
-        for (let i = 0; i < 12 && !b.fin; i++) b.paso();
-        if (!b.fin) continue;
-        gana += this.plano ? Math.min(1, b.estrellas() / 2.6) : b.fin.gana ? 1 : 0;
-        b = null;
-        k++;
-        if (k < VECES && !this.plano) continue;
-        const [, texto, clase] = PRONOSTICOS.find(([q]) => gana / k >= q)!, p = document.getElementById('pronostico');
-        if (p) { p.className = `pronostico ${clase}`; p.querySelector('b')!.textContent = texto; }
-        if (k >= VECES) return;
-      }
-      setTimeout(trozo, 9);
+    const turno = ++this.turno, e = this.ejercito();
+    if (!Object.keys(e.tropas).length && !e.dragones.length && !e.heroes?.length) { this.hilo?.postMessage(null); return; }
+    const p = pedido(this.plano?.id ?? id, e, app.juego.e, this.plano, this.plano ? 3 : 5), minimo = this.plano ? 1 : 3;
+    let k = 0;
+    const llega = (parte: number) => {
+      const caja = document.getElementById('pronostico');
+      if (++k < minimo || !caja) return;
+      const [, texto, clase] = PRONOSTICOS.find(([q]) => parte >= q)!;
+      caja.className = `pronostico ${clase}`;
+      caja.querySelector('b')!.textContent = texto;
     };
-    setTimeout(trozo, 60);
+    const aqui = () => {
+      const pelea = pelear(p);
+      const trozo = () => {
+        for (const t = performance.now(); performance.now() - t < 7;) {
+          if (turno !== this.turno) return;
+          const r = pelea.next();
+          if (r.done) return;
+          if (r.value !== null) llega(r.value);
+        }
+        setTimeout(trozo, 9);
+      };
+      setTimeout(trozo, 60);
+    };
+    try { this.hilo ??= this.hilo === undefined ? new Worker(new URL('./pronostico.worker.ts', import.meta.url), { type: 'module' }) : null; } catch { this.hilo = null; }
+    if (!this.hilo) { aqui(); return; }
+    this.hilo.onmessage = (m: MessageEvent<{ turno: number; parte: number }>) => { if (m.data.turno === this.turno) llega(m.data.parte); };
+    this.hilo.onerror = (m) => { m.preventDefault(); this.hilo = null; if (turno === this.turno) aqui(); };
+    this.hilo.postMessage({ turno, p });
   }
 
   async empezar(id: string): Promise<void> {
@@ -218,10 +230,10 @@ export class BatallaUI {
     const b = this.b!;
     const poder = (id: string, icono: HTMLElement, texto: string, cuesta: number, fn: () => void) => h('button', { type: 'button', class: `poder ${cuesta ? '' : 'heroe'}`, 'data-id': id, 'data-cuesta': cuesta, al: { click: fn } }, h('span', { class: 'disco' }, icono, !cuesta && h('span', { class: 'espera' })), h('span', { class: 'rotulo' }, texto), cuesta > 0 && h('span', { class: 'precio-humo' }, String(cuesta)));
     document.getElementById('b-poderes')!.replaceChildren(
-      ...b.heroes().map((f) => poder(`h${f.id}`, retrato(f.tipo, 46), HEROES[f.heroe!].poder.nombre, 0, () => { if (f.vida <= 0) return; if (b.poder(f)) return; this.ui.aviso(f.recarga > 0 ? 'Todavía no está listo' : 'No hay nadie a su alcance'); suena('no'); })),
+      ...b.heroes().map((f) => poder(`h${f.id}`, retrato(f.tipo, 46), corto(HEROES[f.heroe!].poder), 0, () => { if (f.vida <= 0) return; if (b.poder(f)) return; this.ui.aviso(f.recarga > 0 ? 'Todavía no está listo' : 'No hay nadie a su alcance'); suena('no'); })),
       poder('animo', dib('i_ataque', 38), 'Ánimo', CUESTA.animo, () => { if (!b.animar()) this.sinHumo(); else this.combate!.apuntando = false; }),
       poder('ollazo', dib('i_olla', 40), 'Ollazo', CUESTA.ollazo, () => { if (b.humo < CUESTA.ollazo) { this.sinHumo(); return; } this.combate!.apuntando = !this.combate!.apuntando; suena('toque'); }),
-      ...b.dragones().map((f) => poder(`d${f.id}`, retrato(f.tipo, 46), especie(f).soplo.nombre, CUESTA.soplo, () => { if (f.vida <= 0) return; if (!b.soplar(f)) { if (b.humo < CUESTA.soplo) this.sinHumo(); else this.ui.aviso('No hay nadie a su alcance'); } })));
+      ...b.dragones().map((f) => poder(`d${f.id}`, retrato(f.tipo, 46), corto(especie(f).soplo), CUESTA.soplo, () => { if (f.vida <= 0) return; if (!b.soplar(f)) { if (b.humo < CUESTA.soplo) this.sinHumo(); else this.ui.aviso('No hay nadie a su alcance'); } })));
   }
 
   /** Fila con quienes todavía no bajaron. */

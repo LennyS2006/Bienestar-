@@ -1,10 +1,11 @@
+import { readdirSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ADORNOS, EDIFICIOS, OBSTACULOS, TERRENOS } from '../src/datos/edificios';
 import { ENCARGOS } from '../src/datos/encargos';
 import { MISIONES, REGIONES } from '../src/datos/misiones';
 import { CUANTOS, nombreAldea } from '../src/datos/nombres';
 import recursos from '../src/datos/recursos.json';
-import { DRAGONES, RESECOS, TROPAS } from '../src/datos/tropas';
+import { DRAGONES, HEROES, RESECOS, TROPAS } from '../src/datos/tropas';
 import { COMIDAS_CRIA, Juego, sanear, xpPara } from '../src/nucleo/juego';
 import { LADO, casilla, estadoInicial } from '../src/nucleo/mundo';
 import { Impedimento, RECURSOS, type Pieza } from '../src/nucleo/tipos';
@@ -84,6 +85,15 @@ describe('datos', () => {
     for (const id of Object.keys(TERRENOS)) expect(piezas[id], id).toBeTruthy();
     for (const id of [...Object.keys(TROPAS), ...Object.keys(RESECOS)]) expect(piezas[id], id).toBeTruthy();
     for (const id of Object.keys(DRAGONES)) for (const f of ['huevo', 'cria', 'adulto']) expect(piezas[`${id}_${f}`]).toBeTruthy();
+  });
+
+  it('todo lo que se mueve tiene sus animaciones, y las hojas están en su carpeta', () => {
+    const piezas = recursos.piezas as unknown as Record<string, { anim?: Record<string, unknown> }>, hojas = new Set(readdirSync('public/recursos/anim'));
+    const tiene = (id: string, ...cuales: string[]) => { for (const a of cuales) { expect(piezas[id]?.anim?.[a], `${id} ${a}`).toBeTruthy(); expect(hojas.has(`${id}_${a}.webp`), `${id}_${a}.webp`).toBe(true); } };
+    for (const id of [...Object.keys(TROPAS), ...Object.keys(HEROES)]) tiene(id, 'camina', 'ataca');
+    for (const id of Object.keys(RESECOS)) tiene(id, 'camina', 'ataca');
+    for (const id of Object.keys(DRAGONES)) { tiene(`${id}_adulto`, 'camina', 'vuelo', 'ataca'); tiene(`${id}_cria`, 'camina', 'vuelo'); }
+    for (const id of ['aldeano', 'aldeana', 'gallina', 'cerdito', 'llama', 'armadillo', 'gato', 'carpincho', 'pato', 'velero']) tiene(id, 'camina');
   });
 
   it('los encargos y las misiones apuntan a cosas que existen', () => {

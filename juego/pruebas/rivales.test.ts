@@ -3,6 +3,7 @@ import { ADORNOS, EDIFICIOS, OBSTACULOS } from '../src/datos/edificios';
 import { Batalla, type Ejercito } from '../src/nucleo/batalla';
 import { Juego } from '../src/nucleo/juego';
 import { LADO, casilla, estadoInicial } from '../src/nucleo/mundo';
+import { pedido, pelear } from '../src/nucleo/pronostico';
 import { aldeaInventada, planoDeAldea, rivalesDelDia, type Rival } from '../src/nucleo/rivales';
 import type { Pieza } from '../src/nucleo/tipos';
 import { desempacar, empacar } from '../src/nube/aldea_publica';
@@ -71,6 +72,23 @@ describe('rivales del día', () => {
     expect(l.map(forma)).toEqual(rivalesDelDia(yo, '2026-12-30').map(forma));
     expect(l.map(forma)).not.toEqual(rivalesDelDia(yo, '2026-12-31').map(forma));
     for (const r of l) expect(Math.abs(r.j.tinaja - yo.tinaja)).toBeLessThanOrEqual(1);
+  });
+});
+
+describe('pronóstico', () => {
+  it('peleando en otro hilo sale lo mismo que peleando aquí', () => {
+    const yo = new Juego(estadoInicial(0, 9), () => 0), e: Ejercito = { tropas: { lancero: 5, arquera: 3 }, dragones: [], niveles: {} };
+    for (const id of ['llano-2', 'desafio'] as const) {
+      const plano = id === 'desafio' ? planoDeAldea(rival(aldeaInventada(41, 1))) : null;
+      // el viaje entre hilos copia los datos: aquí se hace lo mismo
+      const partes = [...pelear(structuredClone(pedido(plano?.id ?? id, e, yo.e, plano, 2)))].filter((n) => n !== null);
+      const b = new Batalla(plano?.id ?? id, e, 1000 + 7919, yo, plano);
+      b.auto = true;
+      while (!b.fin) b.paso();
+      expect(partes).toHaveLength(2);
+      expect(partes[0]).toBe(plano ? Math.min(1, b.estrellas() / 2.6) : b.fin.gana ? 1 : 0);
+      for (const n of partes) expect(n >= 0 && n <= 1).toBe(true);
+    }
   });
 });
 

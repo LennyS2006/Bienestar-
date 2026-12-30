@@ -6383,7 +6383,46 @@
      228.0
     ]
    },
-   "animaciones": {},
+   "animaciones": {
+    "camina": {
+     "archivo": "dragones/vaporina_cria_camina.png",
+     "cuadro": [
+      408,
+      332
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      145,
+      264
+     ]
+    },
+    "vuelo": {
+     "archivo": "dragones/vaporina_cria_vuelo.png",
+     "cuadro": [
+      456,
+      400
+     ],
+     "cuadros": 6,
+     "fps": 8,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      147,
+      335
+     ]
+    }
+   },
    "modelo": {
     "archivo": "dragones/vaporina_cria.glb",
     "triangulos": 25744
@@ -6516,7 +6555,46 @@
      225.0
     ]
    },
-   "animaciones": {},
+   "animaciones": {
+    "camina": {
+     "archivo": "dragones/estelaria_cria_camina.png",
+     "cuadro": [
+      368,
+      296
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      146,
+      227
+     ]
+    },
+    "vuelo": {
+     "archivo": "dragones/estelaria_cria_vuelo.png",
+     "cuadro": [
+      414,
+      362
+     ],
+     "cuadros": 6,
+     "fps": 8,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      148,
+      297
+     ]
+    }
+   },
    "modelo": {
     "archivo": "dragones/estelaria_cria.glb",
     "triangulos": 29550
@@ -6649,7 +6727,46 @@
      190.0
     ]
    },
-   "animaciones": {},
+   "animaciones": {
+    "camina": {
+     "archivo": "dragones/morrena_cria_camina.png",
+     "cuadro": [
+      344,
+      280
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      145,
+      208
+     ]
+    },
+    "vuelo": {
+     "archivo": "dragones/morrena_cria_vuelo.png",
+     "cuadro": [
+      386,
+      346
+     ],
+     "cuadros": 6,
+     "fps": 8,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      142,
+      279
+     ]
+    }
+   },
    "modelo": {
     "archivo": "dragones/morrena_cria.glb",
     "triangulos": 29790
@@ -6782,7 +6899,46 @@
      221.0
     ]
    },
-   "animaciones": {},
+   "animaciones": {
+    "camina": {
+     "archivo": "dragones/obsidiana_cria_camina.png",
+     "cuadro": [
+      380,
+      306
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      158,
+      226
+     ]
+    },
+    "vuelo": {
+     "archivo": "dragones/obsidiana_cria_vuelo.png",
+     "cuadro": [
+      418,
+      370
+     ],
+     "cuadros": 6,
+     "fps": 8,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      157,
+      294
+     ]
+    }
+   },
    "modelo": {
     "archivo": "dragones/obsidiana_cria.glb",
     "triangulos": 18206
@@ -6915,7 +7071,46 @@
      208.0
     ]
    },
-   "animaciones": {},
+   "animaciones": {
+    "camina": {
+     "archivo": "dragones/arcillon_cria_camina.png",
+     "cuadro": [
+      390,
+      298
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      155,
+      219
+     ]
+    },
+    "vuelo": {
+     "archivo": "dragones/arcillon_cria_vuelo.png",
+     "cuadro": [
+      436,
+      382
+     ],
+     "cuadros": 6,
+     "fps": 8,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      155,
+      307
+     ]
+    }
+   },
    "modelo": {
     "archivo": "dragones/arcillon_cria.glb",
     "triangulos": 43222
@@ -6940,7 +7135,65 @@
      416.0
     ]
    },
-   "animaciones": {},
+   "animaciones": {
+    "camina": {
+     "archivo": "dragones/arcillon_adulto_camina.png",
+     "cuadro": [
+      760,
+      580
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      293,
+      434
+     ]
+    },
+    "vuelo": {
+     "archivo": "dragones/arcillon_adulto_vuelo.png",
+     "cuadro": [
+      814,
+      692
+     ],
+     "cuadros": 6,
+     "fps": 8,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      299,
+      550
+     ]
+    },
+    "ataca": {
+     "archivo": "dragones/arcillon_adulto_ataca.png",
+     "cuadro": [
+      754,
+      562
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      293,
+      416
+     ]
+    }
+   },
    "modelo": {
     "archivo": "dragones/arcillon_adulto.glb",
     "triangulos": 50838
