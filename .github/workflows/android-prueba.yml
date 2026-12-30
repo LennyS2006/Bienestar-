@@ -109,7 +109,7 @@ jobs:
           echo 'disk.dataPartition.size=6G' >> $ANDROID_AVD_HOME/prueba.avd/config.ini
           nohup $ANDROID_HOME/emulator/emulator -avd prueba -no-window -no-audio -no-boot-anim -no-snapshot -memory 4096 -gpu swiftshader_indirect > emulador.log 2>&1 &
           # listo es que responda diez segundos seguidos: algunos reinician el sistema apenas terminan de encender
-          timeout 420 adb wait-for-device shell 'n=0; while [ $n -lt 5 ]; do if [ "$(getprop sys.boot_completed)" = 1 ] && service check window | grep -q ": found" && cmd package path android > /dev/null 2>&1; then n=$((n+1)); else n=0; fi; sleep 2; done; input keyevent 82'
+          timeout 420 adb wait-for-device shell 'n=0; while [ $n -lt 5 ]; do if [ "$(getprop sys.boot_completed)" = 1 ] && [ "$(am get-started-user-state 0 2> /dev/null)" = RUNNING_UNLOCKED ] && service check window | grep -q ": found"; then n=$((n+1)); else n=0; fi; sleep 2; done; input keyevent 82'
       - run: npm install --no-save --prefix juego sharp@0.34 2>&1 | tail -2
       - if: matrix.modo != 'nube'
         run: node juego/pruebas/android/probar.mjs apk/app-${{ matrix.tipo }}.apk ${{ matrix.modo }}

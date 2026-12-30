@@ -41,7 +41,8 @@ async function seLeeElAviso() {
 /** Foto chica de la pantalla, escrita en el registro para poder verla desde ahí. */
 async function foto(nombre) {
   if (!sharp) return;
-  const png = captura();
+  let png;
+  try { png = captura(); } catch { console.log(`  (sin foto «${nombre}»: la herramienta de capturas de este Android falló)`); return; }
   const { width: w, height: h } = await sharp(png).metadata();
   const t = (await sharp(png).resize(w > h ? { height: 330 } : { width: 330 }).jpeg({ quality: 58 }).toBuffer()).toString('base64'), n = Math.ceil(t.length / 3000);
   for (let i = 0; i < n; i++) console.log(`FOTO|${nombre}|${i}|${n}|${t.slice(i * 3000, (i + 1) * 3000)}`);
@@ -78,7 +79,12 @@ async function entrar() {
   throw new Error('el WebView no apareció');
 }
 
-const abre = () => sh(`am start -W -n ${APP}/.MainActivity`).match(/TotalTime: (\d+)/)?.[1] ?? '?';
+/** Abre la app y devuelve cuánto tardó. Un Android recién encendido puede rechazarla unos segundos, hasta que termina de desbloquearse. */
+function abre() {
+  for (let i = 0; ; i++) {
+    try { return sh(`am start -W -n ${APP}/.MainActivity`).match(/TotalTime: (\d+)/)?.[1] ?? '?'; } catch (e) { if (i >= 14) throw e; execFileSync('sleep', ['2']); }
+  }
+}
 const alFrente = () => sh('dumpsys activity activities').split('\n').some((l) => /(m|top)ResumedActivity/.test(l) && l.includes(APP));
 const partida = (v) => v.mira(`Capacitor.nativePromise('Preferences', 'get', { key: 'barro-y-brasa' }).then((r) => r.value ? JSON.parse(r.value) : null)`);
 async function listo(v, s = 60) { for (let i = 0; i < s * 2; i++) { if (await v.mira(`!document.getElementById('carga')`)) return true; await espera(500); } return false; }
@@ -125,7 +131,7 @@ async function probarNube() {
 
 function registro() {
   const t = adb('logcat', '-d', '-v', 'brief');
-  const serio = t.split('\n').filter((l) => /FATAL EXCEPTION|E\/AndroidRuntime|E\/Capacitor|ANR in com\.barroybrasa|Fatal signal/.test(l) || (/Capacitor\/Console/.test(l) && /^E\//.test(l)));
+  const serio = t.split('\n').filter((l) => !/\(screencap\)/.test(l)).filter((l) => /FATAL EXCEPTION|E\/AndroidRuntime|E\/Capacitor|ANR in com\.barroybrasa|Fatal signal/.test(l) || (/Capacitor\/Console/.test(l) && /^E\//.test(l)));
   paso('sin fallas en el registro del teléfono', serio.length === 0, serio.length);
   for (const l of serio.slice(0, 25)) console.log('     ', l.slice(0, 260));
 }
