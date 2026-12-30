@@ -88,9 +88,9 @@ function abre() {
 const alFrente = () => sh('dumpsys activity activities').split('\n').some((l) => /(m|top)ResumedActivity/.test(l) && l.includes(APP));
 const partida = (v) => v.mira(`Capacitor.nativePromise('Preferences', 'get', { key: 'barro-y-brasa' }).then((r) => r.value ? JSON.parse(r.value) : null)`);
 async function listo(v, s = 60) { for (let i = 0; i < s * 2; i++) { if (await v.mira(`!document.getElementById('carga')`)) return true; await espera(500); } return false; }
-/** Toca con el dedo el centro de un elemento de la página. */
+/** Toca con el dedo el centro de un elemento de la página. Con un WebView viejo la página no llega al borde: la franja de la cámara queda afuera, a la izquierda. */
 async function toca(v, sel) {
-  const q = await v.mira(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const r = e.getBoundingClientRect(), k = devicePixelRatio; return [(r.x + r.width / 2) * k, (r.y + r.height / 2) * k]; })()`);
+  const q = await v.mira(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const r = e.getBoundingClientRect(), k = devicePixelRatio, x0 = screen.orientation.angle === 90 ? Math.max(screen.width, screen.height) - innerWidth : 0; return [(x0 + r.x + r.width / 2) * k, (r.y + r.height / 2) * k]; })()`);
   if (!q) return false;
   sh(`input tap ${Math.round(q[0])} ${Math.round(q[1])}`);
   await espera(900);
@@ -227,7 +227,7 @@ try {
       paso('el diálogo de bienvenida se cierra al tocar', !(await v.mira(`Boolean(document.querySelector('.velo'))`)));
       await foto('aldea');
       paso('se abre el panel de construir', (await toca(v, '[data-id=construir]')) && (await hasta(v, hay('.hoja'), 10)));
-      await foto('construir');
+      await espera(1800); await foto('construir');
       sh('input keyevent 4');
       paso('el botón atrás cierra el panel', (await hasta(v, `!${hay('.hoja')}`, 10)) && alFrente());
       paso('el juego se ve horizontal', await v.mira(ACOSTADO), await v.mira('innerWidth + " × " + innerHeight'));
