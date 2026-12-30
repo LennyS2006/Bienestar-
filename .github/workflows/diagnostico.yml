@@ -17,13 +17,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { api: '37.2', gpu: auto }
-          - { api: '37.2', gpu: lavapipe }
-          - { api: '37.2', gpu: swangle_indirect }
-          - { api: '37.0', gpu: auto }
-          - { api: '36.1', gpu: auto }
-          - { api: '36.1', gpu: lavapipe }
-    name: Android ${{ matrix.api }} ${{ matrix.gpu }}
+          - { api: '37.2', arreglo: gl }
+          - { api: '37.2', arreglo: sinvulkan }
+          - { api: '37.0', arreglo: gl }
+          - { api: '36.1', arreglo: gl }
+    name: Android ${{ matrix.api }} ${{ matrix.arreglo }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -53,11 +51,13 @@ jobs:
           echo no | $T/avdmanager create avd -n prueba -k "$IMAGEN" -d pixel_5 > /dev/null
           sed -i '/^disk.dataPartition.size/d' $ANDROID_AVD_HOME/prueba.avd/config.ini
           echo 'disk.dataPartition.size=6G' >> $ANDROID_AVD_HOME/prueba.avd/config.ini
-          $ANDROID_HOME/emulator/emulator -version | head -2
-          $ANDROID_HOME/emulator/emulator -help-gpu | head -40 || true
-          nohup $ANDROID_HOME/emulator/emulator -avd prueba -no-window -no-audio -no-boot-anim -no-snapshot -memory 4096 -gpu ${{ matrix.gpu }} > emulador.log 2>&1 &
-          timeout 300 adb wait-for-device shell 'n=0; while [ $n -lt 5 ]; do if [ "$(getprop sys.boot_completed)" = 1 ] && [ "$(am get-started-user-state 0 2> /dev/null)" = RUNNING_UNLOCKED ] && service check window | grep -q ": found"; then n=$((n+1)); else n=0; fi; sleep 2; done; input keyevent 82'
+          nohup $ANDROID_HOME/emulator/emulator -avd prueba -no-window -no-audio -no-boot-anim -no-snapshot -memory 4096 -gpu swiftshader_indirect ${{ matrix.arreglo == 'sinvulkan' && '-feature -Vulkan' || '' }} > emulador.log 2>&1 &
+          if [ ${{ matrix.arreglo }} = gl ]; then
+            adb wait-for-device root; sleep 3
+            adb wait-for-device shell 'setprop debug.renderengine.backend skiaglthreaded; setprop debug.hwui.renderer skiagl; stop; sleep 2; start; getprop debug.renderengine.backend'
+          fi
+          timeout 240 adb wait-for-device shell 'n=0; while [ $n -lt 5 ]; do if [ "$(getprop sys.boot_completed)" = 1 ] && [ "$(am get-started-user-state 0 2> /dev/null)" = RUNNING_UNLOCKED ] && service check window | grep -q ": found"; then n=$((n+1)); else n=0; fi; sleep 2; done; input keyevent 82'
       - run: npm install --no-save --prefix juego sharp@0.34 2>&1 | tail -2
       - run: node juego/pruebas/android/probar.mjs apk/app-debug.apk completa
       - if: always()
-        run: grep -iE "gpu|vulkan|render|gles|swift|lava" emulador.log | head -30; adb logcat -d -v brief | grep -iE "surfaceflinger.*(F/|abort)|F/libc|FATAL EXCEPTION" | head -20
+        run: grep -iE "gpu|vulkan|render|gles|swift|lava" emulador.log | head -30; adb logcat -d -v brief | grep -iE "surfaceflinger.*(F/|abort)|F/libc|FATAL EXCEPTION" | head -20; adb logcat -b crash -d -v brief | grep -A12 "Abort message" | head -40
