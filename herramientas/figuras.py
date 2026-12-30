@@ -25,7 +25,7 @@ def greca_plana(g, r, n, m, y): [plate([(r*.72*math.sin(a-.17), r*.72*math.cos(a
 def en_mano(b, k=-1): return grp('mano', (k*.070, -.145, -.120), b)
 
 def aldeano():
-    G = persona('piel2', 'tela_crema', manga='tela_crema'); h = G['h']; pelo(h, 'pelo'); q = grp('sombrero', (0, .035, .095), h, (-.42, 0, 0)); loft([(.225, 0), (.235, .008), (.225, .018), (.125, .035), (.115, .10), (.07, .135), (0, .14)], 'paja', seg=32, parent=q, rib=.02, ribn=28); ring(.122, .012, (0, 0, .042), 'tela_roja', parent=q, seg=24)
+    G = persona('piel2', 'tela_crema', manga='tela_crema'); h = G['h']; pelo(h, 'pelo'); q = grp('sombrero', (0, .035, .095), h, (-.42, 0, 0)); loft([(.225, 0), (.235, .008), (.225, .018), (.125, .035), (.115, .10), (.07, .135), (0, .14)], 'paja', seg=32, parent=q, rib=.02, ribn=28); ring(.122, .012, (0, 0, .042), 'equipo', parent=q, seg=24)
     ring(.10, .034, (0, -.01, .525), 'equipo', parent=G['g'], seg=24, sy=.95); m = en_mano(G['bd']); cyl(.015, .82, (0, 0, -.36), 'madera_clara', seg=8, parent=m); box((.04, .17, .035), (0, -.055, .42), 'hierro', .008, parent=m); box((.10, .025, .10), (0, -.135, .345), 'hierro', .008, parent=m)
 def aldeana():
     G = persona('piel1', 'tela_mostaza', falda=True, manga='tela_crema'); pelo(G['h'], 'pelo', 2); q = grp('panuelo', (0, .02, .03), G['h'], (-.35, 0, 0)); loft([(.186, 0), (.190, .03), (.172, .10), (.115, .16), (0, .19)], 'equipo', seg=30, parent=q); greca(lambda z: .188-.05*z, .012, .04, 14, 'crema', q, out=.004)

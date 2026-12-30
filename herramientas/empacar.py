@@ -1,12 +1,13 @@
 """Arma la carpeta arte/ a partir de lo que deja producir.py.
 
-  python empacar.py PRODUCCION DESTINO
+  python empacar.py PRODUCCION DESTINO [ORDEN]      ORDEN: archivo con un id por línea
 Genera sprites HD y SD, hojas de animación, retratos, modelos, atlas SD y catalogo.json.
 """
 import sys, os, json, glob, shutil
 from concurrent.futures import ProcessPoolExecutor
 from PIL import Image
 import imagequant, oxipng
+from limpieza import sin_motas
 
 SRC, DST = sys.argv[1], sys.argv[2]
 HUELLA = {'muralla_puerta': [3, 1]}
@@ -19,17 +20,17 @@ def guarda(im, path, paleta=False):
 def mitad(im): return im.resize((im.width//2, im.height//2), Image.LANCZOS)
 
 def pieza(f):
-    M = json.load(open(f)); c, i = M['categoria'], M['id']; im = Image.open(f'{SRC}/hd/{c}/{i}.png').convert('RGBA'); assert im.size == (M['w'], M['h']), i
+    M = json.load(open(f)); c, i = M['categoria'], M['id']; im = sin_motas(Image.open(f'{SRC}/hd/{c}/{i}.png')); assert im.size == (M['w'], M['h']), i
     guarda(im, f'{DST}/sprites/hd/{c}/{i}.png'); guarda(mitad(im), f'{DST}/sprites/sd/{c}/{i}.png')
     h = HUELLA.get(i, [M['casillas']]*2)
     R = dict(id=i, nombre=M['nombre'], categoria=c, casillas=h, sprite=dict(archivo=f'{c}/{i}.png', ancho=M['w'], alto=M['h'], ancla=[M['ax'], M['ay']]), animaciones={})
     g = f'{SRC}/modelos/{c}/{i}.glb'
     if os.path.exists(g): os.makedirs(f'{DST}/modelos/{c}', exist_ok=True); shutil.copy(g, f'{DST}/modelos/{c}/{i}.glb'); R['modelo'] = dict(archivo=f'{c}/{i}.glb', triangulos=M['triangulos'])
     r = f'{SRC}/retratos/{c}/{i}.png'
-    if os.path.exists(r): guarda(Image.open(r).convert('RGBA'), f'{DST}/retratos/{c}/{i}.png', True); R['retrato'] = f'{c}/{i}.png'
+    if os.path.exists(r): guarda(sin_motas(Image.open(r)), f'{DST}/retratos/{c}/{i}.png', True); R['retrato'] = f'{c}/{i}.png'
     return R
 def hoja(f):
-    M = json.load(open(f)); c, n = M['categoria'], f"{M['id']}_{M['anim']}"; im = Image.open(f'{SRC}/hojas/{c}/{n}.png').convert('RGBA'); assert im.size == (M['w']*M['cuadros'], M['h']*4), n
+    M = json.load(open(f)); c, n = M['categoria'], f"{M['id']}_{M['anim']}"; im = sin_motas(Image.open(f'{SRC}/hojas/{c}/{n}.png')); assert im.size == (M['w']*M['cuadros'], M['h']*4), n
     guarda(im, f'{DST}/animaciones/hd/{c}/{n}.png', True); guarda(mitad(im), f'{DST}/animaciones/sd/{c}/{n}.png', True)
     return M['id'], M['anim'], dict(archivo=f'{c}/{n}.png', cuadro=[M['w'], M['h']], cuadros=M['cuadros'], fps=M['fps'], filas=list(M['filas']), ancla=[M['ax'], M['ay']])
 
@@ -51,14 +52,14 @@ def atlas(P):
         pg['fr'][p['id']] = dict(frame=dict(x=x, y=y, w=w, h=h), rotated=False, trimmed=False, spriteSourceSize=dict(x=0, y=0, w=w, h=h), sourceSize=dict(w=w, h=h), anchor=dict(x=a[0], y=a[1]), pivot=dict(x=a[0], y=a[1]))
         p['atlas'] = f'piezas_{pags.index(pg)+1}'
     for i, pg in enumerate(pags, 1):
-        guarda(pg['im'], f'{DST}/atlas/piezas_{i}.png'); json.dump(dict(frames=pg['fr'], meta=dict(app='empacar.py', image=f'piezas_{i}.png', format='RGBA8888', size=dict(w=T, h=T), scale='0.5')), open(f'{DST}/atlas/piezas_{i}.json', 'w'), indent=1)
+        guarda(pg['im'], f'{DST}/atlas/piezas_{i}.png'); json.dump(dict(frames=pg['fr'], meta=dict(app='empacar.py', image=f'piezas_{i}.png', format='RGBA8888', size=dict(w=T, h=T), scale='1')), open(f'{DST}/atlas/piezas_{i}.json', 'w'), indent=1)
     return len(pags)
 
 if __name__ == '__main__':
     with ProcessPoolExecutor(4) as ex:
         P = list(ex.map(pieza, sorted(glob.glob(f'{SRC}/meta/*/*.json')))); H = list(ex.map(hoja, sorted(glob.glob(f'{SRC}/meta_anim/*/*.json'))))
     D = {p['id']: p for p in P}
-    for i, a, m in H: D[i]['animaciones'][a] = m
+    for i, a, m in sorted(H, key=lambda h: ('camina', 'vuelo', 'ataca').index(h[1])): D[i]['animaciones'][a] = m
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     orden = [l.strip() for l in open(sys.argv[3])] if len(sys.argv) > 3 else [p['id'] for p in P]
     P.sort(key=lambda p: (ORDEN.index(p['categoria']), orden.index(p['id']))); n = atlas(P)

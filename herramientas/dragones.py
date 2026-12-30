@@ -180,23 +180,40 @@ def x_nenufaria(c):
     e = c['T'][-1]; k = .5 if b else 1
     for a in (-.75, 0, .75): sheet(lambda u, v: e+Vector((math.cos(a*.9)*.40*u*k, (v-.5)*.16*math.sin(math.pi*min(1, .1+u*.86))*k-.05*u*k, (math.sin(a)*.36*u+.05*u)*k)), 6, 4, ['rosa', 'rosa_claro'], parent=c['c'], thick=.014, stripes=lambda i, j: 1 if i > 4 else 0)
 
+PAPEL = ('ceibo_claro', 'celeste', 'mostaza', 'esmeralda')
+
 def x_papalote(c):
-    h, b = c['h'], c['baby']
+    """Cometa de papel y caña: alas y golilla en rombo, banderines en el lomo y mono_s en la cola."""
+    h, b, g = c['h'], c['baby'], c['g']
+    def cometa(A, B, C_, D_, M, par, r=1.0, orden=(0, 1, 2, 3)):
+        for (p, q), i in zip(((A, B), (B, C_), (C_, D_), (D_, A)), orden):
+            sheet(lambda u, v: M.lerp(p.lerp(q, v), u)+Vector((0, .05*r*math.sin(math.pi*u)*math.sin(math.pi*v), 0)), 6, 6, [PAPEL[i], 'crema'], parent=par, thick=.012, stripes=lambda i_, j: 1 if i_ == 4 else 0)
+        for p, q in ((A, C_), (B, D_)): tube([p, M, q], [.022*r, .026*r, .016*r], 'madera_clara', parent=par, seg=7)
+    def cintas(q, s, par, r=1.0):
+        for i in range(3): tube([q+Vector((0, 0, -.02))*r, q+Vector((s*.05*(i-1), .10, -.16))*r, q+Vector((s*(.09*(i-1)+.04), .13, -.32))*r], [.012, .012, .006], PAPEL[i], parent=par, seg=5)
     for s in (-1, 1):
-        w = c['W'][s]; A, B, C_, D_ = (Vector((s*x, y, z)) for x, y, z in ((.03, .02, .02), (.58, .02, .86), (1.28, .16, .56), (.70, .24, -.06))); M = A.lerp(C_, .46)+Vector((0, -.03, .03))
-        for (p, q), m_ in zip(((A, B), (B, C_), (C_, D_), (D_, A)), (('mostaza', 'crema'), ('granate', 'crema'), ('mostaza', 'crema'), ('granate', 'crema'))):
-            sheet(lambda u, v: M.lerp(p.lerp(q, v), u)+Vector((0, .05*math.sin(math.pi*u)*math.sin(math.pi*v), 0)), 6, 6, list(m_), parent=w, thick=.012, stripes=lambda i, j: 1 if i == 4 else 0)
-        for p, q in ((A, C_), (B, D_)): tube([p, M, q], [.022, .026, .016], 'madera_clara', parent=w, seg=7)
+        w = c['W'][s]; A, B, C_, D_ = (Vector((s*x, y, z)) for x, y, z in ((.03, .02, .02), (.58, .02, .86), (1.28, .16, .56), (.70, .24, -.06)))
+        cometa(A, B, C_, D_, A.lerp(C_, .46)+Vector((0, -.03, .03)), w); cintas(C_, s, w)
         for p in (B, C_, D_): ball(.032, p, 'cobre', parent=w, sub=2)
-        for i in range(3): tube([C_+Vector((0, 0, -.02)), C_+Vector((s*.05*(i-1), .10, -.16)), C_+Vector((s*(.09*(i-1)+.04), .13, -.32))], [.012, .012, .006], ('granate', 'mostaza', 'crema')[i], parent=w, seg=5)
-        sheet(lambda u, v: Vector((s*(.10+.06*u), .06+.36*u+.03*math.sin(u*5), .12+.22*u+(v-.5)*.13*(1-u))), 7, 3, 'granate', parent=h, thick=.014); sheet(lambda u, v: Vector((s*(.14+.10*u), .08+.24*u, .03+.06*u+(v-.5)*.10*(1-u))), 6, 3, 'mostaza', parent=h, thick=.014)
-    def bow(p, u, i, n, par):
-        z = (.12 if not b else .07)*(1-.25*i/n); m_ = ('granate', 'mostaza', 'crema')[i % 3]; q = p-u*(.03)
-        for s in (-1, 1): sheet(lambda a, v: q+Vector((s*z*1.35*a, 0, (v-.5)*z*1.5*a+z*.10))+Vector((0, -.02*a, 0)), 4, 3, m_, parent=par, thick=.016)
+    k = .86 if b else 1.0; T, I, D_, O = (Vector(q)*k for q in ((0, .24, .60), (-.48, .19, .15), (0, .06, -.06), (.48, .19, .15)))
+    cometa(I, T, O, D_, Vector((0, .13, .17))*k, h, .8, (1, 0, 2, 3))
+    for q in (I, T, O): ball(.028, q, 'cobre', parent=h, sub=2)
+    for s, q in ((-1, I), (1, O)): cintas(q, s, h, .62)
+    def mono_(p, u, i, n, par):
+        z = (.12 if not b else .07)*(1-.25*i/n); q = p-u*.03
+        for s in (-1, 1): sheet(lambda a, v: q+Vector((s*z*1.35*a, 0, (v-.5)*z*1.5*a+z*.10))+Vector((0, -.02*a, 0)), 4, 3, PAPEL[i % 4], parent=par, thick=.016)
         ball(z*.30, q+Vector((0, 0, z*.1)), 'cobre', parent=par, sub=2)
-    ridge(c['T'], c['tr'], 4 if b else 6, bow, .30, .97, par=c['c'])
-    def f(p, u, i, n, par): z = .10*(.6 if b else 1); sheet(lambda a, v: p-u*.02+Vector((0, a*z*1.6, 0))+u*z*1.2*(1-a)*v, 4, 3, ('mostaza', 'granate')[i % 2], parent=par, thick=.016)
-    ridge(c['body'], c['br'], 3 if b else 4, f, .05, .9, par=c['g'])
+    ridge(c['T'], c['tr'], 4 if b else 6, mono_, .30, .97, par=c['c'])
+    def banderin(p, u, i, n, par): z = .10*(.6 if b else 1); sheet(lambda a, v: p-u*.02+Vector((0, a*z*1.6, 0))+u*z*1.2*(1-a)*v, 4, 3, PAPEL[(i+1) % 4], parent=par, thick=.016)
+    ridge(c['body'], c['br'], 3 if b else 4, banderin, .05, .9, par=g)
+    # rombos de papel pegados a los costados
+    P = spline(c['body'], 8); R = spline([Vector((*q, 0)) for q in c['br']], 8); m = len(P)-1
+    def en(L, t): t = max(0, min(.9999, t))*m; j = int(t); return L[j].lerp(L[j+1], t-j)
+    for s in (-1, 1):
+        for i, (t, a) in enumerate(((.16, .30), (.36, .72), (.50, .02), (.66, .62), (.84, .12))):
+            def fn(u, v, t=t, a=a):
+                q = t+.085*(u+v-1); f = a+.30*(u-v); r = en(R, q); return en(P, q)+Vector((s*math.cos(f)*r.x*1.02, 0, math.sin(f)*r.y*1.02))
+            sheet(fn, 5, 5, PAPEL[(i+(s > 0)) % 4], parent=g, thick=.008)
 
 def x_cerroverde(c):
     h, g, b = c['h'], c['g'], c['baby']; k = .60 if b else 1; B = Vector(c['body'][1])
@@ -268,7 +285,7 @@ SPECIES = {
     'hornalla': dict(skin='hollin', belly='barro', iris='brasa_fuerte', claw='cobre', extra=x_hornalla, br=[(.27, .27), (.36, .34), (.30, .32)], legs=1.08, tail=[(0, .48, .50), (.03, .88, .36), (.18, 1.18, .24), (.44, 1.32, .30), (.66, 1.26, .50)]),
     'nenufaria': dict(skin='turquesa', belly='crema', iris='rosa', extra=x_nenufaria, flipper=True, mood=.12, neck=[(0, -.24, .56), (0, -.52, .80), (0, -.46, 1.14), (0, -.50, 1.44), (0, -.60, 1.56)], nr=[.24, .16, .115, .105, .12],
         body=[(0, .46, .34), (0, .10, .36), (0, -.24, .46)], br=[(.25, .22), (.33, .28), (.27, .27)], shoulder=(.18, -.02, .60), tail=[(0, .48, .34), (.04, .90, .22), (.22, 1.18, .12), (.50, 1.24, .16), (.70, 1.14, .34)]),
-    'papalote': dict(skin='indigo', belly='mostaza', iris='mostaza', extra=x_papalote, br=[(.18, .18), (.23, .22), (.21, .23)], nr=[.19, .13, .105, .115], legs=.82, mood=.2, tr=[.16, .10, .07, .05, .035, .02],
+    'papalote': dict(skin='abedul', belly='celeste', iris='esmeralda', claw='madera_clara', extra=x_papalote, br=[(.18, .18), (.23, .22), (.21, .23)], nr=[.19, .13, .105, .115], legs=.82, mood=.2, tr=[.16, .10, .07, .05, .035, .02],
         neck=[(0, -.24, .68), (0, -.48, .94), (0, -.48, 1.24), (0, -.56, 1.42)], body=[(0, .42, .54), (0, .08, .54), (0, -.26, .64)], tail=[(0, .44, .54), (.02, .84, .46), (.16, 1.18, .60), (.44, 1.28, .92), (.70, 1.16, 1.10), (.92, 1.12, .94)]),
     'cerroverde': dict(skin='piedra', belly='piedra_clara', iris='hoja_clara', claw='hueso', extra=x_cerroverde, br=[(.33, .29), (.42, .34), (.35, .32)], body=[(0, .44, .42), (0, .08, .42), (0, -.30, .46)], neck=[(0, -.34, .50), (0, -.56, .60), (0, -.68, .72)], nr=[.29, .21, .18],
         head=1.18, legs=1.32, mood=.25, tail=[(0, .48, .42), (.05, .86, .28), (.24, 1.10, .19), (.50, 1.18, .19)], tr=[.27, .18, .12, .09]),
@@ -282,7 +299,7 @@ def huevo(sp):
     D = {**BASE, **SPECIES[sp]}; g = grp('huevo'); z0 = .045
     prof = [(0, 0), (.13, .015), (.20, .07), (.255, .18), (.265, .28), (.235, .42), (.165, .55), (.08, .625), (0, .645)]
     P = spline([(r, 0, z) for r, z in prof], 5); P = [(max(0, q.x), q.z) for q in P]; P[0] = (0, 0); P[-1] = (0, .645); q = grp('cascaron', (0, 0, z0), g, (.10, -.08, 0))
-    base = {'cerroverde': 'piedra_clara', 'carambara': 'nieve', 'candil': 'ciruela', 'papalote': 'indigo'}.get(sp, D['skin']); loft(P, base, parent=q, seg=40)
+    base = {'cerroverde': 'piedra_clara', 'carambara': 'nieve', 'candil': 'ciruela', 'papalote': 'abedul'}.get(sp, D['skin']); loft(P, base, parent=q, seg=40)
     R = lambda z: next(a[0]+(b[0]-a[0])*(z-a[1])/(b[1]-a[1]+1e-9) for a, b in zip(P, P[1:]) if a[1] <= z <= b[1]+1e-9)
     def dot(a, z, r, m, n=20, sq=1, out=.0): c = Vector((math.cos(a)*(R(z)+out), math.sin(a)*(R(z)+out), z)); nr = Vector((math.cos(a), math.sin(a), (R(z-.02)-R(z+.02))/.04)).normalized(); return cyl(r, .014, c-nr*.004, m, rot=nr.to_track_quat('Z', 'Y').to_euler(), parent=q, seg=n)
     def belt(z, m, t=.012): ring(R(z), t, (0, 0, z), m, parent=q, seg=40)
@@ -296,9 +313,9 @@ def huevo(sp):
         belt(.235, 'crema', .010); petals((0, 0, .60), 8, .15, .042, 1.05, 'rosa', q); petals((0, 0, .61), 6, .11, .032, .5, 'rosa_claro', q, ph=.4)
     elif sp == 'papalote':
         for i in range(16):
-            a0, a1 = TAU*i/16, TAU*(i+1)/16; m_ = ('mostaza', 'granate')[i % 2]; sheet(lambda u, v: Vector((math.cos(a0+(a1-a0)*u), math.sin(a0+(a1-a0)*u), 0))*(R(.16+.24*(.5+(v-.5)*(1-abs(2*u-1))))+.003)+Vector((0, 0, .16+.24*(.5+(v-.5)*(1-abs(2*u-1))))), 6, 6, m_, parent=q, thick=.006)
-        belt(.13, 'crema', .010); belt(.43, 'crema', .010)
-        for s in (-1, 1): sheet(lambda u, v: Vector((s*.13*u, 0, .64+(v-.5)*.15*u+.03*u)), 4, 3, 'granate', parent=q, thick=.016)
+            a0, a1 = TAU*i/16, TAU*(i+1)/16; m_ = PAPEL[i % 4]; sheet(lambda u, v: Vector((math.cos(a0+(a1-a0)*u), math.sin(a0+(a1-a0)*u), 0))*(R(.16+.24*(.5+(v-.5)*(1-abs(2*u-1))))+.003)+Vector((0, 0, .16+.24*(.5+(v-.5)*(1-abs(2*u-1))))), 6, 6, m_, parent=q, thick=.006)
+        belt(.13, 'madera_clara', .010); belt(.43, 'madera_clara', .010)
+        for s in (-1, 1): sheet(lambda u, v: Vector((s*.13*u, 0, .64+(v-.5)*.15*u+.03*u)), 4, 3, 'ceibo_claro', parent=q, thick=.016)
         ball(.03, (0, 0, .645), 'cobre', parent=q, sub=2)
     elif sp == 'cerroverde':
         leafball(.20, (0, 0, .50), ('hoja_osc', 'hoja', 'hoja_clara'), 130, .06, 2, (1, 1, .78), q, .12, .5)
