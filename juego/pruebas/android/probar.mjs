@@ -1,0 +1,138 @@
+/**
+ * Instala el APK en un Android conectado (o emulado), lo abre y lo usa como lo usaría una persona.
+ *
+ *   node pruebas/android/probar.mjs RUTA.apk [completa|portada|viejo]
+ *
+ * completa  versión de prueba: entra al WebView y revisa el juego por dentro
+ * portada   versión para la tienda, que no deja entrar: solo mira que abra y que no falle
+ * viejo     teléfono con un WebView demasiado antiguo: tiene que explicar cómo actualizarlo
+ */
+import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+
+const [, , apk, modo = 'completa'] = process.argv;
+const APP = 'com.barroybrasa.juego';
+const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 1 << 28 });
+const sh = (c) => adb('shell', c).trim();
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+const intenta = (fn, d = '') => { try { return fn(); } catch (e) { return d || `(${String(e.message).split('\n')[0]})`; } };
+
+let mal = 0;
+const paso = (texto, bien, dato = '') => { if (!bien) mal++; console.log(`${bien ? '  ok ' : '  MAL'} ${texto}${dato === '' ? '' : `: ${dato}`}`); };
+
+let sharp = null;
+try { ({ default: sharp } = await import('sharp')); } catch { /* sin sharp no hay fotos */ }
+/** Foto chica de la pantalla, escrita en el registro para poder verla desde ahí. */
+async function foto(nombre) {
+  if (!sharp) return;
+  const png = execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 28 });
+  const { width: w, height: h } = await sharp(png).metadata();
+  const t = (await sharp(png).resize(w > h ? { height: 330 } : { width: 330 }).jpeg({ quality: 58 }).toBuffer()).toString('base64'), n = Math.ceil(t.length / 3000);
+  for (let i = 0; i < n; i++) console.log(`FOTO|${nombre}|${i}|${n}|${t.slice(i * 3000, (i + 1) * 3000)}`);
+}
+
+/** Habla con la página del WebView por el protocolo de depuración. */
+async function entrar() {
+  for (let i = 0; i < 60; i++) {
+    const pid = intenta(() => sh(`pidof ${APP}`));
+    const s = intenta(() => sh('cat /proc/net/unix')).match(new RegExp(`webview_devtools_remote_${pid}\\b`));
+    if (s) {
+      adb('forward', 'tcp:9222', `localabstract:${s[0]}`);
+      const lista = await fetch('http://127.0.0.1:9222/json').then((r) => r.json()).catch(() => []);
+      const pag = lista.find((p) => p.type === 'page' && p.url.startsWith('http'));
+      if (pag) {
+        const ws = new WebSocket(pag.webSocketDebuggerUrl), pendientes = new Map();
+        await new Promise((r, m) => { ws.onopen = r; ws.onerror = () => m(new Error('no se pudo entrar al WebView')); });
+        let id = 0;
+        ws.onmessage = (e) => { const d = JSON.parse(e.data), p = pendientes.get(d.id); if (p) { pendientes.delete(d.id); p(d); } };
+        const manda = (method, params) => new Promise((r) => { pendientes.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
+        return {
+          url: pag.url,
+          async mira(codigo) {
+            const d = await manda('Runtime.evaluate', { expression: codigo, awaitPromise: true, returnByValue: true });
+            if (d.result?.exceptionDetails) throw new Error(d.result.exceptionDetails.exception?.description ?? 'error en la página');
+            return d.result?.result?.value;
+          },
+          cierra: () => ws.close(),
+        };
+      }
+    }
+    await espera(500);
+  }
+  throw new Error('el WebView no apareció');
+}
+
+const abre = () => sh(`am start -W -n ${APP}/.MainActivity`).match(/TotalTime: (\d+)/)?.[1] ?? '?';
+const alFrente = () => sh('dumpsys activity activities').split('\n').some((l) => /(m|top)ResumedActivity/.test(l) && l.includes(APP));
+const partida = (v) => v.mira(`Capacitor.nativePromise('Preferences', 'get', { key: 'barro-y-brasa' }).then((r) => r.value ? JSON.parse(r.value) : null)`);
+async function listo(v, s = 60) { for (let i = 0; i < s * 2; i++) { if (await v.mira(`!document.getElementById('carga')`)) return true; await espera(500); } return false; }
+/** Toca con el dedo el centro de un elemento de la página. */
+async function toca(v, sel) {
+  const q = await v.mira(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const r = e.getBoundingClientRect(), k = devicePixelRatio; return [(r.x + r.width / 2) * k, (r.y + r.height / 2) * k]; })()`);
+  if (!q) return false;
+  sh(`input tap ${Math.round(q[0])} ${Math.round(q[1])}`);
+  await espera(900);
+  return true;
+}
+
+function registro() {
+  const t = adb('logcat', '-d', '-v', 'brief');
+  const serio = t.split('\n').filter((l) => /FATAL EXCEPTION|E\/AndroidRuntime|E\/Capacitor|ANR in com\.barroybrasa|Fatal signal/.test(l) || (/Capacitor\/Console/.test(l) && /^E\//.test(l)));
+  paso('sin fallas en el registro del teléfono', serio.length === 0, serio.length);
+  for (const l of serio.slice(0, 25)) console.log('     ', l.slice(0, 260));
+}
+
+if (!apk || !existsSync(apk)) { console.log('Falta el APK'); process.exit(2); }
+console.log(`Android ${sh('getprop ro.build.version.release')} (API ${sh('getprop ro.build.version.sdk')}), pantalla ${sh('wm size').split(': ')[1]}, WebView ${intenta(() => sh('dumpsys webviewupdate').match(/Current WebView package[^\n]*/)?.[0] ?? '?')}`);
+adb('logcat', '-c');
+console.log(adb('install', '-r', apk).trim().split('\n').pop());
+
+try {
+  console.log(`  arranque en frío: ${abre()} ms`);
+  await espera(700); await foto('portada');
+  if (modo === 'portada') {
+    await espera(16000); await foto('juego');
+    paso('la app sigue al frente', alFrente());
+  } else {
+    let v = await entrar();
+    if (modo === 'viejo') {
+      await espera(5000); await foto('viejo');
+      paso('explica que falta actualizar el WebView', v.url.endsWith('/actualiza.html') && (await v.mira('document.body.innerText')).includes('WebView'), v.url);
+    } else {
+      paso('termina de cargar', await listo(v), `${Math.round(await v.mira('performance.now()'))} ms desde que abrió la página`);
+      await espera(2500); await foto('bienvenida');
+      console.log('  página:', JSON.stringify(await v.mira(`({ plataforma: Capacitor.getPlatform(), navegador: navigator.userAgent.match(/Chrome\\/\\d+/)?.[0], ancho: innerWidth, alto: innerHeight, dpr: devicePixelRatio, bordes: ['top', 'right', 'bottom', 'left'].map((l) => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;height:env(safe-area-inset-' + l + ', 0px)'; document.body.append(d); const h = d.getBoundingClientRect().height; d.remove(); return h; }), lienzo: (({ width, height }) => [width, height])(document.querySelector('canvas')), enLinea: navigator.onLine })`)));
+      console.log('  cuadros por segundo:', await v.mira(`new Promise((r) => { let n = 0; const t = performance.now(); const f = () => { n++; performance.now() - t < 3000 ? requestAnimationFrame(f) : r(Math.round(n / 3)); }; requestAnimationFrame(f); })`));
+      paso('el sonido se puede leer', await v.mira(`fetch('recursos/sonido.ogg').then((r) => r.arrayBuffer()).then((b) => new OfflineAudioContext(1, 1, 48000).decodeAudioData(b)).then((x) => x.duration > 60)`));
+      for (let i = 0; i < 6 && (await v.mira(`Boolean(document.querySelector('.velo'))`)); i++) { await toca(v, '.velo'); }
+      paso('el diálogo de bienvenida se cierra al tocar', !(await v.mira(`Boolean(document.querySelector('.velo'))`)));
+      await foto('aldea');
+      paso('se abre el panel de construir', (await toca(v, '[data-id=construir]')) && (await v.mira(`Boolean(document.querySelector('.hoja'))`)));
+      await foto('construir');
+      sh('input keyevent 4'); await espera(900);
+      paso('el botón atrás cierra el panel', !(await v.mira(`Boolean(document.querySelector('.hoja'))`)) && alFrente());
+      sh('settings put system accelerometer_rotation 0'); sh('settings put system user_rotation 1'); await espera(3500);
+      const giro = await v.mira('[innerWidth, innerHeight, document.querySelector("canvas").getBoundingClientRect().width]');
+      paso('se acomoda al girar el teléfono', giro[0] > giro[1] && Math.abs(giro[2] - giro[0]) < 2, giro.join(' × ')); await foto('acostado');
+      sh('settings put system user_rotation 0'); await espera(2500);
+      sh('input keyevent 4'); await espera(1500);
+      paso('atrás sin nada abierto deja la app en segundo plano', !alFrente());
+      abre(); await espera(1500);
+      paso('vuelve al frente sin recargar', alFrente() && !(await v.mira(`Boolean(document.getElementById('carga'))`)));
+      const antes = await partida(v); v.cierra();
+      paso('la partida quedó guardada en el teléfono', Boolean(antes?.piezas?.length), `${antes?.piezas?.length} piezas`);
+      sh(`am force-stop ${APP}`); await espera(800); console.log(`  segundo arranque: ${abre()} ms`);
+      v = await entrar(); await listo(v); const despues = await partida(v);
+      paso('al volver a abrir sigue la misma aldea', JSON.stringify(despues?.nombre) === JSON.stringify(antes?.nombre) && despues?.piezas?.length === antes?.piezas?.length, JSON.stringify(despues?.nombre));
+      sh('cmd connectivity airplane-mode enable'); await espera(4000);
+      paso('se da cuenta de que no hay conexión', (await v.mira('navigator.onLine')) === false);
+      sh('cmd connectivity airplane-mode disable'); v.cierra();
+    }
+  }
+} catch (e) {
+  paso('la prueba llegó al final', false, e.message);
+  await foto('falla').catch(() => {});
+}
+registro();
+console.log(mal ? `${mal} cosas mal` : 'Todo bien');
+process.exit(mal ? 1 : 0);
