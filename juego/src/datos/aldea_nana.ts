@@ -1,8 +1,11 @@
 import { Juego, xpPara } from '../nucleo/juego';
-import { LADO, casilla, estadoInicial } from '../nucleo/mundo';
+import { CORRE, LADO, TODAS, casilla as lugar, estadoInicial } from '../nucleo/mundo';
 import type { Pieza } from '../nucleo/tipos';
 import { azar } from '../nucleo/util';
 import { TERRENOS } from './edificios';
+
+/** Las posiciones de este archivo se cuentan desde la esquina de la primera isla, que ahora está en el medio. */
+const casilla = (x: number, y: number) => lugar(x + CORRE, y + CORRE);
 
 /** La aldea de Nana Greda: siempre se puede visitar, haya nube o no. También sirve de muestra de hasta dónde se llega. */
 export function aldeaDeNana(): Juego {
@@ -13,7 +16,7 @@ export function aldeaDeNana(): Juego {
   let id = 1;
   const pinta = (t: string, x0: number, y0: number, x1 = x0, y1 = y0) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) suelo[casilla(x, y)] = TERRENOS[t].letra; };
   const pon = (t: string, x: number, y: number, n = 1, w = 1, h = w) => {
-    piezas.push({ id: id++, t, x, y, n, desde: 0 });
+    piezas.push({ id: id++, t, x: x + CORRE, y: y + CORRE, n, desde: 0 });
     for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) ocupada.add(casilla(i, j));
   };
   /** pone varios, salteando los lugares ocupados */
@@ -102,12 +105,12 @@ export function aldeaDeNana(): Juego {
   }
   // el monte que ya estaba, donde quede lugar
   for (const p of e.piezas) {
-    const c = casilla(p.x, p.y);
+    const x = p.x - CORRE, y = p.y - CORRE, c = casilla(x, y);
     if (ocupada.has(c) || p.t === 'centro' || p.t === 'huerta' || p.t === 'choza' || p.t === 'ruina' || p.t === 'farol') continue;
-    if ((p.x >= 5 && p.x <= 28 && p.y >= 5 && p.y <= 27) || 'hi'.includes(suelo[c]) || (p.x > 24 && p.y > 23)) continue;
-    pon(p.t, p.x, p.y);
+    if ((x >= 5 && x <= 28 && y >= 5 && y <= 27) || 'hi'.includes(suelo[c]) || (x > 24 && x < 32 && y > 23 && y < 32)) continue;
+    pon(p.t, x, y);
   }
-  Object.assign(e, { piezas, siguiente: id, suelo: suelo.join(''), parcelas: 0xffff, nombre: [0, 0], xp: xpPara(48), tropas: { lancero: 4, arquera: 3, espadachina: 2, curandera: 1 }, heroes: { yesca: { nivel: 12 }, cantaro: { nivel: 12 }, brisa: { nivel: 11 }, grumo: { nivel: 10 } } });
+  Object.assign(e, { piezas, siguiente: id, suelo: suelo.join(''), parcelas: TODAS, nombre: [0, 0], xp: xpPara(48), tropas: { lancero: 4, arquera: 3, espadachina: 2, curandera: 1 }, heroes: { yesca: { nivel: 12 }, cantaro: { nivel: 12 }, brisa: { nivel: 11 }, grumo: { nivel: 10 } } });
   e.dragones = ([['arcillon', 'adulto', 9], ['estelaria', 'adulto', 7], ['nenufaria', 'adulto', 7], ['hornalla', 'adulto', 6], ['vaporina', 'cria', 1]] as const).map(([especie, fase, nivel], i) => ({ id: 6000 + i, especie, fase, nivel, comidas: 0, hambre: Number.MAX_SAFE_INTEGER }));
   if (suelo.length !== LADO * LADO) throw new Error('Suelo mal armado');
   return new Juego(e, () => 0);

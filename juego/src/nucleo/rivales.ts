@@ -2,7 +2,7 @@ import { ADORNOS, EDIFICIOS, TERRENOS } from '../datos/edificios';
 import type { Plano, Puesta } from '../datos/fortalezas';
 import { CUANTOS, nombreAldea } from '../datos/nombres';
 import { Juego, xpPara } from './juego';
-import { LADO, casilla, enMapa, estadoInicial } from './mundo';
+import { CENTRO, LADO, MITAD, TODAS, casilla, enMapa, estadoInicial } from './mundo';
 import type { NombreAldea, Pieza, TropaId } from './tipos';
 import { azar, entre } from './util';
 
@@ -61,15 +61,15 @@ export function aldeaInventada(semilla: number, tinaja: number): Juego {
   };
 
   // la plaza, y un camino hacia cada lado, corrido al azar
-  const zona = 8 + T, corre = [0, 1, 2, 3].map(() => 14 + Math.floor(r() * 4));
-  for (let y = 13; y <= 18; y++) for (let x = 13; x <= 18; x++) pinta('losa', x, y);
-  pon('centro', 14, 14, T);
-  for (let k = 1; k <= zona; k++) for (const [x, y] of [[corre[0], 13 - k + 1], [corre[1], 18 + k - 1], [13 - k + 1, corre[2]], [18 + k - 1, corre[3]]]) if (enMapa(x, y) && firme(x, y)) { if (!ocupada[casilla(x, y)]) { pinta('camino', x, y); via[casilla(x, y)] = 1; } }
+  const zona = 8 + T, corre = [0, 1, 2, 3].map(() => MITAD - 2 + Math.floor(r() * 4)), P0 = MITAD - 3, P1 = MITAD + 2;
+  for (let y = P0; y <= P1; y++) for (let x = P0; x <= P1; x++) pinta('losa', x, y);
+  pon('centro', CENTRO.x, CENTRO.y, T);
+  for (let k = 1; k <= zona; k++) for (const [x, y] of [[corre[0], P0 - k + 1], [corre[1], P1 + k - 1], [P0 - k + 1, corre[2]], [P1 + k - 1, corre[3]]]) if (enMapa(x, y) && firme(x, y)) { if (!ocupada[casilla(x, y)]) { pinta('camino', x, y); via[casilla(x, y)] = 1; } }
 
   // murallas con sus puertas, y torres en las esquinas
   let muros = EDIFICIOS.muralla.maximo[T - 1], vigias = EDIFICIOS.torre_vigia.maximo[T - 1];
   for (const lado of ANILLOS[T - 1]) {
-    const a = 16 - lado / 2, b = a + lado - 1;
+    const a = MITAD - lado / 2, b = a + lado - 1;
     for (let i = a; i <= b; i++) for (const [x, y] of [[i, a], [i, b], [a, i], [b, i]] as const) {
       const c = casilla(x, y), esquina = (x === a || x === b) && (y === a || y === b);
       if (!firme(x, y) || ocupada[c] || via[c]) continue;
@@ -82,8 +82,8 @@ export function aldeaInventada(semilla: number, tinaja: number): Juego {
     const [w, h] = (EDIFICIOS[t] ?? ADORNOS[t]).casillas;
     let mejor: [number, number] | null = null, valor = Infinity;
     for (let k = 0; k < 90; k++) {
-      const x = Math.floor(16 + (r() - 0.5) * 2 * max - w / 2), y = Math.floor(16 + (r() - 0.5) * 2 * max - h / 2);
-      const d = Math.max(Math.abs(x + w / 2 - 16), Math.abs(y + h / 2 - 16));
+      const x = Math.floor(MITAD + (r() - 0.5) * 2 * max - w / 2), y = Math.floor(MITAD + (r() - 0.5) * 2 * max - h / 2);
+      const d = Math.max(Math.abs(x + w / 2 - MITAD), Math.abs(y + h / 2 - MITAD));
       if (d < min || d > max || !cabe(x, y, w, h, aire)) continue;
       const v = d + r() * 3;
       if (v < valor) { valor = v; mejor = [x, y]; }
@@ -101,11 +101,11 @@ export function aldeaInventada(semilla: number, tinaja: number): Juego {
   for (let k = 0; k < 10 + T * 5; k++) busca(['farol', 'macetas', 'banco', 'estandarte', 'barril', 'arbusto', 'jacaranda', 'ceibo', 'naranjo', 'cipres'][Math.floor(r() * 10)], 3, zona + 1, 0);
   for (let k = 0; k < 24; k++) busca(['flores_a', 'flores_b'][k % 2], 3, zona + 1, 0);
   for (const p of e.piezas) {
-    if (['centro', 'huerta', 'choza', 'farol', 'ruina'].includes(p.t) || Math.max(Math.abs(p.x - 15.5), Math.abs(p.y - 15.5)) < zona - 1 || !cabe(p.x, p.y, 1, 1, 0)) continue;
+    if (['centro', 'huerta', 'choza', 'farol', 'ruina'].includes(p.t) || Math.max(Math.abs(p.x + 0.5 - MITAD), Math.abs(p.y + 0.5 - MITAD)) < zona - 1 || !cabe(p.x, p.y, 1, 1, 0)) continue;
     // el monte de afuera, más ralo para que se pueda bajar gente
     if (r() < 0.5) { piezas.push({ id: id++, t: p.t, x: p.x, y: p.y, n: 1 }); ocupada[casilla(p.x, p.y)] = 1; }
   }
-  Object.assign(e, { piezas, siguiente: id, suelo: suelo.join(''), parcelas: 0xffff, nombre: [Math.floor(r() * CUANTOS[0]), Math.floor(r() * CUANTOS[1])] });
+  Object.assign(e, { piezas, siguiente: id, suelo: suelo.join(''), parcelas: TODAS, nombre: [Math.floor(r() * CUANTOS[0]), Math.floor(r() * CUANTOS[1])] });
   return new Juego(e, () => 0);
 }
 

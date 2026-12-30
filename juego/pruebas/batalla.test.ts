@@ -153,7 +153,7 @@ describe('defensa de la aldea', () => {
   const aldea = (muros: 'nada' | 'cerrado') => {
     const j = new Juego(estadoInicial(0, 21), () => 0);
     j.e.piezas = j.e.piezas.filter((p) => !j.abierta(p.x, p.y) || p.t === 'centro');
-    if (muros === 'cerrado') for (let i = 11; i <= 20; i++) for (const [x, y] of [[i, 11], [i, 20], [11, i], [20, i]]) if (!j.e.piezas.some((p) => p.x === x && p.y === y)) j.e.piezas.push({ id: j.e.siguiente++, t: 'muralla', x, y, n: 1 });
+    if (muros === 'cerrado') for (let i = 19; i <= 28; i++) for (const [x, y] of [[i, 19], [i, 28], [19, i], [28, i]]) if (!j.e.piezas.some((p) => p.x === x && p.y === y)) j.e.piezas.push({ id: j.e.siguiente++, t: 'muralla', x, y, n: 1 });
     return j;
   };
 

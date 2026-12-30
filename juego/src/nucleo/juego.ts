@@ -4,7 +4,7 @@ import { FORTALEZAS, fortalezaPorId, type Fortaleza } from '../datos/fortalezas'
 import { LOGROS, PREMIO_LOGRO, RUTAS, TAREAS, ligaDe, tareaPorId, type Logro, type Tarea } from '../datos/logros';
 import { ORDEN_MISIONES, misionPorId } from '../datos/misiones';
 import { DRAGONES, ESPECIES, HEROES, HEROE_IDS, RESECOS, TROPAS, TROPA_IDS } from '../datos/tropas';
-import { LADO, PARCELA, casilla, enMapa, parcelaDe } from './mundo';
+import { FILAS, LADO, LADO_VIEJO, PARCELAS, PRIMERAS, VERSION, agrandar, casilla, centroParcela, enMapa, parcelaDe, sumaParcela, tieneParcela, zonaDe } from './mundo';
 import { type Amigo, Impedimento, NOMBRE_RECURSO, RECURSOS, type Costo, type Dragon, type Especie, type Estado, type HeroeId, type Pieza, type Recurso, type TropaId } from './tipos';
 import { Emisor, azar, entre } from './util';
 
@@ -115,7 +115,7 @@ export class Juego {
   }
 
   parcelaAbierta(i: number): boolean {
-    return (this.e.parcelas & (1 << i)) !== 0;
+    return tieneParcela(this.e.parcelas, i);
   }
 
   abierta(x: number, y: number): boolean {
@@ -474,14 +474,26 @@ export class Juego {
   // ---- parcelas y suelo
 
   costoParcela(): { costo: Costo; tinaja: number } {
-    let k = -4;
-    for (let i = 0; i < 16; i++) if (this.parcelaAbierta(i)) k++;
-    return { costo: { oro: [120, 200, 320, 480, 700, 1000, 1400, 1900, 2500, 3200, 4000, 5000][k] ?? 5000 }, tinaja: k < 2 ? 1 : k < 7 ? 2 : 3 };
+    let k = -PRIMERAS.length;
+    for (let i = 0; i < PARCELAS; i++) if (this.parcelaAbierta(i)) k++;
+    return { costo: { oro: Math.round((100 + 40 * k + 9 * k * k) / 10) * 10 }, tinaja: k < 3 ? 1 : k < 10 ? 2 : k < 21 ? 3 : 4 };
+  }
+
+  /** Lo que aparece al abrir una parcela: depende de qué parte de la isla sea. */
+  hallazgo(i: number): Costo {
+    const { x, y } = centroParcela(i), n = Math.round((this.costoParcela().costo.oro! * 0.55) / 10) * 10;
+    switch (zonaDe(x, y)) {
+      case 'bosque': return { madera: n };
+      case 'nieve': return { piedra: Math.round(n * 0.7), brasa: 2 };
+      case 'seco': return { barro: n };
+      case 'playa': return { comida: n, brasa: 3 };
+      default: return { comida: n };
+    }
   }
 
   parcelaVecina(i: number): boolean {
-    const x = i % 4, y = Math.floor(i / 4);
-    return !this.parcelaAbierta(i) && ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).some(([a, b]) => x + a >= 0 && x + a < 4 && y + b >= 0 && y + b < 4 && this.parcelaAbierta(i + a + b * 4));
+    const x = i % FILAS, y = Math.floor(i / FILAS);
+    return !this.parcelaAbierta(i) && ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).some(([a, b]) => x + a >= 0 && x + a < FILAS && y + b >= 0 && y + b < FILAS && this.parcelaAbierta(i + a + b * FILAS));
   }
 
   porQueNoAmpliar(i: number): string | null {
@@ -491,15 +503,18 @@ export class Juego {
     return this.tinaja < tinaja ? `Necesitas la Gran Tinaja en nivel ${tinaja}` : this.falta(costo);
   }
 
-  ampliar(i: number): void {
+  ampliar(i: number): Costo {
     const no = this.porQueNoAmpliar(i);
     if (no) throw new Impedimento(no);
+    const hay = this.hallazgo(i);
     this.pagar(this.costoParcela().costo);
-    this.e.parcelas |= 1 << i;
+    this.e.parcelas = sumaParcela(this.e.parcelas, i);
     this.contar('parcela');
     this.sumarXp(20);
+    const dado = this.ganar(hay, undefined, 1.5);
     this.avisos.emitir('parcela', i);
     this.cambio();
+    return dado;
   }
 
   pintar(t: string, x: number, y: number): void {
@@ -1224,7 +1239,10 @@ export class Juego {
 /** Deja un estado guardado en condiciones de usarse, o devuelve null si no sirve. */
 export function sanear(bruto: unknown): Estado | null {
   const e = bruto as Estado;
-  if (!e || typeof e !== 'object' || e.version !== 1 || !Array.isArray(e.piezas) || typeof e.suelo !== 'string' || e.suelo.length !== LADO * LADO) return null;
+  if (!e || typeof e !== 'object' || !Array.isArray(e.piezas) || typeof e.suelo !== 'string') return null;
+  // las partidas de la isla chica pasan a la grande
+  if (e.version === 1 && e.suelo.length === LADO_VIEJO * LADO_VIEJO) { agrandar(e); e.cuenta = { ...e.cuenta, crecio: 1 }; }
+  if (e.version !== VERSION || e.suelo.length !== LADO * LADO) return null;
   if (!e.piezas.some((p) => p.t === 'centro')) return null;
   const num = (v: unknown, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
   e.piezas = e.piezas.filter((p) => (p.t in EDIFICIOS || p.t in ADORNOS || p.t in OBSTACULOS) && enMapa(p.x, p.y));
@@ -1249,6 +1267,3 @@ export function sanear(bruto: unknown): Estado | null {
   if (!e.dia || !Array.isArray(e.dia.tareas) || !Array.isArray(e.dia.hechas) || !e.dia.base) e.dia = null;
   return e;
 }
-
-export const MITAD = LADO / 2;
-export const centroParcela = (i: number) => ({ x: (i % 4) * PARCELA + PARCELA / 2, y: Math.floor(i / 4) * PARCELA + PARCELA / 2 });

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ADORNOS, EDIFICIOS, OBSTACULOS } from '../src/datos/edificios';
 import { Batalla, type Ejercito } from '../src/nucleo/batalla';
 import { Juego } from '../src/nucleo/juego';
-import { LADO, casilla, estadoInicial } from '../src/nucleo/mundo';
+import { LADO, TODAS, casilla, estadoInicial } from '../src/nucleo/mundo';
 import { pedido, pelear } from '../src/nucleo/pronostico';
 import { aldeaInventada, planoDeAldea, rivalesDelDia, type Rival } from '../src/nucleo/rivales';
 import type { Pieza } from '../src/nucleo/tipos';
@@ -97,7 +97,7 @@ describe('aldeas armadas a propósito para que nadie entre', () => {
     const e = estadoInicial(0, 5), piezas: Pieza[] = [{ id: 1, t: 'centro', x: 14, y: 14, n: 1, desde: 0 }];
     let id = 2;
     arma((t, x, y) => piezas.push({ id: id++, t, x, y, n: 1, desde: 0 }));
-    return planoDeAldea(rival(new Juego({ ...e, piezas, suelo: 'a'.repeat(LADO * LADO), parcelas: 0xffff }, () => 0)));
+    return planoDeAldea(rival(new Juego({ ...e, piezas, suelo: 'a'.repeat(LADO * LADO), parcelas: TODAS }, () => 0)));
   };
   const libre = (x: number, y: number) => x < 14 || x > 17 || y < 14 || y > 17;
 

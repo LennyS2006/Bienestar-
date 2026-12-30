@@ -6,7 +6,7 @@ import { MISIONES, ORDEN_MISIONES } from '../src/datos/misiones';
 import { DRAGONES, ESPECIES, HEROES, HEROE_IDS, RESECOS } from '../src/datos/tropas';
 import { Batalla, type Ejercito, type Suceso } from '../src/nucleo/batalla';
 import { Juego, cruza, sanear, type ResultadoBatalla } from '../src/nucleo/juego';
-import { LADO, estadoInicial } from '../src/nucleo/mundo';
+import { CENTRO, LADO, TODAS, estadoInicial } from '../src/nucleo/mundo';
 import { RECURSOS, type Dragon, type Especie, type Pieza } from '../src/nucleo/tipos';
 import { desempacar, empacar } from '../src/nube/aldea_publica';
 
@@ -24,7 +24,7 @@ function pon(tipo: string): Pieza {
 }
 function subir(p: Pieza, n: number) { while (p.n < n) { rico(); j.mejorar(p.id); t = p.fin!; j.revisar(); } }
 const centro = () => j.e.piezas.find((p) => p.t === 'centro')!;
-beforeEach(() => { t = Date.UTC(2026, 11, 30, 12); j = new Juego(estadoInicial(t, 12345), () => t); j.e.parcelas = 0xffff; });
+beforeEach(() => { t = Date.UTC(2026, 11, 30, 12); j = new Juego(estadoInicial(t, 12345), () => t); j.e.parcelas = TODAS; });
 
 describe('fortalezas', () => {
   it('los doce planos están bien dibujados y se puede llegar al corazón', () => {
@@ -328,10 +328,12 @@ describe('partidas de antes', () => {
     centro().n = 5;
     const otra = desempacar(empacar(j), [0, 0])!;
     expect(otra.tinaja).toBe(5);
-    const c = centro(), pos = (c.y * LADO + c.x) * 3 + 2;
-    const v1 = JSON.stringify({ ...JSON.parse(empacar(j)), v: 1, p: `centro:${pos.toString(36).padStart(3, '0')}` });
+    // las aldeas de la isla chica quedan en el medio de la grande
+    const pos = (14 * 32 + 14) * 3 + 2;
+    const v1 = JSON.stringify({ v: 1, s: 'a1024', q: 0b0000011001100000, p: `centro:${pos.toString(36).padStart(3, '0')}`, d: [] });
     const q = desempacar(v1, [0, 0])!;
-    expect(q.e.piezas).toMatchObject([{ t: 'centro', x: c.x, y: c.y, n: 3 }]);
+    expect(q.hechos('centro')).toMatchObject([{ t: 'centro', x: CENTRO.x, y: CENTRO.y, n: 3 }]);
+    expect(q.abierta(CENTRO.x, CENTRO.y)).toBe(true);
   });
 });
 

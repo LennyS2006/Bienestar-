@@ -15,7 +15,7 @@ export interface Logro {
 export const LOGROS: Logro[] = [
   { id: 'cosecha', nombre: 'Manos ocupadas', texto: 'Cosecha # veces', icono: 'i_comida', cuenta: 'cosecha', metas: [50, 400, 2000] },
   { id: 'despeja', nombre: 'Tierra limpia', texto: 'Despeja # árboles o rocas', icono: 'i_madera', cuenta: 'despeja', metas: [10, 60, 160] },
-  { id: 'parcela', nombre: 'Horizonte', texto: 'Abre # parcelas', icono: 'i_construir', cuenta: 'parcela', metas: [2, 6, 12] },
+  { id: 'parcela', nombre: 'Horizonte', texto: 'Abre # parcelas', icono: 'i_construir', cuenta: 'parcela', metas: [2, 8, 20] },
   { id: 'vecinos', nombre: 'Se corrió la voz', texto: 'Aloja a # vecinos', icono: 'i_poblacion', cuenta: '#vecinos', metas: [20, 80, 200] },
   { id: 'encanto', nombre: 'Da gusto pasear', texto: 'Llega a # de encanto', icono: 'i_corazon', cuenta: '#encanto', metas: [20, 80, 250] },
   { id: 'tinaja', nombre: 'El corazón crece', texto: 'Gran Tinaja en nivel #', icono: 'i_estrella', cuenta: '#tinaja', metas: [2, 4, 5] },

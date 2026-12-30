@@ -4,8 +4,8 @@ import { app, avisar, intentar, suena } from '../app';
 import { ADORNOS, EDIFICIOS, OBSTACULOS, TERRENOS } from '../datos/edificios';
 import { HEROES, TROPA_IDS } from '../datos/tropas';
 import type { Batalla } from '../nucleo/batalla';
-import { centroParcela, type Juego } from '../nucleo/juego';
-import { LADO, PARCELA, casilla, enMapa, parcelaDe } from '../nucleo/mundo';
+import type { Juego } from '../nucleo/juego';
+import { FILAS, LADO, MITAD, PARCELA, PARCELAS, casilla, centroParcela, enMapa, parcelaDe } from '../nucleo/mundo';
 import { Terreno } from '../nucleo/terreno';
 import type { Dragon, HeroeId, Pieza, Recurso } from '../nucleo/tipos';
 import { corto, duracion } from '../nucleo/util';
@@ -130,15 +130,15 @@ export class Aldea extends Phaser.Scene {
     this.fauna = new Fauna(this, this.cielo, () => [...this.vistas.values()].filter((v) => v.p.t.startsWith('flores') || v.p.t === 'macetas' || v.p.t === 'bayas' || v.p.t === 'jacaranda' || v.p.t === 'huerta').map((v) => v.img), (x, y) => (enMapa(x, y) ? this.j.suelo(x, y).startsWith('agua') : !this.isla.orilla(x, y)));
     for (let i = 0; i < 3; i++) this.nubes.push(this.add.image(600 + i * 1500, -700 + i * 650, 'nube').setScale(2.6 + i * 0.5, 2).setAlpha(0.5).setDepth(400));
 
-    this.gestos = new Gestos(this, { x0: 300, y0: -900, x1: LADO * 128 - 300, y1: 900 });
+    this.gestos = new Gestos(this, { x0: 300, y0: -LADO * 28, x1: LADO * 128 - 300, y1: LADO * 28 });
     this.gestos.alTocar = (x, y) => this.tocar(x, y);
     this.gestos.alMantener = (x, y) => this.mantener(x, y);
     this.gestos.alArrastrar = (f, x, y) => this.arrastrar(f, x, y);
     this.medir();
-    const c = aPantallaX(16, 15.4);
+    const c = aPantallaX(MITAD, MITAD - 0.6);
     this.gestos.x = c;
     // la barra de arriba no tiene que tapar la huerta, que es lo primero que hay que tocar
-    this.gestos.y = aPantallaY(16.4, 15.4) - 90;
+    this.gestos.y = aPantallaY(MITAD + 0.4, MITAD - 0.6) - 90;
     this.gestos.zoom = this.zoomBase();
     this.gestos.actualizar(0);
     this.scale.on('resize', this.medir, this);
@@ -163,7 +163,7 @@ export class Aldea extends Phaser.Scene {
   // ------------------------------------------------------------ suelo
 
   private abrirParcela(i: number) {
-    const x0 = (i % 4) * PARCELA, y0 = Math.floor(i / 4) * PARCELA;
+    const x0 = (i % FILAS) * PARCELA, y0 = Math.floor(i / FILAS) * PARCELA;
     for (let y = y0; y < y0 + PARCELA; y++) for (let x = x0; x < x0 + PARCELA; x++) this.isla.piso.cambia(x, y);
     for (const v of this.vistas.values()) if (parcelaDe(v.p.x, v.p.y) === i) v.img.clearTint();
     const c = centroParcela(i);
@@ -186,16 +186,18 @@ export class Aldea extends Phaser.Scene {
         g.lineBetween(aPantallaX(X0, Y0), aPantallaY(X0, Y0), aPantallaX(X1, Y1), aPantallaY(X1, Y1));
       }
     };
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < PARCELAS; i++) {
       if (!this.j.parcelaAbierta(i)) continue;
-      const px = i % 4, py = Math.floor(i / 4), x = px * PARCELA, y = py * PARCELA;
-      const cerrada = (a: number, b: number) => a < 0 || b < 0 || a > 3 || b > 3 ? false : !this.j.parcelaAbierta(b * 4 + a);
+      const px = i % FILAS, py = Math.floor(i / FILAS), x = px * PARCELA, y = py * PARCELA;
+      const cerrada = (a: number, b: number) => a < 0 || b < 0 || a >= FILAS || b >= FILAS ? false : !this.j.parcelaAbierta(b * FILAS + a);
       if (cerrada(px + 1, py)) raya(x + PARCELA, y, x + PARCELA, y + PARCELA);
       if (cerrada(px - 1, py)) raya(x, y, x, y + PARCELA);
       if (cerrada(px, py + 1)) raya(x, y + PARCELA, x + PARCELA, y + PARCELA);
       if (cerrada(px, py - 1)) raya(x, y, x + PARCELA, y);
     }
-    const abiertas = [...Array(16).keys()].filter((i) => this.j.parcelaVecina(i));
+    const lejos = (i: number) => { const c = centroParcela(i); return Math.hypot(c.x - MITAD, c.y - MITAD) + (this.j.suelo(c.x, c.y).startsWith('agua') ? 9 : 0); };
+    // con las más cercanas alcanza: en una isla tan grande serían demasiados carteles
+    const abiertas = [...Array(PARCELAS).keys()].filter((i) => this.j.parcelaVecina(i)).sort((a, b) => lejos(a) - lejos(b)).slice(0, 5);
     const { costo, tinaja } = this.j.costoParcela();
     // solo cuando alcanza: antes serían ruido
     const vende = tinaja <= this.j.tinaja && !this.j.falta(costo) && this.j.e.encargos.length >= 3;
@@ -740,7 +742,8 @@ export class Aldea extends Phaser.Scene {
 
   private medir() {
     const b = this.zoomBase();
-    this.gestos.zoomMin = b * 0.45;
+    // de lejos se tiene que ver toda la isla, o casi
+    this.gestos.zoomMin = Math.max(b * 0.24, Math.min(b * 0.32, this.scale.width / 6600));
     this.gestos.zoomMax = b * 2.4;
     this.gestos.zoom = Phaser.Math.Clamp(this.gestos.zoom, this.gestos.zoomMin, this.gestos.zoomMax);
   }
@@ -824,7 +827,7 @@ export class Aldea extends Phaser.Scene {
 
   /** Obstáculo despejable más cercano a la Gran Tinaja. */
   obstaculoCercano(): Pieza | undefined {
-    return this.j.e.piezas.filter((p) => MONTE.has(p.t) && !p.t.startsWith('flores') && this.j.esObstaculo(p) && !p.obra && this.j.abierta(p.x, p.y)).sort((a, b) => Math.hypot(a.x - 16, a.y - 16) - Math.hypot(b.x - 16, b.y - 16))[0];
+    return this.j.e.piezas.filter((p) => MONTE.has(p.t) && !p.t.startsWith('flores') && this.j.esObstaculo(p) && !p.obra && this.j.abierta(p.x, p.y)).sort((a, b) => Math.hypot(a.x - MITAD, a.y - MITAD) - Math.hypot(b.x - MITAD, b.y - MITAD))[0];
   }
 
   dibujoPieza(p: Pieza): string {

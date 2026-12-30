@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { Juego } from '../nucleo/juego';
-import { LADO, enMapa, zonaDe } from '../nucleo/mundo';
+import { LADO, enMapa, mar, zonaDe } from '../nucleo/mundo';
 import type { Pieza } from '../nucleo/tipos';
 import { azar } from '../nucleo/util';
 import { DIBUJOS, ponPieza } from './hojas';
@@ -54,10 +54,12 @@ export class Isla {
     const { j } = this;
     const cx = Phaser.Math.Clamp(x, 0, LADO - 1), cy = Phaser.Math.Clamp(y, 0, LADO - 1), fuera = Math.hypot(x - cx, y - cy);
     if (fuera === 0) return j.suelo(cx, cy).startsWith('agua') ? null : j.suelo(cx, cy);
-    if (cx + cy > 49) return null;
+    // donde el borde ya es mar, o falta poco, no sobresale nada
+    const m = mar(cx, cy);
+    if (m > -2.5 || j.suelo(cx, cy).startsWith('agua')) return null;
     const a = (cx - cy) * 0.62 + (cx + cy) * 0.35 + (j.e.semilla % 97);
     if (fuera > 1.7 + Math.sin(a) * 0.9 + Math.sin(a * 2.1 + 1.3) * 0.7) return null;
     const z = zonaDe(cx, cy);
-    return z === 'nieve' ? 'nieve' : z === 'seco' ? 'seco' : cx + cy > 47 ? 'arena' : 'pasto_2';
+    return z === 'nieve' ? 'nieve' : z === 'seco' ? 'seco' : m > -4.5 ? 'arena' : 'pasto_2';
   }
 }

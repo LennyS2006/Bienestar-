@@ -157,6 +157,7 @@ export class Batalla {
   readonly reserva: Listo[] = [];
   /** casillas de un asalto donde no se puede bajar */
   vedado = new Uint8Array(0);
+  private aislado = new Uint8Array(0);
   /** el asalto empieza a contar cuando baja la primera persona */
   empezo = true;
   private pesoTotal = 0;
@@ -287,6 +288,7 @@ export class Batalla {
       this.pesoTotal += this.peso(f);
       this.botinTotal += this.valorBotin(f);
     });
+    this.buscarAislados(p);
     this.vedar();
     const c = this.nucleo;
     const libres: [number, number][] = [];
@@ -319,12 +321,25 @@ export class Batalla {
     return this.botinTotal ? this.figuras.reduce((s, f) => s + (f.vida <= 0 ? this.valorBotin(f) : 0), 0) / this.botinTotal : 0;
   }
 
+  /** Lugares desde donde no hay forma de llegar al corazón, como un islote. */
+  private buscarAislados(p: Plano): void {
+    const L = p.lado, n = this.nucleo;
+    this.aislado = new Uint8Array(L * L).fill(1);
+    const cola: [number, number][] = [[Math.floor(n.x), Math.floor(n.y)]];
+    while (cola.length) {
+      const [x, y] = cola.pop()!;
+      if (x < 0 || y < 0 || x >= L || y >= L || !this.aislado[y * L + x] || p.solido(x, y)) continue;
+      this.aislado[y * L + x] = 0;
+      cola.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+    }
+  }
+
   /** Marca dónde no se puede bajar: sobre algo, o pegado a una construcción. */
   private vedar(): void {
     const L = this.plano!.lado;
     // en una aldea muy apretada se puede bajar más cerca: siempre tiene que haber por dónde entrar
     for (const m of [1, 0]) {
-      this.vedado = new Uint8Array(L * L);
+      this.vedado = this.aislado.slice();
       for (const f of this.figuras) {
         if (!f.medio || f.vida <= 0) continue;
         for (let y = Math.max(0, f.y - f.medio[1] - m); y < Math.min(L, f.y + f.medio[1] + m); y++) for (let x = Math.max(0, f.x - f.medio[0] - m); x < Math.min(L, f.x + f.medio[0] + m); x++) this.vedado[Math.floor(y) * L + Math.floor(x)] = 1;
@@ -633,7 +648,7 @@ export class Batalla {
     let mejor: [number, number] = [1, 1], valor = Infinity;
     for (let k = 0; k < 20; k++) {
       const a = (k / 20) * Math.PI * 2;
-      for (let r = L * 0.72; r > 3; r -= 0.7) {
+      for (let r = Math.min(19, L * 0.72); r > 3; r -= 0.7) {
         const x = c.x + Math.cos(a) * r, y = c.y + Math.sin(a) * r;
         if (!this.puedeBajar(x, y)) continue;
         // un paso más adentro, si se puede, y hasta ahí cuánto cuesta llegar

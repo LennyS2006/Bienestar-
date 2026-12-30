@@ -6,6 +6,7 @@ import { DRAGONES, HEROES } from '../datos/tropas';
 import type { Aldea } from '../escena/aldea';
 import type { Asalto } from '../escena/asalto';
 import type { Campo } from '../escena/campo';
+import { PARCELAS } from '../nucleo/mundo';
 import type { Rival } from '../nucleo/rivales';
 import { RECURSOS, type Costo, type Pieza } from '../nucleo/tipos';
 import { corto } from '../nucleo/util';
@@ -358,7 +359,7 @@ export class Interfaz {
     if (abrir === 'dragones') { this.abrir(panelDragones(this, undefined, 'mios')); return; }
     if (abrir === 'nidal') { if (j.hay('nidal')) this.abrir(panelDragones(this, undefined, 'nidal')); else { abrirEn('nidal'); this.abrir(panelConstruir(this, 'nidal')); } return; }
     if (abrir === 'defensa') { if (!j.tiene('torre_vigia')) { abrirEn('torre_vigia'); this.abrir(panelConstruir(this, 'torre_vigia')); } else this.abrir(panelMapa(this)); return; }
-    if (abrir === 'ampliar') { const i = [...Array(16).keys()].find((k) => j.parcelaVecina(k)); if (i !== undefined) this.abrir(panelParcela(this, i)); return; }
+    if (abrir === 'ampliar') { const i = [...Array(PARCELAS).keys()].find((k) => j.parcelaVecina(k)); if (i !== undefined) this.abrir(panelParcela(this, i)); return; }
     if (construir) {
       const p = j.e.piezas.find((x) => x.t === construir && !j.esObstaculo(x));
       const falta = q.cuenta.startsWith('hecho:') ? !p?.obra : !p;
@@ -391,6 +392,11 @@ export class Interfaz {
   async bienvenida(): Promise<void> {
     const l = this.unaVez('inicio', ['¡Al fin llega alguien! Soy Nana Greda. En esta isla hasta las casas son de barro.', 'Los Resecos se llevaron la lluvia y la gente se fue. Pero el barro se acuerda de quienes lo trabajan.', 'Empecemos por lo primero: la huerta está lista. Tócala para cosechar.']);
     if (l.length) await this.dialogo(l);
+    const { cuenta } = app.juego.e;
+    if (cuenta.crecio === 1) {
+      cuenta.crecio = 2;
+      await this.dialogo(['¡Mira cómo creció la isla! Ahora hay monte espeso, nieve, tierra seca y una bahía con islotes.', 'Tu aldea sigue igual, en el medio de todo. Aleja la vista con dos dedos para ver lo nuevo, y toca una parcela para ampliar.']);
+    }
     this.guiar();
   }
 

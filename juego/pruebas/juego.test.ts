@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ADORNOS, EDIFICIOS, OBSTACULOS, TERRENOS } from '../src/datos/edificios';
 import { ENCARGOS } from '../src/datos/encargos';
@@ -7,8 +7,8 @@ import { CUANTOS, nombreAldea } from '../src/datos/nombres';
 import recursos from '../src/datos/recursos.json';
 import { DRAGONES, HEROES, RESECOS, TROPAS } from '../src/datos/tropas';
 import { COMIDAS_CRIA, Juego, sanear, xpPara } from '../src/nucleo/juego';
-import { LADO, casilla, estadoInicial } from '../src/nucleo/mundo';
-import { Impedimento, RECURSOS, type Pieza } from '../src/nucleo/tipos';
+import { CORRE, FILAS, LADO, PARCELAS, TODAS, casilla, estadoInicial, parcelaDe } from '../src/nucleo/mundo';
+import { Impedimento, RECURSOS, type Pieza, type Recurso } from '../src/nucleo/tipos';
 import { azar, corto, duracion } from '../src/nucleo/util';
 
 const T0 = Date.UTC(2026, 11, 30, 12);
@@ -71,7 +71,7 @@ describe('mundo inicial', () => {
         (j as unknown as { grilla: null }).grilla = null;
       }
       let agua = 0;
-      for (let y = 16; y < 32; y++) for (let x = 24; x < 32; x++) if (j.suelo(x, y).startsWith('agua')) agua++;
+      for (let y = 24; y < 40; y++) for (let x = 32; x < 40; x++) if (j.suelo(x, y).startsWith('agua')) agua++;
       expect(agua).toBeGreaterThan(20);
     }
   });
@@ -133,9 +133,9 @@ describe('construir', () => {
 
   it('no deja construir encima, en el agua, fuera de la aldea ni sin recursos', () => {
     rico();
-    expect(() => j.construir('choza', 15, 15)).toThrow('Ahí ya hay algo');
-    expect(() => j.construir('choza', 2, 12)).toThrow('Esa parcela todavía no es tuya');
-    expect(() => j.construir('choza', 31, 31)).toThrow(Impedimento);
+    expect(() => j.construir('choza', 23, 23)).toThrow('Ahí ya hay algo');
+    expect(() => j.construir('choza', 10, 20)).toThrow('Esa parcela todavía no es tuya');
+    expect(() => j.construir('choza', 39, 39)).toThrow(Impedimento);
     expect(() => j.construir('choza', -1, 0)).toThrow('Eso queda fuera de la isla');
     for (const r of RECURSOS) j.e.rec[r] = 0;
     const [x, y] = hueco('choza');
@@ -264,20 +264,76 @@ describe('economía', () => {
   });
 });
 
+describe('partidas de la isla chica', () => {
+  const vieja = () => JSON.parse(readFileSync(new URL('./datos/partida_v1.json', import.meta.url), 'utf8'));
+
+  it('pasan a la isla grande sin perder ni mover nada de lugar', () => {
+    const antes = vieja(), e = sanear(vieja())!, g = new Juego(e, () => t);
+    expect([antes.version, e.version]).toEqual([1, 2]);
+    // cada pieza sigue ahí, sobre el mismo suelo, con el mismo nivel y la misma obra
+    for (const p of antes.piezas) {
+      const q = g.pieza(p.id)!;
+      expect(q).toEqual({ ...p, x: p.x + CORRE, y: p.y + CORRE });
+      const [w, h] = g.tam(q);
+      for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) expect(e.suelo[casilla(q.x + a, q.y + b)]).toBe(antes.suelo[(p.y + b) * 32 + p.x + a]);
+    }
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+      expect(e.suelo[casilla(x + CORRE, y + CORRE)]).toBe(antes.suelo[y * 32 + x]);
+      expect(g.abierta(x + CORRE, y + CORRE)).toBe(((antes.parcelas >> (Math.floor(y / 8) * 4 + Math.floor(x / 8))) & 1) === 1);
+    }
+    for (const k of ['rec', 'tropas', 'estrellas', 'brasa', 'xp', 'nombre', 'semilla'] as const) expect(e[k]).toEqual(antes[k]);
+  });
+
+  it('la tierra nueva no pisa nada, y se sigue jugando', () => {
+    const e = sanear(vieja())!, g = new Juego(e, () => t), ids = new Set(e.piezas.map((p) => p.id));
+    expect(ids.size).toBe(e.piezas.length);
+    expect(Math.max(...ids)).toBeLessThan(e.siguiente);
+    const usadas = new Set<number>();
+    for (const p of e.piezas) {
+      const [w, h] = g.tam(p);
+      for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) { const c = casilla(p.x + a, p.y + b); expect(usadas.has(c), `${p.t} ${p.x},${p.y}`).toBe(false); usadas.add(c); }
+    }
+    expect(e.piezas.filter((p) => p.x < CORRE || p.y < CORRE).length).toBeGreaterThan(60);
+    expect(e.cuenta.crecio).toBe(1);
+    // guardar y volver a abrir ya no cambia nada
+    expect(sanear(JSON.parse(JSON.stringify(e)))).toEqual(e);
+    for (const r of RECURSOS) e.rec[r] = 90000;
+    g.ampliar(parcelaDe(8, 16));
+    expect(g.abierta(8, 16)).toBe(true);
+  });
+
+  it('una partida rota no se convierte en otra cosa', () => {
+    expect(sanear({ ...vieja(), suelo: 'aaa' })).toBeNull();
+    expect(sanear({ ...vieja(), version: 3 })).toBeNull();
+    expect(sanear({ ...vieja(), piezas: [] })).toBeNull();
+    const rara = sanear({ ...vieja(), piezas: [...vieja().piezas, { id: 'x', t: 'roble', x: 'a', y: 3, n: 1 }, { id: 9001, t: 'roble', x: 40, y: 3, n: 1 }] })!;
+    expect(rara.piezas.some((p) => typeof p.x !== 'number' || p.id === 9001)).toBe(false);
+  });
+});
+
 describe('parcelas y suelo', () => {
   it('abre solo parcelas vecinas y sube el precio', () => {
     rico();
     expect(j.porQueNoAmpliar(0)).toBe('Primero abre una parcela vecina');
     const antes = j.costoParcela().costo.oro!;
-    j.ampliar(4);
-    expect(j.abierta(0, 8)).toBe(true);
+    // en cada tierra aparece algo distinto, y se queda quien la abre
+    const i = parcelaDe(8, 16), [rec] = Object.keys(j.hallazgo(i)) as Recurso[];
+    j.e.rec[rec] = 0;
+    j.ampliar(i);
+    expect(j.abierta(8, 16)).toBe(true);
+    expect(j.e.rec[rec]).toBeGreaterThan(0);
     expect(j.costoParcela().costo.oro!).toBeGreaterThan(antes);
   });
 
-  it('se pueden abrir las dieciséis', () => {
-    subirTinaja(3);
-    for (let v = 0; v < 12; v++) { rico(); j.ampliar([...Array(16).keys()].find((i) => j.parcelaVecina(i))!); }
-    expect(j.e.parcelas).toBe(65535);
+  it('se pueden abrir todas, y ninguna es puro mar', () => {
+    subirTinaja(4);
+    for (let v = 0; v < PARCELAS - 4; v++) { rico(); j.ampliar([...Array(PARCELAS).keys()].find((i) => j.parcelaVecina(i))!); }
+    expect(j.e.parcelas).toBe(TODAS);
+    for (let i = 0; i < PARCELAS; i++) {
+      let tierra = 0;
+      for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) if (!j.suelo((i % FILAS) * 8 + x, Math.floor(i / FILAS) * 8 + y).startsWith('agua')) tierra++;
+      expect(tierra, `parcela ${i}`).toBeGreaterThan(7);
+    }
     rico();
     pon('embarcadero');
     expect(j.boteListo()).toBe(true);
@@ -290,8 +346,8 @@ describe('parcelas y suelo', () => {
   });
 
   it('pinta el suelo', () => {
-    j.pintar('camino', 9, 9);
-    expect(j.suelo(9, 9)).toBe('camino');
+    j.pintar('camino', 17, 17);
+    expect(j.suelo(17, 17)).toBe('camino');
     expect(j.e.suelo).toHaveLength(LADO * LADO);
     expect(() => j.pintar('camino', 0, 0)).toThrow(Impedimento);
   });

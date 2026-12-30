@@ -1,6 +1,7 @@
 import { app, avisar, intentar, suena } from '../app';
 import { ADORNOS, CRECE, EDIFICIOS, NIVEL_MAX, OBSTACULOS, TERRENOS, TINAJA, type Grupo } from '../datos/edificios';
 import { CUANTOS, nombreAldea } from '../datos/nombres';
+import { centroParcela, zonaDe, type Zona } from '../nucleo/mundo';
 import { NOMBRE_RECURSO, RECURSOS, type Pieza, type Recurso } from '../nucleo/tipos';
 import { corto } from '../nucleo/util';
 import { dato, dibujoDe, nombreDe, pestanas } from './comun';
@@ -187,12 +188,25 @@ function mercado(ui: Interfaz): HTMLElement {
 
 // ------------------------------------------------------------ parcelas
 
+const TIERRAS: Record<Zona, [string, string]> = {
+  pradera: ['Pradera', 'Pasto blando y buena sombra. Se construye sin pelear con nada.'],
+  bosque: ['Monte del oeste', 'Los árboles están tan juntos que comparten las ramas.'],
+  nieve: ['Las nieves', 'Hace frío, pero entre las rocas brillan cristales.'],
+  seco: ['La tierra seca', 'Cactus, polvo y alguna veta que nadie terminó de sacar.'],
+  playa: ['La bahía', 'Arena, palmeras y agua mansa. Desde aquí se ven los islotes.'],
+};
+
 export function panelParcela(ui: Interfaz, i: number): Panel {
   return {
-    titulo: 'Tierra nueva', icono: 'i_mapa',
+    titulo: TIERRAS[((c) => zonaDe(c.x, c.y))(centroParcela(i))][0], icono: 'i_mapa',
     cuerpo: () => {
-      const j = app.juego, { costo } = j.costoParcela();
-      return [h('p', null, 'Amplía la aldea con esta parcela. Ganas espacio y también lo que crece en ella: árboles, rocas y, con suerte, alguna ruina.'), h('div', { class: 'acciones' }, boton('Ampliar', () => { if (intentar(() => { j.ampliar(i); return true; })) { suena('listo'); ui.cerrar(); } }, { clase: 'verde', costo, no: j.porQueNoAmpliar(i) }))];
+      const j = app.juego, { costo } = j.costoParcela(), c = centroParcela(i), zona = zonaDe(c.x, c.y);
+      return [
+        h('p', { class: 'lema' }, TIERRAS[zona][1]),
+        h('p', null, 'Ganas espacio y también lo que crece en ella: árboles, rocas y, con suerte, alguna ruina.'),
+        h('div', { class: 'renglon' }, h('small', null, 'Al abrirla encuentras'), h('span', { class: 'junto' }, precio(j.hallazgo(i), true, 20))),
+        h('div', { class: 'acciones' }, boton('Ampliar', () => { if (intentar(() => { j.ampliar(i); return true; })) { suena('listo'); ui.cerrar(); } }, { clase: 'verde', costo, no: j.porQueNoAmpliar(i) })),
+      ];
     },
   };
 }
