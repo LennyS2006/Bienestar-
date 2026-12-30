@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import type { Juego } from './nucleo/juego';
-import { Impedimento, type Dragon, type Pieza } from './nucleo/tipos';
+import { Impedimento, type Dragon, type HeroeId, type Pieza } from './nucleo/tipos';
 import { Emisor } from './nucleo/util';
 
 export interface Colocando {
@@ -15,6 +15,7 @@ export type AvisosApp = {
   tocaPieza: Pieza | null;
   tocaParcela: number;
   tocaDragon: Dragon;
+  tocaHeroe: HeroeId;
   colocando: Colocando | null;
   pincel: string | null;
   aviso: { texto: string; tipo?: 'bien' | 'mal' };

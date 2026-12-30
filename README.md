@@ -16,10 +16,12 @@ El género es libre: construir por casillas, juntar recursos, entrenar tropas y 
 | `animaciones/hd` y `animaciones/sd` | Hojas para caminar, volar y atacar |
 | `retratos` | Personajes y dragones en grande, para menús y tiendas |
 | `atlas` | Todos los sprites SD, salvo el terreno, en hojas de 2048 px con su JSON |
+| `suelo` | Texturas de suelo que se repiten sin que se note la unión |
+| `vida` | Capas de lo que gira, se mueve o se enciende de noche: aspas, banderas, ventanas |
 | `modelos` | Los mismos diseños en 3D (GLB), con sus animaciones |
 | `catalogo.json` | Nombre, tamaño, ancla, casillas y archivos de cada pieza |
 
-Hay nueve categorías: edificios, dragones, gente, resecos, animales, naturaleza, decoración, terreno e iconos.
+Hay diez categorías: edificios, dragones, gente, resecos, fortaleza, animales, naturaleza, decoración, terreno e iconos. Los edificios terminados en `_2` y `_3` son el mismo edificio mejorado.
 
 ## Cómo usarlo
 
@@ -67,6 +69,7 @@ cd herramientas
 python producir.py fijo salida casa hornalla_adulto     # sprites, retratos y modelos
 python producir.py anim salida hornalla_adulto:vuelo    # una hoja de animación
 python producir.py fijo salida todo                     # lista todas las piezas
+python suelo.py salida                                  # texturas de suelo
 python empacar.py salida ../arte                        # arma la carpeta arte/
 python verificar.py                                     # revisa el paquete
 ```

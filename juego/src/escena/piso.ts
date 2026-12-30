@@ -17,6 +17,21 @@ export interface Mapa {
 
 const INDICE: Record<string, number> = { pasto_1: 0, pasto_2: 1, pasto_3: 2, tierra: 3, arena: 4, nieve: 5, seco: 6, agua: 7, agua_honda: 8, losa: 9, camino: 10, cultivo: 11, mosaico: 12 };
 const TEXTURAS = ['piso-pasto', 'piso-florido', 'piso-tierra', 'piso-arena', 'piso-nieve', 'piso-seco', 'piso-duro'];
+/** lugar de cada tierra blanda en la lista de arriba */
+const PUESTO: Record<string, number> = { tierra: 2, arena: 3, nieve: 4, seco: 5 };
+/** tinte de las casillas sueltas para imitar los suelos que solo existen con el sombreador */
+const IMITA: Record<string, number> = { sal: 0xfff2ec, ceniza: 0x8c8482, lava: 0x7a4038 };
+
+export interface OpcionesPiso {
+  profundidad?: number;
+  velo?: number;
+  tinte?: number;
+  liviano?: boolean;
+  /** cambia el dibujo de una tierra por otro: { nieve: 'sal' } */
+  texturas?: Record<string, string>;
+  /** de 0 a 1: cuánto laten las grietas encendidas */
+  brasa?: number;
+}
 /** muestras de la distancia a la costa por casilla */
 const F = 4;
 let cuenta = 0;
@@ -74,7 +89,7 @@ export class Piso {
   private pendiente = false;
   rejilla = 0;
 
-  constructor(private readonly escena: Phaser.Scene, private readonly mapa: Mapa, private readonly op: { profundidad?: number; velo?: number; tinte?: number; liviano?: boolean } = {}) {
+  constructor(private readonly escena: Phaser.Scene, private readonly mapa: Mapa, private readonly op: OpcionesPiso = {}) {
     this.margen = mapa.mar ? 13 : 1;
     this.W = mapa.w + this.margen * 2;
     this.H = mapa.h + this.margen * 2;
@@ -104,12 +119,14 @@ export class Piso {
     this.datos.setFilter(Phaser.Textures.FilterMode.NEAREST);
     const tinte = Phaser.Display.Color.IntegerToRGB(this.op.tinte ?? 0xffffff);
     const nombres = ['uDatos', 'uCosta', 'uRuido', 'uPasto', 'uFlorido', 'uTierra', 'uArena', 'uNieve', 'uSeco', 'uDuro'];
-    const iniciales: Record<string, unknown> = { uMapa: [this.mapa.x0 - this.margen, this.mapa.y0 - this.margen, W, H], uTinte: [tinte.r / 255, tinte.g / 255, tinte.b / 255], uVista: this.vista, uAjuste: this.ajuste };
+    const iniciales: Record<string, unknown> = { uMapa: [this.mapa.x0 - this.margen, this.mapa.y0 - this.margen, W, H], uTinte: [tinte.r / 255, tinte.g / 255, tinte.b / 255], uVista: this.vista, uAjuste: this.ajuste, uBrasa: this.op.brasa ?? 0 };
+    const texturas = [...TEXTURAS];
+    for (const [t, otra] of Object.entries(this.op.texturas ?? {})) if (e.textures.exists(`piso-${otra}`)) texturas[PUESTO[t]] = `piso-${otra}`;
     nombres.forEach((q, i) => { iniciales[q] = i; });
     this.sombra = e.add.shader({
       name: 'Piso', shaderName: 'Piso', fragmentSource: PISO, initialUniforms: iniciales,
       setupUniforms: (pon: (n: string, v: unknown) => void) => { pon('uVista', this.vista); pon('uAjuste', this.ajuste); },
-    } as unknown as Phaser.Types.GameObjects.Shader.ShaderQuadConfig, 0, 0, 100, 100, [...this.claves, 'piso-ruido', ...TEXTURAS]).setOrigin(0).setDepth(this.op.profundidad ?? -1000);
+    } as unknown as Phaser.Types.GameObjects.Shader.ShaderQuadConfig, 0, 0, 100, 100, [...this.claves, 'piso-ruido', ...texturas]).setOrigin(0).setDepth(this.op.profundidad ?? -1000);
     this.ajuste[2] = this.op.velo ?? 0;
   }
 
@@ -168,12 +185,12 @@ export class Piso {
   private quieto() {
     const { mapa: m, margen: M } = this, L = new Suelo(this.escena, this.W * this.H + (m.w + m.h) * 2, this.op.profundidad ?? -1000);
     this.losas = L;
-    const x1 = m.x0 + m.w, y1 = m.y0 + m.h, velo = this.op.velo ? 0xe6d6bc : 0xffffff;
+    const x1 = m.x0 + m.w, y1 = m.y0 + m.h, base = this.op.velo ? 0xe6d6bc : 0xffffff, velo = (t: string) => IMITA[this.op.texturas?.[t] ?? ''] ?? base;
     const mojada = (x: number, y: number) => this.tipo(x, y).startsWith('agua');
     const filas = (f: (x: number, y: number) => void) => { for (let s = m.x0 - M - y1 - M; s <= x1 + M - m.y0 + M; s++) for (let y = m.y0 - M; y < y1 + M; y++) { const x = s + y; if (x >= m.x0 - M && x < x1 + M) f(x, y); } };
     filas((x, y) => {
       if (this.dentro(x, y)) return;
-      if (!m.mar) { L.pon(this.tipo(x, y), x, y, velo); return; }
+      if (!m.mar) { L.pon(this.tipo(x, y), x, y, velo(this.tipo(x, y))); return; }
       const dx = Math.max(0, m.x0 - x, x - x1 + 1), dy = Math.max(0, m.y0 - y, y - y1 + 1), lejos = Math.hypot(dx, dy);
       const costa = !mojada(Phaser.Math.Clamp(x, m.x0, x1 - 1), Phaser.Math.Clamp(y, m.y0, y1 - 1));
       if (lejos < M) L.pon(costa && lejos + Math.sin(x * 1.7 + y) * 0.5 < 2 ? 'agua' : 'agua_honda', x, y, 0xffffff, Math.min(1, (M - lejos) / 5));
@@ -186,7 +203,7 @@ export class Piso {
       canto.sort((a, b) => a[0] - a[1] - b[0] + b[1]);
       for (const [x, y] of canto) if (!mojada(x, y)) { const t = this.tipo(x, y); L.pon(t === 'arena' || t === 'seco' ? 'bloque_arena' : t === 'nieve' ? 'bloque_nieve' : 'bloque_pasto', x, y, this.tinte(x, y)); }
     }
-    filas((x, y) => { if (this.dentro(x, y)) this.fichas.set((y - m.y0) * m.w + x - m.x0, L.pon(this.tipo(x, y), x, y, m.mar ? this.tinte(x, y) : velo)); });
+    filas((x, y) => { if (this.dentro(x, y)) this.fichas.set((y - m.y0) * m.w + x - m.x0, L.pon(this.tipo(x, y), x, y, m.mar ? this.tinte(x, y) : velo(this.tipo(x, y)))); });
   }
 
   private tinte(x: number, y: number): number {

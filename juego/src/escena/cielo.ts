@@ -51,8 +51,8 @@ export class Cielo {
   /** luz mínima: de noche también hay que poder pelear */
   minimo = 0;
 
-  /** `op` se vuelve a leer en cada cuadro: los ajustes se notan enseguida. */
-  constructor(private readonly e: Phaser.Scene, private readonly op: { cielo: boolean; liviano: boolean; clima: boolean }) {
+  /** `op` se vuelve a leer en cada cuadro: los ajustes se notan enseguida. Con el cielo quieto, `hora` es el momento del día. */
+  constructor(private readonly e: Phaser.Scene, private readonly op: { cielo: boolean; liviano: boolean; clima: boolean; hora?: number }) {
     this.clave = `luz-${++Cielo.n}`;
     this.humo = e.add.particles(0, 0, 'bocanada', { emitting: false, lifespan: { min: 2200, max: 3400 }, speedY: { min: -34, max: -22 }, speedX: { min: 4, max: 16 }, scale: { start: 0.16, end: 0.62, ease: 'Quad.easeOut' }, alpha: { start: 0.62, end: 0, ease: 'Quad.easeIn' }, rotate: { min: -40, max: 40 }, accelerationX: 5 }).setDepth(500);
     this.chispa = e.add.particles(0, 0, 'punto', { emitting: false, lifespan: { min: 500, max: 1100 }, speedY: { min: -70, max: -30 }, speedX: { min: -16, max: 16 }, scale: { start: 0.16, end: 0 }, tint: [0xffd060, 0xff8a2a, 0xffb040], blendMode: 'ADD' }).setDepth(604);
@@ -75,7 +75,7 @@ export class Cielo {
   actualizar(dt: number, fuentes: Iterable<Fuente>): void {
     const s = dt / 1000, v = this.vista();
     if (this.op.cielo) momento = (momento + s / DIA) % 1;
-    const m = this.op.cielo ? momento : 0.3;
+    const m = this.op.cielo ? momento : this.op.hora ?? 0.3;
     let i = 0;
     while (i < HORAS.length - 2 && HORAS[i + 1][0] <= m) i++;
     const [a, r0, g0, b0] = HORAS[i], [b, r1, g1, b1] = HORAS[i + 1], q = Phaser.Math.Easing.Sine.InOut((m - a) / (b - a));

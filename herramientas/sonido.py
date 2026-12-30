@@ -196,6 +196,40 @@ def efectos():
     pon('soplo_corteza', 0, cuarto(junta(1.3, (0, bramido(.55, 105, .5), .38), (.20, terron(120, .4), .9), (.28, terron(98, .4), .8), (.22, grano(46, .95, (300, 1500), (.02, .06)), .9))))
     pon('soplo_hielo', -1, cuarto(junta(1.5, (0, bramido(.5, 175, .15), .22), (.08, soplido(1.0, 3200, 7600, 2, .3), .55), (.16, grano(44, 1.1, (2300, 7200), (.03, .14), 1.0), .5), (.2, escala((98, 95, 93, 90), .10, 1.2), .4))))
     pon('soplo_destello', -1, cuarto(junta(1.5, (0, bramido(.45, 205, .1), .2), (.10, escala((86, 90, 93, 98, 102), .045, 1.2), .75), (.10, soplido(.6, 1500, 6500, 2, .25), .4), (.36, moneda(1.5), .3))))
+    def vidrio(s, n, f=(2400, 8200)): return grano(n, s, f, (.02, .09), 1.4)
+    def pava(s): t = eje(s); k = np.clip(t/(s*.4), 0, 1); F = 1500+900*k**.6+26*np.sin(2*np.pi*21*t); return forma((onda(F)+.5*onda(F*1.262))*np.sin(np.pi*np.clip(t/s, 0, 1))**.8, .03, .15)
+    pon('soplo_vapor', -1, cuarto(junta(1.5, (0, bramido(.5, 180, .15), .2), (.10, pava(.95), .18), (.10, forma(filtro(ruido(1.2), 'high', 2600)*np.sin(np.pi*np.clip(eje(1.2)/1.2, 0, 1)**.5), .02, .2), .45), (.14, soplido(1.1, 500, 2400, 1.2, .35), .6), (.42, escala((78, 81, 86), .09, .9, marimba), .5))))
+    pon('soplo_vidrio', 1, cuarto(junta(1.5, (0, bramido(.7, 112, .6), .42), (.16, llama(1.1, 40), 1), (.14, soplido(.7, 220, 1100, 1, .3), .8), (.40, vidrio(.9, 34), .55), (.34, escala((85, 90, 94), .06, 1.0), .25))))
+    pon('soplo_estrellas', -1, cuarto(junta(1.8, (0, bramido(.45, 200, .1), .18), (.06, escala((102, 98, 95, 93, 90, 86), .07, 1.5), .6), *[(.35+i*.11, junta(.2, (0, quiebre(.1, 2100+140*i), .35), (0, marimba(86-2*i, .18), .5)), .8) for i in range(6)], (.1, soplido(.9, 5200, 1400, 2, .3), .35))))
+    pon('soplo_alud', 1, cuarto(junta(1.9, (0, bramido(.6, 92, .5), .35), (.1, filtro(ruido(1.6), 'low', 260)*np.sin(np.pi*np.clip(eje(1.6)/1.6, 0, 1)**.6), 2.2), (.18, grano(60, 1.5, (260, 1900), (.015, .06), 1.0), .9), (.3, vidrio(1.2, 30), .45), (.12, soplido(1.3, 2800, 900, 1.5, .35), .45)), T=.7, g=.22))
+    pon('soplo_molde', 1, cuarto(junta(2.2, (0, bramido(.9, 74, .35), .4), (.1, forma(cuerno(50, 1.5), .05, .5), .5), (.1, forma(cuerno(57, 1.5), .05, .5), .4), (.30, escala((62, 66, 69, 74, 78, 81, 86), .075, 1.6, marimba), .75), (.34, terron(110, .4), .8), (.52, terron(130, .35), .6), (.72, escala((86, 90, 93, 98), .07, 1.4), .3)), T=.7, g=.2))
+    # asaltos y jefes
+    pon('baja', -7, *[junta(.42, (0, soplido(.20, 1500, 420, 1.3, .3), .7), (.13, terron(f, .26), .9), (.15, grano(9, .24, (700, 3000)), .4)) for f in (175, 205)])
+    pon('quiebra', -4, *[cuarto(junta(.7, (0, quiebre(.16, k), .9), (0, vidrio(.6, 26), .8), (0, modos(.3, np.array([1, 1.43, 2.11, 2.9])*k*1.7, [1, .7, .5, .3], [.16, .12, .08, .05]), .35)), cola=.12) for k in (1900, 2250)])
+    pon('aviso', -2, cuarto(junta(1.25, (0, bramido(1.0, 78, .7), .55), *[(i*.13, tambor('medio'), .25+.1*i) for i in range(7)], (0, soplido(1.0, 160, 620, 1, .8), .5)), T=.6, g=.2))
+    pon('golpazo', 3, cuarto(junta(1.5, (0, satura(onda(38+120*np.exp(-eje(1.1)/.05))*np.exp(-eje(1.1)/.24), 3), 1.2), (0, terron(96, .5), 1.0), (0, quiebre(.3, 700), .6), (.05, grano(50, 1.2, (240, 2100), (.015, .07), 1.5), .9), (0, filtro(ruido(1.0), 'low', 420)*np.exp(-eje(1.0)/.20), 1.5)), T=.8, g=.25))
+    def chasquido(s): t = eje(s); x = ruido(s)*(azar.random(len(t)) < .035+.2*np.exp(-t/.02)); return filtro(x, 'high', 1700)*np.exp(-t/(s*.32))*2.4
+    pon('rayo', -6, *[cuarto(junta(.62, (0, chasquido(.34), 1), (0, escala(n, .028, .5), .45), (0, modos(.3, [f, f*1.5, f*2.7], [1, .6, .3], [.10, .07, .04]), .4)), cola=.12) for n, f in (((98, 102, 95), 900), ((95, 102, 98), 1040), ((100, 93, 98), 970))])
+    # poderes de los héroes
+    pon('poder_llamarada', 1, cuarto(junta(1.4, (0, forma(cuerno(62, .22), .01, .06), .5), (.12, forma(cuerno(69, .5), .01, .2), .6), (.10, llama(1.1, 44), 1.1), (.10, soplido(.6, 220, 1300, 1, .25), .8), (.10, terron(120, .35), .8))))
+    pon('poder_muralla', 1, cuarto(junta(1.5, *[(i*.11, terron(150-14*i, .4), .8+.1*i) for i in range(4)], (0, grano(40, 1.0, (280, 1500), (.02, .06)), .7), (.36, tambor('grande'), 1), (.36, forma(cuerno(50, .8), .02, .3), .6), (.36, forma(cuerno(57, .8), .02, .3), .5))))
+    pon('poder_flechas', 0, cuarto(junta(1.2, *[(i*.055, cuerda(69+(i*5) % 12, .22)*apaga(seg(.22), .16), .55) for i in range(10)], *[(.05+i*.055, soplido(.24, 5400, 1700, 2, .2), .35) for i in range(10)], (0, forma(ocarina(81, .35), .01, .12), .35), (.5, forma(ocarina(86, .5), .01, .25), .4))))
+    pon('poder_abrazo', 0, cuarto(junta(1.9, (0, forma(ocarina(69, .4), .03, .12), .45), (.22, forma(ocarina(74, .4), .03, .12), .5), (.44, forma(ocarina(78, 1.0), .03, .5), .55), (0, escala((62, 66, 69, 74, 78, 81), .085, 1.5, marimba), .75), (.1, tinaja(50, 1.1), .6), (.5, escala((86, 90, 93), .08, 1.2), .25))))
+    # metas
+    pon('logro', 0, cuarto(junta(2.2, (0, frase(((0, 69, .8), (1, 74, .9), (2, 78, 1), (4, 81, 1), (5, 78, .7), (6, 86, 1)), marimba, .085, 2.0), 1), (.17, forma(cuerno(66, .22), .01, .07), .3), (.34, forma(cuerno(69, .16), .01, .05), .3), (.51, forma(cuerno(74, .8), .01, .35), .42), (.51, escala((86, 90, 93, 98), .055, 1.5), .38), (.51, tambor('medio'), .5))))
+    pon('estrella', 0, cuarto(junta(1.5, (0, escala((81, 86, 93), .06, 1.3), .9), (0, marimba(74, .8), .6), (.12, marimba(81, .8), .7), (0, tambor('medio'), .5), (.10, soplido(.35, 1200, 5200, 2, .5), .2))))
+    pon('vuela', -2, cuarto(junta(1.7, *[(i*.27, soplido(.24, 900, 260, 1, .3), .9-.12*i) for i in range(5)], (0, bramido(.5, 165, .15), .22), (.2, soplido(1.3, 320, 1500, 1.5, .6), .4))))
+    # animales de la aldea, cuando se los toca
+    def voz(F, boca, aspero=0.0):
+        """Voz de animal: una garganta que zumba y una boca que se abre. boca: (frecuencia, q, volumen, curva de apertura)."""
+        t = np.arange(len(F))/SR; fase = 2*np.pi*np.cumsum(F)/SR; y = sum(np.sin(k*fase+.3*k*k)/k**.6 for k in range(1, 20) if k*F.max() < 11000)*(1+aspero*np.sin(2*np.pi*41*t)); u = np.linspace(0, 1, len(F))
+        return forma(sum(resuena(y, f, q, g)*c(u) for f, q, g, c in boca)*np.sin(np.pi*u)**.45, .008, .03)
+    abre, junto = lambda u: np.sin(np.pi*u)**1.4, lambda u: 1-.75*np.sin(np.pi*u)**1.4
+    curva = lambda s, *p: np.interp(np.linspace(0, 1, seg(s)), np.linspace(0, 1, len(p)), p)
+    pon('cuac', -9, *[junta(.62, *[(i*.19, voz(curva(.14, 360*k, 330*k, 240*k), ((1150, 4, 1, abre), (2500, 6, .7, abre)), .3), .95-.18*i) for i in range(n)]) for n, k in ((2, 1), (3, 1.09))])
+    pon('miau', -10, *[junta(.8, (0, voz(curva(d, 470*k, 690*k, 640*k, 430*k), ((520, 3, .8, junto), (2500, 5, .5, junto), (980, 3, 1, abre), (1750, 4, .7, abre))), 1)) for d, k in ((.62, 1), (.46, 1.13))])
+    pon('coc', -10, *[junta(.8, *[(t, voz(curva(d, 420*k, 760*k, 520*k), ((900, 3, 1, abre), (1900, 4, .7, abre)), .5), v) for t, d, v in ((0, .06, .6), (.13, .06, .7), (.25, .07, .7), (.40, e, 1))]) for k, e in ((1, .22), (1.1, .16))])
+    pon('oinc', -9, *[junta(.6, *[(i*.21, voz(curva(.15, 190*k, 300*k, 210*k), ((620, 3, 1, abre), (1500, 4, .8, abre)), .9)+filtro(ruido(.15), 'band', (700, 2600))*np.sin(np.pi*np.linspace(0, 1, seg(.15)))*.5, .9) for i in range(n)]) for n, k in ((2, 1), (1, 1.15))])
     # por ahí
     pon('pajarito', -15, trino((0, 3300, 4300, .09, .8), (.14, 4300, 3500, .10, 1), (.29, 3600, 4700, .08, .9), (.42, 4600, 3300, .16, .8)), trino((0, 2700, 3100, .16, .9), (.24, 3100, 2500, .22, 1)), trino(*[(i*.085, 4000+90*i, 3500+60*i, .055, .6+.05*i) for i in range(7)]), trino((0, 2300, 2350, .22, .8), (.30, 2900, 2750, .26, 1), (.62, 2350, 2200, .20, .7)))
     pon('gaviota', -16, trino((0, 1500, 1150, .26, .8), (.34, 1650, 1100, .34, 1), (.76, 1500, 1050, .30, .7)), trino((0, 1300, 1700, .18, .7), (.20, 1700, 1050, .46, 1)))

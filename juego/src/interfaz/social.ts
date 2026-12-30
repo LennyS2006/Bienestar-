@@ -1,19 +1,25 @@
 import { comparte, enAndroid } from '../android';
 import { app, avisar, intentar, suena, type Ajustes } from '../app';
 import { aldeaDeNana } from '../datos/aldea_nana';
+import { LIGAS, ligaDe } from '../datos/logros';
 import { nombreAldea } from '../datos/nombres';
 import type { Juego } from '../nucleo/juego';
+import { rivalesDelDia, type Rival } from '../nucleo/rivales';
 import type { NombreAldea } from '../nucleo/tipos';
 import { desempacar } from '../nube/aldea_publica';
 import type { Vecino } from '../nube/firebase';
 import { mensaje, nube } from '../nube/nube';
-import { boton, dib, h, hoy, retrato } from './dom';
+import { pestanas } from './comun';
+import { barra, boton, dib, h, hoy, retrato } from './dom';
 import type { Interfaz, Panel } from './interfaz';
 
 /** Una aldea que se está mirando. Sin `uid` es la de Nana Greda. */
 export interface Visita { uid: string | null; nombre: NombreAldea; titulo: string; nivel: number; encanto: number; codigo?: string; j: Juego }
 
 const NANA = 'nana';
+type Vista = 'visitas' | 'desafios';
+let vista: Vista = 'visitas';
+let deHoy: { firma: string; l: Rival[] } = { firma: '', l: [] };
 let bellas: Vecino[] | null = null, amigos: Vecino[] | null = null, pidiendo = false, fallo = '', escrito = '';
 
 function deVecino(v: Vecino): Visita | null {
@@ -42,28 +48,57 @@ function renglon(ui: Interfaz, v: Vecino, amigo: boolean, puesto = 0): HTMLEleme
     h('div', { class: 'lado' }, boton('Visitar', () => ir(ui, v), { clase: 'chico claro' }), amigo && h('button', { type: 'button', class: 'suave', al: { click: () => { app.juego.quitarAmigo(v.uid); amigos = amigos?.filter((a) => a.uid !== v.uid) ?? null; ui.refrescar(true); } } }, 'Quitar')));
 }
 
-export function panelVecinos(ui: Interfaz): Panel {
+// ------------------------------------------------------------ desafíos
+
+function desafiar(ui: Interfaz, v: Vecino): void {
+  const q = deVecino(v);
+  if (q) ui.desafiar({ clave: v.uid, nombre: v.nombre, nivel: v.nivel, j: q.j });
+  else avisar('Esa aldea no se puede abrir ahora', 'mal');
+}
+
+function contra(clave: string, titulo: string, nivel: number, tinaja: number | null, fn: () => void): HTMLElement {
+  const ya = app.juego.desafiada(clave, hoy());
+  return h('li', { class: 'linea' }, tinaja ? dib(`centro_${tinaja}`, 52, 60) : dib('i_poblacion', 40), h('div', { class: 'medio' }, h('strong', null, titulo), h('span', { class: 'mini' }, h('span', null, dib('i_estrella', 15), `nivel ${nivel}`)), ya && h('small', null, 'Ya la desafiaste hoy')),
+    h('div', { class: 'lado' }, boton(ya ? 'Repetir' : 'Desafiar', fn, { clase: `chico ${ya ? 'claro' : ''}` })));
+}
+
+function desafios(ui: Interfaz): (Node | false)[] {
+  const j = app.juego, n = ligaDe(j.e.laureles), q = LIGAS[n], sig = LIGAS[n + 1];
+  const liga = h('section', { class: 'liga', style: `--liga:${q.color}` }, dib('i_laurel', 56), h('div', { class: 'medio' }, h('strong', null, `Liga ${q.nombre}`), sig ? h('small', null, `${j.e.laureles} de ${sig.desde} laureles para la liga ${sig.nombre}`) : h('small', null, `${j.e.laureles} laureles. No hay liga más alta.`), barra(sig ? (j.e.laureles - q.desde) / (sig.desde - q.desde) : 1)));
+  if (!j.e.estrellas['llano-4']) return [liga, h('p', { class: 'nota' }, 'Gana la cuarta batalla del Llano Cuarteado y las aldeas de otras costas querrán medirse contigo.')];
+  const firma = `${hoy()}|${j.tinaja}|${j.e.semilla}`;
+  if (deHoy.firma !== firma) deHoy = { firma, l: rivalesDelDia(j, hoy()) };
+  const conocidos = [...new Map([...(amigos ?? []), ...(bellas ?? [])].map((v) => [v.uid, v])).values()];
+  return [liga, h('p', { class: 'nota' }, `Los desafíos son amistosos: nadie pierde nada de lo que construyó. En tu liga el premio es ${n ? `un ${n * 10} % mayor` : 'el de siempre'}.`),
+    h('h3', null, 'Rivales de hoy'), h('ul', { class: 'lista' }, deHoy.l.map((r) => contra(r.clave, nombreAldea(r.nombre), r.nivel, r.j.tinaja, () => ui.desafiar(r)))),
+    conocidos.length > 0 && h('h3', null, 'Aldeas de otras personas'), conocidos.length > 0 && h('ul', { class: 'lista' }, conocidos.map((v) => contra(v.uid, nombreAldea(v.nombre), v.nivel, null, () => desafiar(ui, v))))];
+}
+
+export function panelVecinos(ui: Interfaz, cual?: Vista): Panel {
+  vista = cual ?? vista;
   void pedir(ui);
   return {
     titulo: 'Vecinos', icono: 'i_poblacion', clase: 'alto',
-    cuerpo: () => {
-      const j = app.juego;
-      const nana = h('li', { class: 'linea' }, retrato('curandera', 54), h('div', { class: 'medio' }, h('strong', null, 'La aldea de Nana Greda'), h('small', null, j.e.visitas[NANA] === hoy() ? 'Ya la visitaste hoy.' : 'Siempre hay algo para quien pasa a saludar.')), h('div', { class: 'lado' }, boton('Visitar', () => { const q = aldeaDeNana(); void ui.visitar({ uid: null, nombre: q.e.nombre, titulo: 'La aldea de Nana Greda', nivel: q.nivel, encanto: q.encanto(), j: q }); }, { clase: 'chico' })));
-      const partes: (Node | false)[] = [];
-      if (nube.regalos.length) partes.push(h('section', { class: 'defensa' }, dib('i_cofre', 44), h('div', { class: 'medio' }, h('strong', null, nube.regalos.length === 1 ? 'Un vecino pasó por tu aldea' : `${nube.regalos.length} vecinos pasaron por tu aldea`), h('small', null, `${nube.regalos.length === 1 ? 'Un regalo' : 'Regalos'} de ${[...new Set(nube.regalos.map((r) => nombreAldea(r.nombre)))].slice(0, 3).join(', ')}`)), boton('Recoger', () => void recoger(ui), { clase: 'chico' })));
-      partes.push(h('ul', { class: 'lista' }, nana));
-      if (!nube.hay) return [...partes, h('p', { class: 'nota' }, 'Aquí aparecerán las aldeas de otras personas cuando el juego esté conectado a su nube.')];
-      if (!nube.lista) return [...partes, h('p', { class: 'nota' }, nube.situacion === 'conectando' ? 'Buscando a los vecinos…' : nube.situacion === 'sin_red' ? 'No hay conexión. La aldea sigue funcionando sin internet.' : 'Cumple tres encargos y podrás visitar a otras personas.')];
-      const campo = h('input', { type: 'text', id: 'codigo-amigo', placeholder: 'Código', maxlength: 8, autocapitalize: 'characters', autocomplete: 'off', spellcheck: 'false', value: escrito, al: { input: (e) => { escrito = (e.target as HTMLInputElement).value; } } });
-      partes.push(
-        h('section', { class: 'bloques' }, h('div', { class: 'renglon' }, h('p', null, 'Tu código es ', h('b', { class: 'codigo' }, nube.codigo)), boton('Compartir', () => void compartir(), { clase: 'chico claro' })),
-          h('form', { class: 'buscar', al: { submit: (e) => { e.preventDefault(); void buscar(ui); } } }, h('label', { for: 'codigo-amigo' }, 'Visitar a un amigo'), h('div', null, campo, h('button', { type: 'submit', class: 'boton chico' }, 'Buscar')))),
-        fallo ? h('p', { class: 'nota' }, fallo) : false);
-      if (amigos?.length) partes.push(h('h3', null, 'Amigos'), h('ul', { class: 'lista' }, amigos.map((v) => renglon(ui, v, true))));
-      partes.push(h('h3', null, 'Las aldeas con más encanto'), bellas ? (bellas.length ? h('ul', { class: 'lista' }, bellas.map((v, i) => renglon(ui, v, false, i + 1))) : h('p', { class: 'nota' }, 'Todavía no hay otras aldeas. ¡La tuya es la primera!')) : h('p', { class: 'nota' }, fallo ? '' : 'Buscando…'));
-      return partes;
-    },
+    cuerpo: () => [pestanas(ui, [['visitas', 'Visitas', 'i_poblacion', nube.regalos.length], ['desafios', 'Desafíos', 'i_laurel']], vista, (v) => { vista = v; }), ...(vista === 'desafios' ? desafios(ui) : visitas(ui))],
   };
+}
+
+function visitas(ui: Interfaz): (Node | false)[] {
+  const j = app.juego;
+  const nana = h('li', { class: 'linea' }, retrato('curandera', 54), h('div', { class: 'medio' }, h('strong', null, 'La aldea de Nana Greda'), h('small', null, j.e.visitas[NANA] === hoy() ? 'Ya la visitaste hoy.' : 'Siempre hay algo para quien pasa a saludar.')), h('div', { class: 'lado' }, boton('Visitar', () => { const q = aldeaDeNana(); void ui.visitar({ uid: null, nombre: q.e.nombre, titulo: 'La aldea de Nana Greda', nivel: q.nivel, encanto: q.encanto(), j: q }); }, { clase: 'chico' })));
+  const partes: (Node | false)[] = [];
+  if (nube.regalos.length) partes.push(h('section', { class: 'defensa' }, dib('i_cofre', 44), h('div', { class: 'medio' }, h('strong', null, nube.regalos.length === 1 ? 'Un vecino pasó por tu aldea' : `${nube.regalos.length} vecinos pasaron por tu aldea`), h('small', null, `${nube.regalos.length === 1 ? 'Un regalo' : 'Regalos'} de ${[...new Set(nube.regalos.map((r) => nombreAldea(r.nombre)))].slice(0, 3).join(', ')}`)), boton('Recoger', () => void recoger(ui), { clase: 'chico' })));
+  partes.push(h('ul', { class: 'lista' }, nana));
+  if (!nube.hay) return [...partes, h('p', { class: 'nota' }, 'Aquí aparecerán las aldeas de otras personas cuando el juego esté conectado a su nube.')];
+  if (!nube.lista) return [...partes, h('p', { class: 'nota' }, nube.situacion === 'conectando' ? 'Buscando a los vecinos…' : nube.situacion === 'sin_red' ? 'No hay conexión. La aldea sigue funcionando sin internet.' : 'Cumple tres encargos y podrás visitar a otras personas.')];
+  const campo = h('input', { type: 'text', id: 'codigo-amigo', placeholder: 'Código', maxlength: 8, autocapitalize: 'characters', autocomplete: 'off', spellcheck: 'false', value: escrito, al: { input: (e) => { escrito = (e.target as HTMLInputElement).value; } } });
+  partes.push(
+    h('section', { class: 'bloques' }, h('div', { class: 'renglon' }, h('p', null, 'Tu código es ', h('b', { class: 'codigo' }, nube.codigo)), boton('Compartir', () => void compartir(), { clase: 'chico claro' })),
+      h('form', { class: 'buscar', al: { submit: (e) => { e.preventDefault(); void buscar(ui); } } }, h('label', { for: 'codigo-amigo' }, 'Visitar a un amigo'), h('div', null, campo, h('button', { type: 'submit', class: 'boton chico' }, 'Buscar')))),
+    fallo ? h('p', { class: 'nota' }, fallo) : false);
+  if (amigos?.length) partes.push(h('h3', null, 'Amigos'), h('ul', { class: 'lista' }, amigos.map((v) => renglon(ui, v, true))));
+  partes.push(h('h3', null, 'Las aldeas con más encanto'), bellas ? (bellas.length ? h('ul', { class: 'lista' }, bellas.map((v, i) => renglon(ui, v, false, i + 1))) : h('p', { class: 'nota' }, 'Todavía no hay otras aldeas. ¡La tuya es la primera!')) : h('p', { class: 'nota' }, fallo ? '' : 'Buscando…'));
+  return partes;
 }
 
 async function recoger(ui: Interfaz): Promise<void> {

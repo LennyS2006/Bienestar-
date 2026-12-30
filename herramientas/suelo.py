@@ -93,8 +93,9 @@ def nieve():
     for i, (x, y) in enumerate(esparce(40, 4, .3)): ball(r.uniform(.03, .07), (x, y, -.012), 'nieve', (1.6, 1.2, .42), sub=2, rot=(0, 0, r.uniform(0, 6)))
     for i, (x, y) in enumerate(esparce(16, 9, .5)): ball(.010, (x, y, .006), 'hielo', sub=1)
     return p
-def seco():
-    p = fondo('barro_osc', 'tierra', 1, 0); r = rnd_(11); gap = .0135; S = [(-N/2+(i+.5)*N/11+r.uniform(-.13, .13), -N/2+(j+.5)*N/11+r.uniform(-.13, .13)) for i in range(11) for j in range(11)]
+def placas(p, lado, semilla, gap, mats, alto=.014, bisel=.005, corre=.13):
+    """Suelo partido en placas irregulares (celdas de Voronoi) que empalman al repetirse."""
+    r = rnd_(semilla); S = [(-N/2+(i+.5)*N/lado+r.uniform(-corre, corre), -N/2+(j+.5)*N/lado+r.uniform(-corre, corre)) for i in range(lado) for j in range(lado)]
     W = [(x+i*N, y+j*N) for x, y in S for i in (-1, 0, 1) for j in (-1, 0, 1) if abs(x+i*N) < N/2+1 and abs(y+j*N) < N/2+1]
     for i, c in enumerate(S):
         Q = [(c[0]-1, c[1]-1), (c[0]+1, c[1]-1), (c[0]+1, c[1]+1), (c[0]-1, c[1]+1)]
@@ -107,14 +108,35 @@ def seco():
                 if da <= 0: R.append(a)
                 if da*db < 0: t = da/(da-db); R.append((a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t))
             Q = R
-        plate(Q, .014, (0, 0, .001), r.choice(('yeso_osc', 'yeso_osc', 'arena', 'yeso_osc', 'arena', 'barro_claro')), bevel=.005)
+        plate(Q, alto, (0, 0, .001), r.choice(mats), bevel=bisel)
+    return r
+def seco():
+    p = fondo('barro_osc', 'tierra', 1, 0); r = placas(p, 11, 11, .0135, ('yeso_osc', 'yeso_osc', 'arena', 'yeso_osc', 'arena', 'barro_claro'))
     for i, (x, y) in enumerate(esparce(14, 3, .6)): rock(r.uniform(.014, .030), (x, y, .016), 'piedra', i)
     return p
+def sal():
+    """Costra de sal: placas claras con el borde levantado y granos sueltos."""
+    p = fondo('blanco', 'blanco', 1, 0); r = placas(p, 7, 5, .030, ('hueso', 'abedul', 'hueso', 'abedul', 'blanco'), .008, .003, .17)
+    for i, (x, y) in enumerate(esparce(46, 4, .28)): a = r.uniform(.016, .040); g = grp('grano', (x, y, .006), rot=(r.uniform(-.5, .5), r.uniform(-.5, .5), r.uniform(0, 1.5))); box((a, a, a), (0, 0, -a*.3), ('blanco', 'rosa_claro', 'blanco')[i % 3], a*.1, parent=g)
+    return p
+def ceniza():
+    """Suelo del bosque quemado: ceniza, carbones y alguna brasa."""
+    p = fondo('piedra_osc', 'piedra', 1.5, .55); r = rnd_(8)
+    for i, (x, y) in enumerate(esparce(85, 3, .20)): rock(r.uniform(.012, .036), (x, y, .004), ('hollin', 'piedra_osc', 'hollin', 'piedra')[i % 4], i, (1.2, 1, .7))
+    for i, (x, y) in enumerate(esparce(16, 9, .5)): a = r.uniform(0, 6.28); L = r.uniform(.06, .13); tube([(x-math.cos(a)*L, y-math.sin(a)*L, .008), (x, y, .016), (x+math.cos(a)*L, y+math.sin(a)*L, .008)], [.008, .014, .006], ('hollin', 'madera_osc')[i % 2], seg=6, n=2)
+    for i, (x, y) in enumerate(esparce(11, 21, .8)): rock(.018, (x, y, .006), 'brasa', i); [rock(.016, (x+dx, y+dy, .004), 'hollin', i+j) for j, (dx, dy) in enumerate(((.03, .01), (-.02, .025), (.0, -.03)))]
+    return p
+def lava():
+    """Piso del cráter: losas negras con brasa en las juntas."""
+    p = fondo('brasa', 'brasa_fuerte', 1.3, 0); r = placas(p, 8, 17, .0175, ('hollin', 'hollin', 'obsidiana', 'hollin'), .030, .008, .20)
+    for i, (x, y) in enumerate(esparce(40, 4, .3)): rock(r.uniform(.014, .034), (x, y, .030), ('hollin', 'piedra_osc', 'piedra')[i % 3], i)
+    return p
 # color medio de cada textura: el mismo que tienen las casillas sueltas, para que convivan con los edificios
-MEDIO = {'pasto': (142, 200, 78), 'florido': (146, 200, 86), 'tierra': (158, 108, 76), 'arena': (244, 220, 156), 'nieve': (226, 239, 250), 'seco': (226, 198, 148), 'losa': (226, 146, 104), 'camino': (212, 198, 174), 'cultivo': (134, 92, 66), 'mosaico': (212, 224, 210)}
+MEDIO = {'pasto': (142, 200, 78), 'florido': (146, 200, 86), 'tierra': (158, 108, 76), 'arena': (244, 220, 156), 'nieve': (226, 239, 250), 'seco': (226, 198, 148), 'losa': (226, 146, 104), 'camino': (212, 198, 174), 'cultivo': (134, 92, 66), 'mosaico': (212, 224, 210), 'sal': (240, 230, 228), 'ceniza': (134, 122, 118)}
 def tono(im, id):
+    if id not in MEDIO: return im
     a = np.array(im).astype(np.float32); g = np.array(MEDIO[id])/a.mean((0, 1)); a = a*g; hi = a > 238; a[hi] = 238+(a[hi]-238)*.4; return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
-SUAVES = {'pasto': pasto, 'florido': lambda: pasto(150), 'tierra': tierra, 'arena': arena, 'nieve': nieve, 'seco': seco}
+SUAVES = {'pasto': pasto, 'florido': lambda: pasto(150), 'tierra': tierra, 'arena': arena, 'nieve': nieve, 'seco': seco, 'sal': sal, 'ceniza': ceniza, 'lava': lava}
 
 def mosaico():
     suelo('yeso'); [box((.235, .235, .012), (x, y, 0), ('turquesa', 'crema', 'indigo', 'crema')[(i+j*2) % 4 if (i+j) % 2 == 0 else 1], .006) for i, x in enumerate((-.375, -.125, .125, .375)) for j, y in enumerate((-.375, -.125, .125, .375))]

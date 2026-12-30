@@ -4,12 +4,12 @@ import { ANCHO, LARGO, type Batalla } from '../nucleo/batalla';
 import { azar } from '../nucleo/util';
 import { app } from '../app';
 import { Combate } from './combate';
+import { Aire } from './aire';
 import { fuenteCifras } from './fabricar';
 import { ponPieza } from './hojas';
 import { Piso } from './piso';
 
 const H = 64 * Math.SQRT2, V = 32 * Math.SQRT2;
-const FONDO = [0xb99a63, 0xc9b37c, 0xb9cfdc];
 
 /**
  * El campo de una misión. La batalla avanza de abajo hacia arriba con el teléfono parado
@@ -20,6 +20,7 @@ export class Campo extends Phaser.Scene {
   combate!: Combate;
   margen = { arriba: 0, abajo: 0 };
   private piso!: Piso;
+  private aire!: Aire;
   private parado = true;
   private adornos: Phaser.GameObjects.Image[] = [];
   private avisaLista!: () => void;
@@ -53,18 +54,19 @@ export class Campo extends Phaser.Scene {
     fuenteCifras(this);
     app.avisos.emitir('ambiente', {});
     const region = this.b.mision!.region, reg = REGIONES[region];
-    this.cameras.main.setBackgroundColor(FONDO[region]);
+    this.cameras.main.setBackgroundColor(reg.fondo);
     this.parado = this.scale.height > this.scale.width;
     const n = this.b.mision!.nombre.length * 7 + region;
     const tipo = (x: number, y: number) => {
       const m = Math.sin(x * 0.42 + n) + Math.cos(y * 0.47 - x * 0.18 + n * 0.3) + Math.sin((x + y) * 0.21 + n * 1.7) * 0.6;
       return m > 1.25 ? reg.mezcla : reg.suelo;
     };
-    this.piso = new Piso(this, { x0: -40, y0: -40, w: 80, h: 80, mar: false, tipo, niebla: () => 0 }, { velo: 0.6 });
+    this.piso = new Piso(this, { x0: -40, y0: -40, w: 80, h: 80, mar: false, tipo, niebla: () => 0 }, { velo: 0.6, texturas: reg.texturas, brasa: reg.id === 'crater' ? 0.9 : reg.id === 'carbon' ? 0.35 : 0 });
+    this.aire = new Aire(this, region, app.ajustes.liviano);
     this.combate = new Combate(this, this.b, { punto: this.punto });
     this.acomodar();
     this.scale.on('resize', this.acomodar, this);
-    this.events.once('shutdown', () => { this.scale.off('resize', this.acomodar, this); this.combate.destruir(); this.piso.destruir(); });
+    this.events.once('shutdown', () => { this.scale.off('resize', this.acomodar, this); this.combate.destruir(); this.piso.destruir(); this.aire.destruir(); });
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
       if (p.getDistance() > 24 * (window.devicePixelRatio || 1)) return;
       const c = this.cameras.main;
@@ -133,6 +135,7 @@ export class Campo extends Phaser.Scene {
     dt = Math.min(dt, 120);
     this.combate.actualizar(dt);
     if (!this.combate.pausa) this.seguir(dt);
+    this.aire.actualizar();
     this.piso.actualizar(dt);
   }
 }

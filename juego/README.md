@@ -4,6 +4,16 @@ Un juego original de aldeas, dragones y batallas para teléfonos. Está hecho co
 
 Se puede jugar entero sin internet y sin Firebase. La nube agrega tres cosas: copia de la partida, cuentas para cambiar de teléfono y visitas entre personas.
 
+## Qué trae
+
+- **La aldea.** 29 construcciones con cinco niveles que van cambiando de aspecto, y 40 adornos. Hay día y noche, lluvia, nieve, vecinos y animales.
+- **La campaña.** Seis regiones con cuatro batallas y un jefe cada una. Los jefes avisan dónde van a golpear, para que muevas a tu gente. Después sigue la Grieta Honda, que no termina.
+- **Fortalezas.** Doce para tomar. Tú eliges quién baja, dónde y cuándo.
+- **Desafíos amistosos.** Contra las aldeas de otras personas o tres rivales nuevos cada día, con seis ligas. Nadie pierde nada de lo que construyó.
+- **Dragones.** Once especies. Cinco solo nacen al juntar dos adultos en el Nidal.
+- **Héroes.** Cuatro, cada uno con su poder.
+- **Metas.** 36 encargos, 30 logros de tres estrellas y tareas nuevas cada día.
+
 ## Instalarlo en un teléfono
 
 Cada cambio que se sube a GitHub arma la app solo:
@@ -48,6 +58,7 @@ npm run dev         # abre el juego en el navegador
 npm test            # reglas del juego, batallas, música y formato de la nube
 npm run reglas      # prueba las reglas de Firestore en el emulador (necesita Java 21)
 npm run balance     # simula cientos de batallas y muestra qué ejército gana cada misión
+npm run balance 8 crater    # solo una región, 8 veces cada batalla; «fuerte» mide las fortalezas
 npm run android     # pasa el juego al proyecto de Android
 ```
 
@@ -58,8 +69,8 @@ Cuando cambia la parte de Android, GitHub instala la app en teléfonos emulados 
 | Carpeta | Contenido |
 | --- | --- |
 | `src/nucleo` | Las reglas, sin pantalla: aldea, economía, dragones y batallas |
-| `src/datos` | Edificios, tropas, misiones, encargos, nombres y música. Aquí se cambian precios, tiempos y textos |
-| `src/escena` | Lo que dibuja Phaser: la aldea y el campo de batalla |
+| `src/datos` | Edificios, tropas, misiones, fortalezas, encargos, logros, nombres y música. Aquí se cambian precios, tiempos y textos |
+| `src/escena` | Lo que dibuja Phaser: la aldea, el campo de batalla, los asaltos, el cielo y el agua |
 | `src/interfaz` | Menús, paneles y ventanas |
 | `src/nube` | Firebase |
 | `android` | El proyecto de Android |
@@ -103,7 +114,7 @@ Antes de enviarlo, ten en cuenta:
 ## Límites de esta versión
 
 - El progreso se calcula en el teléfono. Las reglas impiden tocar partidas ajenas, pero alguien con conocimientos podría hacer trampa en la suya. Antes de agregar compras o competencias con premios, esos cálculos tienen que pasar a un servidor.
-- Las visitas no son en vivo: se ve la última copia de la aldea del vecino.
+- Las visitas y los desafíos no son en vivo: se usa la última copia de la aldea del vecino, y a él no le pasa nada.
 - No hay compras ni anuncios.
 
 ## Licencias

@@ -15,6 +15,8 @@ export class Gestos {
   /** alto en píxeles que tapan las barras de arriba y abajo */
   margen = { arriba: 0, abajo: 0 };
   activos = true;
+  /** milisegundos con el dedo quieto para que cuente como «mantener» */
+  espera = 420;
   alTocar: ((x: number, y: number) => void) | null = null;
   /** devuelve true si alguien se hizo cargo */
   alMantener: ((x: number, y: number) => boolean) | null = null;
@@ -132,7 +134,7 @@ export class Gestos {
 
   actualizar(dt: number) {
     const q = this.abajo;
-    if (q && !q.movido && !q.captura && !q.mantenido && performance.now() - q.t > 420) {
+    if (q && !q.movido && !q.captura && !q.mantenido && performance.now() - q.t > this.espera) {
       q.mantenido = true;
       if (this.alMantener?.(this.mundoX(q.x), this.mundoY(q.y))) this.abajo = null;
     }

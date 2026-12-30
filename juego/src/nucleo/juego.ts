@@ -1,9 +1,11 @@
-import { ADORNOS, CRECE, EDIFICIOS, OBSTACULOS, TERRENOS, TERRENO_DE, TINAJA } from '../datos/edificios';
+import { ADORNOS, CRECE, EDIFICIOS, NIVEL_MAX, OBSTACULOS, TERRENOS, TERRENO_DE, TINAJA } from '../datos/edificios';
 import { ENCARGOS, type Encargo } from '../datos/encargos';
-import { misionPorId } from '../datos/misiones';
-import { DRAGONES, TROPAS, TROPA_IDS } from '../datos/tropas';
+import { FORTALEZAS, fortalezaPorId, type Fortaleza } from '../datos/fortalezas';
+import { LOGROS, PREMIO_LOGRO, RUTAS, TAREAS, ligaDe, tareaPorId, type Logro, type Tarea } from '../datos/logros';
+import { ORDEN_MISIONES, misionPorId } from '../datos/misiones';
+import { DRAGONES, ESPECIES, HEROES, HEROE_IDS, RESECOS, TROPAS, TROPA_IDS } from '../datos/tropas';
 import { LADO, PARCELA, casilla, enMapa, parcelaDe } from './mundo';
-import { type Amigo, Impedimento, NOMBRE_RECURSO, RECURSOS, type Costo, type Dragon, type Especie, type Estado, type Pieza, type Recurso, type TropaId } from './tipos';
+import { type Amigo, Impedimento, NOMBRE_RECURSO, RECURSOS, type Costo, type Dragon, type Especie, type Estado, type HeroeId, type Pieza, type Recurso, type TropaId } from './tipos';
 import { Emisor, azar, entre } from './util';
 
 export type Avisos = {
@@ -16,6 +18,9 @@ export type Avisos = {
   dragon: { que: 'nace' | 'crece' | 'sube' | 'come'; d: Dragon };
   nivel: number;
   encargo: Encargo;
+  heroe: HeroeId;
+  logro: Logro;
+  tarea: Tarea;
   parcela: number;
   suelo: number[];
 };
@@ -26,7 +31,12 @@ export interface ResultadoBatalla {
   estrellas: number;
   caidos: Partial<Record<TropaId, number>>;
   dragones: { id: number; cae: boolean }[];
+  heroes?: { id: HeroeId; cae: boolean }[];
+  /** en un asalto: parte de la fortaleza que cayó, y parte del botín */
+  toma?: number;
+  botin?: number;
 }
+export interface Ganado { premio: Costo; xp: number; salvados: Partial<Record<TropaId, number>>; huevo?: Especie; primera: boolean; laureles?: number }
 
 /** Experiencia total que hace falta para llegar a un nivel. */
 export const xpPara = (nivel: number) => Math.round(45 * (nivel - 1) ** 1.75);
@@ -34,6 +44,17 @@ export const COMIDAS_CRIA = 6;
 export const COMIDAS_ADULTO = 5;
 const PASO_NIVEL = 0.12;
 export const fuerzaNivel = (nivel: number) => 1 + PASO_NIVEL * (nivel - 1);
+export const fuerzaDragon = (nivel: number) => 1 + 0.25 * (nivel - 1);
+export const fuerzaHeroe = (nivel: number) => 1 + 0.14 * (nivel - 1);
+export const NIVEL_TROPA = 7;
+
+/** Qué huevo deja una pareja. Siempre es el mismo: no hay azar. */
+export function cruza(a: { especie: Especie; nivel: number }, b: { especie: Especie; nivel: number }): Especie {
+  const mezcla = ESPECIES.find((e) => { const m = DRAGONES[e].mezcla; return m && ((m[0] === a.especie && m[1] === b.especie) || (m[0] === b.especie && m[1] === a.especie)); });
+  if (mezcla) return mezcla;
+  if (a.especie !== b.especie && DRAGONES[a.especie].mezcla && DRAGONES[b.especie].mezcla) return 'arcillon';
+  return (b.nivel > a.nivel ? b : a).especie;
+}
 
 /** Las reglas del juego. No dibuja nada: cambia el estado y avisa. Todo se mide con marcas de tiempo, así que sigue avanzando con la app cerrada. */
 export class Juego {
@@ -45,6 +66,8 @@ export class Juego {
   constructor(public e: Estado, readonly ahora: () => number = Date.now) {
     this.nivelVisto = this.nivel;
     for (const q of this.encargosActivos()) if (this.cumplido(q)) this.listos.add(q.id);
+    for (const l of LOGROS) if (this.logroListo(l)) this.listos.add(`logro:${l.id}`);
+    for (const t of this.tareas()) if (this.avanceTarea(t) >= t.meta) this.listos.add(`tarea:${t.id}`);
   }
 
   // ------------------------------------------------------------ consultas
@@ -236,7 +259,7 @@ export class Juego {
   porQueNoMejorar(p: Pieza): string | null {
     const ed = EDIFICIOS[p.t];
     if (!ed || p.t === 'muralla') return 'No tiene mejoras';
-    if (p.n >= (ed.nivelMax ?? 3)) return 'Ya está en su mejor nivel';
+    if (p.n >= (ed.nivelMax ?? NIVEL_MAX)) return 'Ya está en su mejor nivel';
     if (p.obra) return 'Está en obra';
     if (p.t !== 'centro' && p.n >= this.tinaja) return `Necesita la Gran Tinaja en nivel ${p.n + 1}`;
     if (p.cola?.length) return 'Espera a que termine el entrenamiento';
@@ -419,7 +442,7 @@ export class Juego {
       this.sumarXp(o.xp);
       this.contar('despeja');
     } else {
-      if (obra === 'mejora') p.n++;
+      if (obra === 'mejora') { p.n++; this.contar('mejora'); }
       else this.contar(`hecho:${p.t}`);
       p.desde = fin;
       if (p.t === 'centro') this.e.cuenta.tinaja = p.n;
@@ -504,7 +527,7 @@ export class Juego {
   }
 
   segEntrenar(p: Pieza, t: TropaId): number {
-    return Math.round(TROPAS[t].seg * [1, 0.8, 0.6][p.n - 1]);
+    return Math.round(TROPAS[t].seg * [1, 0.8, 0.6, 0.5, 0.4][p.n - 1]);
   }
 
   entrenar(id: number, t: TropaId): void {
@@ -535,7 +558,7 @@ export class Juego {
   porQueNoFragua(t: TropaId): string | null {
     const f = this.hechos('fragua')[0];
     if (!f) return 'Necesitas una fragua';
-    if (this.nivelTropa(t) >= 5) return 'Ya está en su mejor nivel';
+    if (this.nivelTropa(t) >= NIVEL_TROPA) return 'Ya está en su mejor nivel';
     if (this.nivelTropa(t) > f.n + 1) return `Mejora la fragua a nivel ${f.n + 1}`;
     return this.falta(this.costoFragua(t));
   }
@@ -554,17 +577,18 @@ export class Juego {
 
   nidos(): number {
     const h = this.hechos('horno')[0];
-    return h ? (h.n >= 2 ? 2 : 1) : 0;
+    return h ? (h.n >= 4 ? 3 : h.n >= 2 ? 2 : 1) : 0;
   }
 
   segIncubar(esp: Especie): number {
-    return Math.round(DRAGONES[esp].incuba * ((this.hechos('horno')[0]?.n ?? 1) >= 3 ? 0.6 : 1));
+    return Math.round(DRAGONES[esp].incuba * [1, 1, 0.6, 0.6, 0.4][(this.hechos('horno')[0]?.n ?? 1) - 1]);
   }
 
   porQueNoIncubar(esp: Especie): string | null {
     if (!this.nidos()) return 'Necesitas un horno de dragones';
     if (!this.e.huevos[esp]) return 'No tienes ese huevo';
     if (this.e.dragones.filter((d) => d.fase === 'huevo').length >= this.nidos()) return 'El horno está ocupado';
+    if (this.e.dragones.length >= this.lugarDragones()) return 'No hay lugar para más dragones: mejora el nidal';
     return this.falta({ madera: DRAGONES[esp].lena });
   }
 
@@ -593,7 +617,8 @@ export class Juego {
 
   porQueNoAlimentar(d: Dragon): string | null {
     if (d.fase === 'huevo') return 'Todavía no nace';
-    if (d.fase === 'adulto' && d.nivel >= 5) return 'Ya no puede crecer más';
+    if (d.fase === 'adulto' && d.nivel >= this.maxNivelDragon()) return this.tinaja < 4 && d.nivel < 7 ? 'Para crecer más necesita la Gran Tinaja en nivel 4' : this.tinaja < 5 && d.nivel < 7 ? 'Para crecer más necesita la Gran Tinaja en nivel 5' : 'Ya no puede crecer más';
+    if (this.ocupado(d)) return this.ocupado(d)!;
     if ((d.hambre ?? 0) > this.ahora()) return 'Todavía no tiene hambre';
     return this.falta(this.costoComida(d));
   }
@@ -631,26 +656,179 @@ export class Juego {
   }
 
   dragonesListos(): Dragon[] {
-    return this.e.dragones.filter((d) => d.fase === 'adulto' && (d.descansa ?? 0) <= this.ahora());
+    return this.e.dragones.filter((d) => d.fase === 'adulto' && (d.descansa ?? 0) <= this.ahora() && !this.ocupado(d));
   }
 
+  /** Cuántos dragones van a cada batalla. */
   maxDragones(): number {
-    return this.tiene('observatorio') ? 2 : 1;
+    return 1 + (this.tiene('observatorio') ? 1 : 0) + (this.tinaja >= 5 ? 1 : 0);
+  }
+
+  maxNivelDragon(): number {
+    return [5, 5, 5, 6, 7][this.tinaja - 1];
+  }
+
+  /** Cuántos dragones caben en la aldea. */
+  lugarDragones(): number {
+    return 8 + 2 * (this.hechos('nidal')[0]?.n ?? 0);
+  }
+
+  // ---- nidal: parejas y vuelos
+
+  /** En qué anda un dragón que no está libre, o null. */
+  ocupado(d: Dragon): string | null {
+    if (this.e.cria?.de.includes(d.id)) return 'Está en el nidal';
+    return this.e.vuelos.some((v) => v.dragon === d.id) ? 'Salió a volar' : null;
+  }
+
+  segCria(huevo: Especie): number {
+    const base = huevo === 'arcillon' ? 3 * 3600 : DRAGONES[huevo].mezcla ? 3600 : 1200;
+    return Math.round(base * [1, 0.85, 0.7, 0.55, 0.45][(this.hechos('nidal')[0]?.n ?? 1) - 1]);
+  }
+
+  costoCria(huevo: Especie): Costo {
+    return huevo === 'arcillon' ? { comida: 2600, oro: 2200 } : DRAGONES[huevo].mezcla ? { comida: 1100, oro: 700 } : { comida: 500, oro: 250 };
+  }
+
+  porQueNoCriar(a: Dragon | undefined, b: Dragon | undefined): string | null {
+    if (!this.tiene('nidal')) return 'Necesitas un nidal';
+    if (this.e.cria) return 'El nidal está ocupado';
+    if (!a || !b || a === b) return 'Elige dos dragones adultos';
+    for (const d of [a, b]) if (d.fase !== 'adulto' || this.ocupado(d)) return this.ocupado(d) ?? 'Tienen que ser adultos';
+    if (this.e.dragones.length + Object.values(this.e.huevos).reduce((s, n) => s + n, 0) >= this.lugarDragones()) return 'No hay lugar para más dragones: mejora el nidal';
+    return this.falta(this.costoCria(cruza(a, b)));
+  }
+
+  criar(ida: number, idb: number): void {
+    const a = this.e.dragones.find((d) => d.id === ida), b = this.e.dragones.find((d) => d.id === idb);
+    const no = this.porQueNoCriar(a, b);
+    if (no) throw new Impedimento(no);
+    const huevo = cruza(a!, b!);
+    this.pagar(this.costoCria(huevo));
+    this.e.cria = { de: [ida, idb], huevo, fin: this.ahora() + this.segCria(huevo) * 1000 };
+    this.cambio();
+  }
+
+  acelerarCria(): void {
+    if (!this.e.cria) return;
+    this.pagar({ brasa: this.costoAcelerar(this.e.cria.fin) });
+    this.e.cria.fin = this.ahora();
+    this.cambio();
+  }
+
+  recogerHuevo(): Especie {
+    const c = this.e.cria;
+    if (!c || c.fin > this.ahora()) throw new Impedimento('Todavía no hay huevo');
+    this.e.cria = null;
+    this.e.huevos[c.huevo] = (this.e.huevos[c.huevo] ?? 0) + 1;
+    this.contar('cria');
+    this.sumarXp(DRAGONES[c.huevo].mezcla || c.huevo === 'arcillon' ? 120 : 40);
+    this.cambio();
+    return c.huevo;
+  }
+
+  maxVuelos(): number {
+    return Math.min(3, this.hechos('nidal')[0]?.n ?? 0);
+  }
+
+  porQueNoVolar(d: Dragon | undefined): string | null {
+    if (!this.tiene('nidal')) return 'Necesitas un nidal';
+    if (!d || d.fase !== 'adulto') return 'Tiene que ser adulto';
+    if (this.ocupado(d)) return this.ocupado(d);
+    return this.e.vuelos.length >= this.maxVuelos() ? 'No pueden salir más a la vez' : null;
+  }
+
+  mandar(id: number, ruta: number): void {
+    const d = this.e.dragones.find((q) => q.id === id), no = this.porQueNoVolar(d);
+    if (no || !RUTAS[ruta]) throw new Impedimento(no ?? 'Esa ruta no existe');
+    this.e.vuelos.push({ dragon: id, ruta, fin: this.ahora() + RUTAS[ruta].min * 60000 });
+    this.cambio();
+  }
+
+  /** Lo que trae un dragón: depende de la ruta y de su nivel. */
+  premioVuelo(d: Dragon, ruta: number): Costo {
+    const k = (1 + 0.3 * (d.nivel - 1)) * [1, 1, 1, 1.7, 2.6][this.tinaja - 1];
+    return Object.fromEntries(Object.entries(RUTAS[ruta].da).map(([r, n]) => [r, r === 'brasa' ? n : Math.round((n * k) / 10) * 10]));
+  }
+
+  recibir(id: number): Costo {
+    const v = this.e.vuelos.find((q) => q.dragon === id), d = this.e.dragones.find((q) => q.id === id);
+    if (!v || !d || v.fin > this.ahora()) throw new Impedimento('Todavía no vuelve');
+    this.e.vuelos = this.e.vuelos.filter((q) => q !== v);
+    this.contar('vuelo');
+    this.sumarXp(10 + 15 * v.ruta);
+    const dado = this.ganar(this.premioVuelo(d, v.ruta), undefined, 1.25);
+    this.cambio();
+    return dado;
+  }
+
+  // ---- héroes
+
+  private casaHeroes(): number { return this.hechos('casa_heroes')[0]?.n ?? 0; }
+
+  fortalezasTomadas(): number { return FORTALEZAS.filter((f) => this.e.asaltos[f.id]).length; }
+
+  /** Qué falta para que llegue un héroe, o null si ya puede venir. */
+  faltaHeroe(id: HeroeId): string | null {
+    const q = HEROES[id].llega;
+    const bien = this.casaHeroes() >= (q.casa ?? 1) && (!q.mision || this.e.estrellas[q.mision]) && this.fortalezasTomadas() >= (q.fortalezas ?? 0);
+    return bien ? null : q.texto;
+  }
+
+  private revisarHeroes(): boolean {
+    let algo = false;
+    for (const id of HEROE_IDS) {
+      if (this.e.heroes[id] || this.faltaHeroe(id)) continue;
+      this.e.heroes[id] = { nivel: 1 };
+      this.sumarXp(60);
+      this.avisos.emitir('heroe', id);
+      algo = true;
+    }
+    return algo;
+  }
+
+  maxHeroes(): number { return this.casaHeroes() >= 4 ? 2 : this.casaHeroes() ? 1 : 0; }
+
+  maxNivelHeroe(): number { return this.casaHeroes() * 3; }
+
+  heroesListos(): HeroeId[] {
+    return HEROE_IDS.filter((id) => this.e.heroes[id] && (this.e.heroes[id]!.descansa ?? 0) <= this.ahora());
+  }
+
+  costoHeroe(id: HeroeId): Costo {
+    const n = this.e.heroes[id]?.nivel ?? 1, c = (k: number) => Math.round((k * n ** 1.55) / 10) * 10;
+    return { comida: c(150), oro: c(130) };
+  }
+
+  porQueNoSubirHeroe(id: HeroeId): string | null {
+    const q = this.e.heroes[id];
+    if (!q) return HEROES[id].llega.texto;
+    if (q.nivel >= this.maxNivelHeroe()) return this.casaHeroes() >= NIVEL_MAX ? 'Ya está en su mejor nivel' : `Mejora el Salón de los Héroes a nivel ${this.casaHeroes() + 1}`;
+    return this.falta(this.costoHeroe(id));
+  }
+
+  subirHeroe(id: HeroeId): void {
+    const no = this.porQueNoSubirHeroe(id);
+    if (no) throw new Impedimento(no);
+    this.pagar(this.costoHeroe(id));
+    this.e.heroes[id]!.nivel++;
+    this.contar('subeHeroe');
+    this.sumarXp(20);
+    this.cambio();
   }
 
   // ---- batallas
 
   disponible(mision: string): boolean {
     if (mision.startsWith('honda-')) return Boolean(this.e.estrellas['cumbre-4']);
-    const orden = ['llano', 'dunas', 'cumbre'].flatMap((r) => [1, 2, 3, 4].map((n) => `${r}-${n}`));
-    const i = orden.indexOf(mision);
-    return i === 0 || (i > 0 && Boolean(this.e.estrellas[orden[i - 1]]));
+    const i = ORDEN_MISIONES.indexOf(mision);
+    return i === 0 || (i > 0 && Boolean(this.e.estrellas[ORDEN_MISIONES[i - 1]]));
   }
 
-  /** Aplica bajas y premios. Devuelve lo ganado y a quién salvó la curandería. */
-  terminarBatalla(r: ResultadoBatalla): { premio: Costo; xp: number; salvados: Partial<Record<TropaId, number>>; huevo?: Especie; primera: boolean } {
+  /** Bajas, gente que se salva, y descanso de dragones y héroes. */
+  private bajas(r: ResultadoBatalla): Partial<Record<TropaId, number>> {
     const cur = this.hechos('curanderia')[0];
-    const parte = cur ? [0.3, 0.45, 0.6][cur.n - 1] : 0;
+    const parte = cur ? [0.3, 0.45, 0.6, 0.68, 0.75][cur.n - 1] : 0;
     const salvados: Partial<Record<TropaId, number>> = {};
     for (const [t, n] of Object.entries(r.caidos) as [TropaId, number][]) {
       const s = Math.round(n * parte);
@@ -661,6 +839,67 @@ export class Juego {
       const d = this.e.dragones.find((q) => q.id === id);
       if (d) d.descansa = this.ahora() + (cae ? 8 : 2) * 60000;
     }
+    for (const { id, cae } of r.heroes ?? []) {
+      const q = this.e.heroes[id];
+      if (q) q.descansa = this.ahora() + (cae ? 6 : 1) * 60000;
+      this.e.lider = id;
+    }
+    return salvados;
+  }
+
+  // ---- asaltos
+
+  fortalezaAbierta(f: Fortaleza): boolean { return Boolean(this.e.estrellas[f.pide]); }
+
+  /** El botín entero que se puede sacar ahora: cada estrella nueva da un tercio, y repetir da algo siempre. */
+  terminarAsalto(r: ResultadoBatalla): Ganado {
+    const f = fortalezaPorId(r.mision)!, salvados = this.bajas(r), antes = this.e.asaltos[f.id] ?? 0;
+    const nuevas = Math.max(0, r.estrellas - antes), k = nuevas / 3 + 0.35 * (r.botin ?? 0);
+    const primera = antes === 0 && r.estrellas > 0;
+    if (nuevas) this.e.asaltos[f.id] = r.estrellas;
+    const premio: Costo = Object.fromEntries(Object.entries(f.botin).map(([q, n]) => [q, q === 'brasa' ? Math.round((n * nuevas) / 3) : Math.round(n * k)]).filter(([, n]) => (n as number) > 0));
+    const laureles = Math.round((f.laureles * nuevas) / 3) + (r.estrellas > 0 && !nuevas ? 1 : 0);
+    const xp = Math.round(f.xp * (nuevas / 3 + (r.estrellas ? 0.15 : 0.03)));
+    this.e.laureles += laureles;
+    this.contar('asalto');
+    if (r.estrellas) this.contar('gana');
+    if (primera) this.contar('fortaleza');
+    const dado = this.ganar(premio, undefined, 1.5);
+    this.sumarXp(xp);
+    this.cambio();
+    return { premio: dado, xp, salvados, primera, laureles };
+  }
+
+  /** ¿Ya se desafió hoy a esta aldea? Se puede repetir, pero sin premio. */
+  desafiada(clave: string, dia: string): boolean { return this.e.desafios[clave] === dia; }
+
+  /** Un desafío es amistoso: la otra aldea no pierde nada. */
+  terminarDesafio(r: ResultadoBatalla, clave: string, nivel: number, dia: string): Ganado {
+    const salvados = this.bajas(r), repite = this.desafiada(clave, dia);
+    let premio: Costo = {}, laureles = 0, xp = 5;
+    if (r.estrellas > 0) {
+      if (!repite) {
+        for (const [k, d] of Object.entries(this.e.desafios)) if (d !== dia) delete this.e.desafios[k];
+        this.e.desafios[clave] = dia;
+        const k = (0.4 + 0.6 * (r.botin ?? 0)) * (1 + 0.1 * ligaDe(this.e.laureles)), n = 160 + 40 * nivel;
+        premio = { oro: Math.round(n * k), comida: Math.round(n * k), madera: Math.round(n * 0.7 * k), barro: Math.round(n * 0.7 * k) };
+        if (r.estrellas === 3) premio.brasa = 2;
+        laureles = Math.max(2, Math.round([0, 5, 9, 14][r.estrellas] * entre(0.5 + (nivel / Math.max(1, this.nivel)) * 0.5, 0.5, 1.4)));
+        this.contar('desafio');
+      }
+      xp = Math.round((15 + 4 * nivel) * (repite ? 0.2 : 1));
+      this.contar('gana');
+    }
+    this.e.laureles += laureles;
+    const dado = this.ganar(premio, undefined, 1.25);
+    this.sumarXp(xp);
+    this.cambio();
+    return { premio: dado, xp, salvados, primera: false, laureles };
+  }
+
+  /** Aplica bajas y premios. Devuelve lo ganado y a quién salvó la curandería. */
+  terminarBatalla(r: ResultadoBatalla): Ganado {
+    const salvados = this.bajas(r);
     let premio: Costo = {}, xp = 0, primera = false;
     let huevo: Especie | undefined;
     if (r.mision === 'defensa') {
@@ -688,6 +927,7 @@ export class Juego {
         if (primera && r.mision.startsWith('honda-')) this.e.hondura = Math.max(this.e.hondura, Number(r.mision.slice(6)));
         this.contar('gana');
         this.contar(`mision:${r.mision}`);
+        if (m.enemigos.some(([t]) => RESECOS[t].jefe)) this.contar('jefe');
       }
     }
     const dado = r.gana ? this.ganar(premio, undefined, 1.5) : {};
@@ -708,7 +948,7 @@ export class Juego {
   cambioMercado(de: Recurso, a: Recurso, n: number): number {
     const m = this.hechos('mercado')[0];
     const peso: Record<Recurso, number> = { madera: 1, barro: 1, comida: 0.8, piedra: 1.4, oro: 1.4 };
-    return m ? Math.floor(n * (peso[de] / peso[a]) * [0.6, 0.7, 0.8][m.n - 1]) : 0;
+    return m ? Math.floor(n * (peso[de] / peso[a]) * [0.6, 0.7, 0.8, 0.85, 0.9][m.n - 1]) : 0;
   }
 
   cambiar(de: Recurso, a: Recurso, n: number): number {
@@ -723,7 +963,7 @@ export class Juego {
   }
 
   horasBote(): number {
-    return [4, 3, 2][(this.hechos('embarcadero')[0]?.n ?? 1) - 1];
+    return [4, 3, 2, 1.75, 1.5][(this.hechos('embarcadero')[0]?.n ?? 1) - 1];
   }
 
   boteListo(): boolean {
@@ -828,7 +1068,105 @@ export class Juego {
     return this.avance(q) >= q.meta;
   }
 
+  // ---- logros
+
+  /** Cuánto lleva de un contador. Los que empiezan con «#» se calculan mirando la aldea. */
+  medida(cuenta: string): number {
+    const e = this.e, suma = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0);
+    switch (cuenta) {
+      case '#vecinos': return this.vecinos();
+      case '#encanto': return this.encanto();
+      case '#tinaja': return this.tinaja;
+      case '#estrellas': return ORDEN_MISIONES.reduce((n, id) => n + (e.estrellas[id] ?? 0), 0);
+      case '#hondura': return e.hondura;
+      case '#asaltos': return suma(e.asaltos);
+      case '#laureles': return e.laureles;
+      case '#especies': return new Set(e.dragones.filter((d) => d.fase !== 'huevo').map((d) => d.especie)).size;
+      case '#heroes': return Object.keys(e.heroes).length;
+      case '#nivelHeroe': return Math.max(0, ...Object.values(e.heroes).map((h) => h.nivel));
+      case '#nivel': return this.nivel;
+      default: return e.cuenta[cuenta] ?? 0;
+    }
+  }
+
+  /** El escalón que toca ahora (0, 1 o 2), o 3 si ya se cobraron todos. */
+  escalon(l: Logro): number { return entre(this.e.logros[l.id] ?? 0, 0, 3); }
+
+  logroListo(l: Logro): boolean {
+    const n = this.escalon(l);
+    return n < 3 && this.medida(l.cuenta) >= l.metas[n];
+  }
+
+  cobrarLogro(id: string): Costo {
+    const l = LOGROS.find((q) => q.id === id);
+    if (!l || !this.logroListo(l)) throw new Impedimento('Ese logro todavía no está');
+    const n = this.escalon(l);
+    this.e.logros[id] = n + 1;
+    this.listos.delete(`logro:${id}`);
+    const dado = this.ganar({ brasa: PREMIO_LOGRO[n] });
+    this.sumarXp([20, 60, 200][n]);
+    this.cambio();
+    return dado;
+  }
+
+  // ---- tareas del día
+
+  private sirve(t: Tarea): boolean {
+    if (!t.pide) return true;
+    if (t.pide === '#fortaleza') return Boolean(this.e.estrellas['llano-4']);
+    if (t.pide === '#dragon') return this.e.dragones.some((d) => d.fase !== 'huevo' && !(d.fase === 'adulto' && d.nivel >= this.maxNivelDragon()));
+    if (t.pide === '#obstaculo') return this.e.piezas.filter((p) => this.esObstaculo(p) && this.abierta(p.x, p.y)).length >= t.meta;
+    return this.tiene(t.pide);
+  }
+
+  /** Elige las tres tareas de hoy. `dia` es la fecha del teléfono, como 2027-01-31. */
+  prepararDia(dia: string): void {
+    if (this.e.dia?.fecha === dia) return;
+    const r = azar(this.e.semilla + [...dia].reduce((s, c) => (s * 31 + c.charCodeAt(0)) >>> 0, 7));
+    const mezcla = TAREAS.filter((t) => this.sirve(t)).map((t) => [r(), t] as const).sort((a, b) => a[0] - b[0]).slice(0, 3).map(([, t]) => t);
+    this.e.dia = { fecha: dia, tareas: mezcla.map((t) => t.id), base: Object.fromEntries(mezcla.map((t) => [t.cuenta, this.e.cuenta[t.cuenta] ?? 0])), hechas: [], cofre: false };
+    for (const k of [...this.listos]) if (k.startsWith('tarea:')) this.listos.delete(k);
+    this.cambio();
+  }
+
+  tareas(): Tarea[] { return (this.e.dia?.tareas ?? []).map(tareaPorId).filter((t) => t !== undefined); }
+
+  avanceTarea(t: Tarea): number { return entre((this.e.cuenta[t.cuenta] ?? 0) - (this.e.dia?.base[t.cuenta] ?? 0), 0, t.meta); }
+
+  premioTarea(): Costo { const n = 60 + 22 * this.nivel; return { oro: n, comida: n, brasa: 2 }; }
+  premioCofre(): Costo { const n = 120 + 45 * this.nivel; return { oro: n, madera: n, barro: n, brasa: 8 }; }
+
+  cobrarTarea(id: string): Costo {
+    const d = this.e.dia, t = tareaPorId(id);
+    if (!d || !t || !d.tareas.includes(id) || d.hechas.includes(id) || this.avanceTarea(t) < t.meta) throw new Impedimento('Esa tarea todavía no está');
+    d.hechas.push(id);
+    const dado = this.ganar(this.premioTarea(), undefined, 1.5);
+    this.sumarXp(25);
+    this.cambio();
+    return dado;
+  }
+
+  cobrarCofre(): Costo {
+    const d = this.e.dia;
+    if (!d || d.cofre || !d.tareas.length || d.hechas.length < d.tareas.length) throw new Impedimento('Primero completa las tareas de hoy');
+    d.cofre = true;
+    this.contar('dia');
+    const dado = this.ganar(this.premioCofre(), undefined, 1.5);
+    this.sumarXp(60);
+    this.cambio();
+    return dado;
+  }
+
+  /** Cuántos premios esperan en el panel de encargos. */
+  premiosListos(): number {
+    const d = this.e.dia;
+    return this.encargosActivos().filter((q) => this.cumplido(q)).length + LOGROS.filter((l) => this.logroListo(l)).length
+      + this.tareas().filter((t) => !d!.hechas.includes(t.id) && this.avanceTarea(t) >= t.meta).length + (d && !d.cofre && d.tareas.length && d.hechas.length >= d.tareas.length ? 1 : 0);
+  }
+
   private revisarEncargos(): void {
+    for (const l of LOGROS) if (!this.listos.has(`logro:${l.id}`) && this.logroListo(l)) { this.listos.add(`logro:${l.id}`); this.avisos.emitir('logro', l); }
+    for (const t of this.tareas()) if (!this.listos.has(`tarea:${t.id}`) && !this.e.dia!.hechas.includes(t.id) && this.avanceTarea(t) >= t.meta) { this.listos.add(`tarea:${t.id}`); this.avisos.emitir('tarea', t); }
     for (const q of this.encargosActivos()) {
       if (!this.cumplido(q) || this.listos.has(q.id)) continue;
       this.listos.add(q.id);
@@ -878,6 +1216,7 @@ export class Juego {
         algo = true;
       }
     }
+    if (this.revisarHeroes()) algo = true;
     if (algo) this.cambio();
   }
 }
@@ -889,16 +1228,25 @@ export function sanear(bruto: unknown): Estado | null {
   if (!e.piezas.some((p) => p.t === 'centro')) return null;
   const num = (v: unknown, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
   e.piezas = e.piezas.filter((p) => (p.t in EDIFICIOS || p.t in ADORNOS || p.t in OBSTACULOS) && enMapa(p.x, p.y));
-  for (const p of e.piezas) p.n = entre(num(p.n, 1), 1, 3);
+  for (const p of e.piezas) p.n = entre(Math.floor(num(p.n, 1)), 1, EDIFICIOS[p.t]?.nivelMax ?? NIVEL_MAX);
   e.rec = Object.fromEntries(RECURSOS.map((r) => [r, Math.max(0, num(e.rec?.[r]))])) as Estado['rec'];
   e.brasa = Math.max(0, num(e.brasa));
   e.xp = Math.max(0, num(e.xp));
   e.siguiente = Math.max(num(e.siguiente, 1), 1 + Math.max(0, ...e.piezas.map((p) => p.id), ...(e.dragones ?? []).map((d) => d.id)));
   e.albaniles = entre(num(e.albaniles, 2), 2, 4);
   e.revision = num(e.revision);
-  for (const k of ['tropas', 'niveles', 'huevos', 'estrellas', 'cuenta', 'visitas'] as const) (e as unknown as Record<string, unknown>)[k] ??= {};
-  for (const k of ['dragones', 'encargos', 'amigos'] as const) if (!Array.isArray(e[k])) (e as unknown as Record<string, unknown>)[k] = [];
+  // las partidas de versiones anteriores no traen todo: lo que falta empieza vacío
+  for (const k of ['tropas', 'niveles', 'huevos', 'estrellas', 'cuenta', 'visitas', 'heroes', 'asaltos', 'logros', 'desafios'] as const) if (!e[k] || typeof e[k] !== 'object') (e as unknown as Record<string, unknown>)[k] = {};
+  for (const k of ['dragones', 'encargos', 'amigos', 'vuelos'] as const) if (!Array.isArray(e[k])) (e as unknown as Record<string, unknown>)[k] = [];
   e.dragones = e.dragones.filter((d) => d.especie in DRAGONES);
+  for (const d of e.dragones) d.nivel = entre(Math.floor(num(d.nivel, 1)), 1, 7);
+  const vivo = (id: number) => e.dragones.some((d) => d.id === id && d.fase === 'adulto');
+  e.vuelos = e.vuelos.filter((v) => vivo(v?.dragon) && RUTAS[v.ruta] && Number.isFinite(v.fin));
+  if (!e.cria || !(e.cria.huevo in DRAGONES) || !e.cria.de?.every(vivo) || !Number.isFinite(e.cria.fin)) e.cria = null;
+  for (const id of Object.keys(e.heroes)) if (!(id in HEROES)) delete e.heroes[id as HeroeId]; else e.heroes[id as HeroeId]!.nivel = entre(Math.floor(num(e.heroes[id as HeroeId]!.nivel, 1)), 1, 15);
+  if (!(e.lider in HEROES)) e.lider = '';
+  e.laureles = Math.max(0, num(e.laureles));
+  if (!e.dia || !Array.isArray(e.dia.tareas) || !Array.isArray(e.dia.hechas) || !e.dia.base) e.dia = null;
   return e;
 }
 

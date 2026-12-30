@@ -8,8 +8,8 @@ export interface Edificio {
   /** qué hace, en una frase */
   texto: string;
   casillas: [number, number];
-  /** cuántos se permiten con la Gran Tinaja en nivel 1, 2 y 3 */
-  maximo: [number, number, number];
+  /** cuántos se permiten con la Gran Tinaja en cada nivel, del 1 al 5 */
+  maximo: [number, number, number, number, number];
   costo: Costo;
   seg: number;
   vida: number;
@@ -30,136 +30,153 @@ export interface Edificio {
   /** solo se coloca sobre el agua */
   agua?: boolean;
   nivelMax?: number;
-  ataque?: { dano: number; alcance: number; cadencia: number; proyectil: 'flecha' | 'olla'; radio?: number };
+  ataque?: { dano: number; alcance: number; cadencia: number; proyectil: 'flecha' | 'olla' | 'rayo'; radio?: number; salta?: number };
 }
 
 export const EDIFICIOS: Record<string, Edificio> = {
   centro: {
-    nombre: 'Gran Tinaja', grupo: 'vivienda', casillas: [4, 4], maximo: [1, 1, 1], costo: {}, seg: 0, vida: 2600,
+    nombre: 'Gran Tinaja', grupo: 'vivienda', casillas: [4, 4], maximo: [1, 1, 1, 1, 1], costo: {}, seg: 0, vida: 2600,
     vecinos: 5, texto: 'El corazón de la aldea. Al mejorarla se desbloquean edificios nuevos.',
   },
 
   // ---- vivienda
   choza: {
-    nombre: 'Choza de barro', grupo: 'vivienda', casillas: [1, 1], maximo: [4, 6, 8], costo: { madera: 30, barro: 20 }, seg: 5, vida: 160,
+    nombre: 'Choza de barro', grupo: 'vivienda', casillas: [1, 1], maximo: [4, 6, 8, 10, 12], costo: { madera: 30, barro: 20 }, seg: 5, vida: 160,
     vecinos: 2, produce: 'oro', tasa: 1.5, tope: 15, texto: 'Aloja vecinos, que además pagan un poco de oro.',
   },
   casa: {
-    nombre: 'Casa', grupo: 'vivienda', casillas: [2, 2], maximo: [1, 3, 5], costo: { madera: 90, barro: 80, oro: 30 }, seg: 30, vida: 320,
+    nombre: 'Casa', grupo: 'vivienda', casillas: [2, 2], maximo: [1, 3, 5, 6, 7], costo: { madera: 90, barro: 80, oro: 30 }, seg: 30, vida: 320,
     vecinos: 5, produce: 'oro', tasa: 3.5, tope: 45, texto: 'Más vecinos y más oro que una choza.',
   },
   casona: {
-    nombre: 'Casona', grupo: 'vivienda', casillas: [3, 3], maximo: [0, 1, 3], costo: { madera: 420, barro: 380, piedra: 220, oro: 250 }, seg: 420, vida: 700,
+    nombre: 'Casona', grupo: 'vivienda', casillas: [3, 3], maximo: [0, 1, 3, 4, 6], costo: { madera: 420, barro: 380, piedra: 220, oro: 250 }, seg: 420, vida: 700,
     vecinos: 13, produce: 'oro', tasa: 9, tope: 160, texto: 'El hogar de varias familias.',
   },
   granero: {
-    nombre: 'Granero', grupo: 'vivienda', casillas: [2, 2], maximo: [1, 2, 4], costo: { madera: 110, barro: 90 }, seg: 35, vida: 420,
+    nombre: 'Granero', grupo: 'vivienda', casillas: [2, 2], maximo: [1, 2, 4, 5, 6], costo: { madera: 110, barro: 90 }, seg: 35, vida: 420,
     guarda: 400, texto: 'Aumenta lo que puedes guardar de cada recurso.',
   },
   mercado: {
-    nombre: 'Mercado', grupo: 'vivienda', casillas: [3, 3], maximo: [0, 1, 1], costo: { madera: 260, barro: 220, oro: 120 }, seg: 120, vida: 460,
+    nombre: 'Mercado', grupo: 'vivienda', casillas: [3, 3], maximo: [0, 1, 1, 1, 1], costo: { madera: 260, barro: 220, oro: 120 }, seg: 120, vida: 460,
     gente: 2, texto: 'Cambia lo que te sobra por lo que te falta.',
   },
   embarcadero: {
-    nombre: 'Embarcadero', grupo: 'vivienda', casillas: [2, 2], maximo: [0, 1, 1], costo: { madera: 320, oro: 150 }, seg: 150, vida: 300,
+    nombre: 'Embarcadero', grupo: 'vivienda', casillas: [2, 2], maximo: [0, 1, 1, 1, 1], costo: { madera: 320, oro: 150 }, seg: 150, vida: 300,
     gente: 1, agua: true, texto: 'Cada pocas horas llega un bote con un cofre. Se construye sobre el agua.',
   },
 
   // ---- recursos
   huerta: {
-    nombre: 'Huerta', grupo: 'recursos', casillas: [3, 3], maximo: [2, 3, 4], costo: { madera: 40, oro: 25 }, seg: 10, vida: 240,
+    nombre: 'Huerta', grupo: 'recursos', casillas: [3, 3], maximo: [2, 3, 4, 5, 6], costo: { madera: 40, oro: 25 }, seg: 10, vida: 240,
     gente: 2, produce: 'comida', tasa: 14, tope: 70, texto: 'Da comida para tropas y dragones.',
   },
   barro_fresco: {
-    nombre: 'Yacimiento de barro', grupo: 'recursos', casillas: [1, 1], maximo: [2, 4, 6], costo: { madera: 35, oro: 15 }, seg: 8, vida: 120,
+    nombre: 'Yacimiento de barro', grupo: 'recursos', casillas: [1, 1], maximo: [2, 4, 6, 7, 8], costo: { madera: 35, oro: 15 }, seg: 8, vida: 120,
     gente: 1, produce: 'barro', tasa: 8, tope: 45, texto: 'De aquí sale el barro para construir.',
   },
   aserradero: {
-    nombre: 'Aserradero', grupo: 'recursos', casillas: [3, 3], maximo: [1, 2, 3], costo: { barro: 60, oro: 45 }, seg: 15, vida: 300,
+    nombre: 'Aserradero', grupo: 'recursos', casillas: [3, 3], maximo: [1, 2, 3, 4, 5], costo: { barro: 60, oro: 45 }, seg: 15, vida: 300,
     gente: 2, produce: 'madera', tasa: 13, tope: 80, texto: 'Corta madera todo el día.',
   },
   mina: {
-    nombre: 'Mina de oro', grupo: 'recursos', casillas: [3, 3], maximo: [1, 1, 2], costo: { madera: 120, barro: 110 }, seg: 45, vida: 380,
+    nombre: 'Mina de oro', grupo: 'recursos', casillas: [3, 3], maximo: [1, 1, 2, 3, 4], costo: { madera: 120, barro: 110 }, seg: 45, vida: 380,
     gente: 3, produce: 'oro', tasa: 11, tope: 80, texto: 'La mejor fuente de oro.',
   },
   cantera: {
-    nombre: 'Cantera', grupo: 'recursos', casillas: [3, 3], maximo: [0, 1, 2], costo: { madera: 180, oro: 120 }, seg: 60, vida: 380,
+    nombre: 'Cantera', grupo: 'recursos', casillas: [3, 3], maximo: [0, 1, 2, 3, 4], costo: { madera: 180, oro: 120 }, seg: 60, vida: 380,
     gente: 3, produce: 'piedra', tasa: 9, tope: 80, texto: 'Saca piedra para defensas y edificios grandes.',
   },
   molino: {
-    nombre: 'Molino de viento', grupo: 'recursos', casillas: [2, 2], maximo: [0, 1, 2], costo: { madera: 200, barro: 160, piedra: 60 }, seg: 90, vida: 380,
+    nombre: 'Molino de viento', grupo: 'recursos', casillas: [2, 2], maximo: [0, 1, 2, 2, 3], costo: { madera: 200, barro: 160, piedra: 60 }, seg: 90, vida: 380,
     gente: 1, texto: 'Las huertas que tiene cerca rinden la mitad más.',
   },
 
   // ---- tropas
   cuartel: {
-    nombre: 'Cuartel', grupo: 'tropas', casillas: [3, 3], maximo: [1, 1, 1], costo: { madera: 120, barro: 100, oro: 40 }, seg: 40, vida: 620,
+    nombre: 'Cuartel', grupo: 'tropas', casillas: [3, 3], maximo: [1, 1, 1, 1, 1], costo: { madera: 120, barro: 100, oro: 40 }, seg: 40, vida: 620,
     gente: 2, cupo: 10, entrena: ['lancero', 'espadachina'], texto: 'Entrena a quienes pelean cuerpo a cuerpo.',
   },
   cocina: {
-    nombre: 'Cocina común', grupo: 'tropas', casillas: [2, 2], maximo: [1, 2, 3], costo: { madera: 100, barro: 110 }, seg: 40, vida: 340,
+    nombre: 'Cocina común', grupo: 'tropas', casillas: [2, 2], maximo: [1, 2, 3, 3, 4], costo: { madera: 100, barro: 110 }, seg: 40, vida: 340,
     gente: 1, cupo: 4, texto: 'Una tropa bien comida es más grande: da lugar para más gente.',
   },
   tiro: {
-    nombre: 'Campo de tiro', grupo: 'tropas', casillas: [3, 3], maximo: [0, 1, 1], costo: { madera: 260, barro: 120, oro: 100 }, seg: 90, vida: 420,
+    nombre: 'Campo de tiro', grupo: 'tropas', casillas: [3, 3], maximo: [0, 1, 1, 1, 1], costo: { madera: 260, barro: 120, oro: 100 }, seg: 90, vida: 420,
     gente: 1, entrena: ['arquera'], texto: 'Entrena arqueras.',
   },
   corral: {
-    nombre: 'Corral de armadillos', grupo: 'tropas', casillas: [3, 3], maximo: [0, 1, 1], costo: { madera: 380, barro: 200, comida: 200 }, seg: 150, vida: 480,
+    nombre: 'Corral de armadillos', grupo: 'tropas', casillas: [3, 3], maximo: [0, 1, 1, 1, 1], costo: { madera: 380, barro: 200, comida: 200 }, seg: 150, vida: 480,
     gente: 2, entrena: ['jinete'], texto: 'Entrena jinetes que embisten.',
   },
   curanderia: {
-    nombre: 'Curandería', grupo: 'tropas', casillas: [2, 2], maximo: [0, 1, 1], costo: { madera: 240, barro: 260, oro: 140 }, seg: 120, vida: 340,
+    nombre: 'Curandería', grupo: 'tropas', casillas: [2, 2], maximo: [0, 1, 1, 1, 1], costo: { madera: 240, barro: 260, oro: 140 }, seg: 120, vida: 340,
     gente: 1, entrena: ['curandera'], texto: 'Entrena curanderas y recupera a parte de los caídos.',
   },
   fragua: {
-    nombre: 'Fragua', grupo: 'tropas', casillas: [2, 2], maximo: [0, 1, 1], costo: { madera: 220, barro: 280, piedra: 120 }, seg: 120, vida: 460,
+    nombre: 'Fragua', grupo: 'tropas', casillas: [2, 2], maximo: [0, 1, 1, 1, 1], costo: { madera: 220, barro: 280, piedra: 120 }, seg: 120, vida: 460,
     gente: 1, texto: 'Mejora las armas de tus tropas.',
   },
   taller: {
-    nombre: 'Taller de asedio', grupo: 'tropas', casillas: [3, 3], maximo: [0, 0, 1], costo: { madera: 1400, barro: 900, piedra: 700 }, seg: 900, vida: 560,
+    nombre: 'Taller de asedio', grupo: 'tropas', casillas: [3, 3], maximo: [0, 0, 1, 1, 1], costo: { madera: 1400, barro: 900, piedra: 700 }, seg: 900, vida: 560,
     gente: 3, entrena: ['ollero', 'cucharon', 'golem'], texto: 'Construye máquinas y gólems de barro.',
+  },
+
+  casa_heroes: {
+    nombre: 'Salón de los Héroes', grupo: 'tropas', casillas: [3, 3], maximo: [0, 1, 1, 1, 1], costo: { madera: 360, barro: 360, piedra: 160, oro: 220 }, seg: 180, vida: 760,
+    gente: 1, texto: 'Aquí se reúnen los héroes. A más nivel, más héroes y más fuertes.',
   },
 
   // ---- magia
   horno: {
-    nombre: 'Horno de dragones', grupo: 'magia', casillas: [4, 4], maximo: [1, 1, 1], costo: { barro: 160, madera: 120, oro: 40 }, seg: 40, vida: 800,
+    nombre: 'Horno de dragones', grupo: 'magia', casillas: [4, 4], maximo: [1, 1, 1, 1, 1], costo: { barro: 160, madera: 120, oro: 40 }, seg: 40, vida: 800,
     gente: 1, texto: 'Aquí se calientan los huevos hasta que nace un dragón.',
   },
   santuario: {
-    nombre: 'Santuario del humo', grupo: 'magia', casillas: [2, 2], maximo: [0, 0, 1], costo: { barro: 1300, piedra: 800, oro: 900 }, seg: 900, vida: 420,
+    nombre: 'Santuario del humo', grupo: 'magia', casillas: [2, 2], maximo: [0, 0, 1, 1, 1], costo: { barro: 1300, piedra: 800, oro: 900 }, seg: 900, vida: 420,
     gente: 1, entrena: ['maga'], texto: 'Entrena magas del humo.',
   },
+  nidal: {
+    nombre: 'Nidal', grupo: 'magia', casillas: [3, 3], maximo: [0, 0, 1, 1, 1], costo: { madera: 900, barro: 900, piedra: 500, comida: 600 }, seg: 900, vida: 520,
+    gente: 1, texto: 'Dos dragones adultos se hacen amigos y dejan un huevo distinto. También salen a volar y traen cosas.',
+  },
   observatorio: {
-    nombre: 'Observatorio', grupo: 'magia', casillas: [2, 2], maximo: [0, 0, 1], costo: { madera: 1200, piedra: 1000, oro: 1100 }, seg: 1200, vida: 420,
+    nombre: 'Observatorio', grupo: 'magia', casillas: [2, 2], maximo: [0, 0, 1, 1, 1], costo: { madera: 1200, piedra: 1000, oro: 1100 }, seg: 1200, vida: 420,
     gente: 1, nivelMax: 1, texto: 'Guía a un segundo dragón en las batallas.',
   },
 
   // ---- defensa
   muralla: {
-    nombre: 'Muralla', grupo: 'defensa', casillas: [1, 1], maximo: [0, 24, 50], costo: { piedra: 20 }, seg: 0, vida: 320,
+    nombre: 'Muralla', grupo: 'defensa', casillas: [1, 1], maximo: [0, 24, 50, 80, 120], costo: { piedra: 20 }, seg: 0, vida: 320,
     texto: 'Frena a los Resecos. Se une sola con los tramos vecinos.',
   },
   torre_vigia: {
-    nombre: 'Torre de vigía', grupo: 'defensa', casillas: [1, 1], maximo: [0, 3, 5], costo: { madera: 140, piedra: 110 }, seg: 60, vida: 420,
+    nombre: 'Torre de vigía', grupo: 'defensa', casillas: [1, 1], maximo: [0, 3, 5, 6, 8], costo: { madera: 140, piedra: 110 }, seg: 60, vida: 420,
     ataque: { dano: 15, alcance: 5.5, cadencia: 1, proyectil: 'flecha' }, texto: 'Dispara flechas a quien se acerque.',
   },
   torre_ollas: {
-    nombre: 'Torre lanzaollas', grupo: 'defensa', casillas: [2, 2], maximo: [0, 0, 2], costo: { barro: 900, piedra: 1100, oro: 600 }, seg: 600, vida: 820,
+    nombre: 'Torre lanzaollas', grupo: 'defensa', casillas: [2, 2], maximo: [0, 0, 2, 3, 4], costo: { barro: 900, piedra: 1100, oro: 600 }, seg: 600, vida: 820,
     ataque: { dano: 46, alcance: 5.5, cadencia: 2.6, proyectil: 'olla', radio: 1.3 }, texto: 'Lanza ollas que revientan contra grupos.',
+  },
+  torre_cristal: {
+    nombre: 'Torre de cristal', grupo: 'defensa', casillas: [2, 2], maximo: [0, 0, 0, 1, 2], costo: { piedra: 1500, oro: 1400, barro: 900 }, seg: 900, vida: 900,
+    ataque: { dano: 44, alcance: 5, cadencia: 1.8, proyectil: 'rayo', salta: 3 }, texto: 'Su rayo salta de un Reseco a otro.',
   },
 };
 
-/** Cuánto crece cada cosa al pasar a nivel 2 y 3. */
+/** Cuánto crece cada cosa en cada nivel, del 1 al 5. */
 export const CRECE = {
-  costo: [1, 2.6, 7], seg: [1, 5, 16], tasa: [1, 1.7, 2.7], tope: [1, 2.4, 5], vecinos: [1, 1.6, 2.4],
-  guarda: [1, 2, 4], cupo: [1, 1.6, 2.4], vida: [1, 1.5, 2.2], dano: [1, 1.4, 1.9],
+  costo: [1, 2.6, 7, 15, 30], seg: [1, 5, 16, 36, 72], tasa: [1, 1.7, 2.7, 4, 5.6], tope: [1, 2.4, 5, 9, 15], vecinos: [1, 1.6, 2.4, 3.2, 4.2],
+  guarda: [1, 2, 4, 7, 11], cupo: [1, 1.6, 2.4, 2.8, 3.2], vida: [1, 1.5, 2.2, 3, 4], dano: [1, 1.4, 1.9, 2.5, 3.2],
 };
+/** Nivel más alto de los edificios y de la Gran Tinaja. */
+export const NIVEL_MAX = 5;
 
 export const TINAJA: { costo: Costo; seg: number; guarda: number }[] = [
   { costo: {}, seg: 0, guarda: 500 },
   { costo: { madera: 420, barro: 420, oro: 260 }, seg: 180, guarda: 1200 },
   { costo: { madera: 2400, barro: 2400, piedra: 1600, oro: 2000 }, seg: 2400, guarda: 3000 },
+  { costo: { madera: 7500, barro: 7500, piedra: 6000, oro: 7000 }, seg: 7200, guarda: 6000 },
+  { costo: { madera: 17000, barro: 17000, piedra: 14000, oro: 16000, brasa: 60 }, seg: 18000, guarda: 11000 },
 ];
 
 export interface Adorno {
@@ -188,6 +205,15 @@ export const ADORNOS: Record<string, Adorno> = {
   totem: { casillas: [1, 1], costo: { barro: 120, oro: 60 }, encanto: 7 },
   estatua: { casillas: [1, 1], costo: { barro: 160, oro: 190 }, encanto: 10 },
   fuente: { casillas: [2, 2], costo: { oro: 320, piedra: 140 }, encanto: 18, tinaja: 2 },
+  reloj_sol: { casillas: [1, 1], costo: { piedra: 90, oro: 60 }, encanto: 7, tinaja: 2 },
+  molinillo: { casillas: [1, 1], costo: { oro: 90 }, encanto: 6, tinaja: 2 },
+  cometa: { casillas: [1, 1], costo: { oro: 130, madera: 40 }, encanto: 8, tinaja: 2 },
+  columpio: { casillas: [1, 1], costo: { madera: 140, oro: 60 }, encanto: 9, tinaja: 2 },
+  horno_pan: { casillas: [1, 1], costo: { barro: 180, comida: 120 }, encanto: 10, tinaja: 2 },
+  estanque: { casillas: [2, 2], costo: { oro: 420, barro: 300 }, encanto: 22, tinaja: 3 },
+  glorieta: { casillas: [2, 2], costo: { madera: 900, oro: 700 }, encanto: 32, tinaja: 3 },
+  globo: { casillas: [2, 2], costo: { oro: 1900, madera: 900 }, encanto: 48, tinaja: 4 },
+  estatua_dragon: { casillas: [2, 2], costo: { oro: 3600, piedra: 2600 }, encanto: 70, tinaja: 5 },
   puente: { casillas: [2, 2], costo: { madera: 160 }, encanto: 6, tinaja: 2, agua: true },
   flores_a: { casillas: [1, 1], costo: { oro: 12 }, encanto: 1 },
   flores_b: { casillas: [1, 1], costo: { oro: 12 }, encanto: 1 },

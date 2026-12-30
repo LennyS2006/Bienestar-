@@ -127,7 +127,71 @@ const BATALLA: Musica = {
   },
 };
 
-export const MUSICAS: Record<string, Musica> = { aldea: ALDEA, batalla: BATALLA };
+const SUBE = 'E4:3 G4:2 A4:1 | B4:4 A4:1 G4:1 | C5:3 G4:2 A4:1 | A4:3 F#4:3 | E4:3 G4:2 A4:1 | B4:3 D5:3 | C5:2 A4:1 B4:1 A4:1 F#4:1 | E4:4 -:2 |';
+const RONDA = 'G4:1 B4:1 D5:1 G4:1 B4:1 D5:1 | F#4:1 A4:1 D5:1 F#4:1 A4:1 D5:1 | E4:1 G4:1 B4:1 E4:1 G4:1 B4:1 | E4:1 G4:1 C5:1 E4:1 G4:1 C5:1 | G4:1 B4:1 D5:1 G4:1 B4:1 D5:1 | F#4:1 A4:1 D5:1 F#4:1 A4:1 D5:1 | E4:1 G4:1 C5:1 E4:1 G4:1 C5:1 | F#4:1 B4:1 D#5:1 F#4:1 B4:1 D#5:1 |';
+
+/** Tomar una fortaleza: más lento que la batalla y con más pisada. */
+const ASALTO: Musica = {
+  pulso: 102,
+  respiro: [0, 0],
+  formas: [['cerco', 'marcha', 'brecha', 'marcha', 'aire', 'cerco'], ['marcha', 'aire', 'brecha', 'cerco', 'marcha', 'aire']],
+  secciones: {
+    cerco: {
+      acordes: 'Em | Em | D | D | C | C | B | B', cuerda: '0..0..|0.0...', bajo: 'largo',
+      voces: [
+        { timbre: 'marimba', vol: .6, pan: .24, notas: 'E4:1 -:1 E4:1 G4:1 -:1 E4:1 | E4:1 -:1 E4:1 B4:1 A4:1 G4:1 | D4:1 -:1 D4:1 F#4:1 -:1 D4:1 | D4:1 -:1 D4:1 A4:1 G4:1 F#4:1 | C4:1 -:1 C4:1 E4:1 -:1 C4:1 | C4:1 -:1 C4:1 G4:1 F#4:1 E4:1 | B3:1 -:1 B3:1 D#4:1 -:1 B3:1 | B3:1 D#4:1 F#4:1 B4:3 |' },
+        { timbre: 'cuerno', vol: .46, pan: -.2, notas: 'B3:6 | E4:6 | A3:6 | F#4:6 | G3:6 | E4:6 | F#4:3 D#4:3 | B3:6 |' },
+      ],
+      golpes: { tambor_g: 'X....x|X..x..', tambor_m: '..o..o|..o.oo', tambor_a: '...x..' },
+    },
+    marcha: {
+      acordes: 'Em | Em | C | D | Em | G | Am B | Em', cuerda: '032432', bajo: 'marcha',
+      voces: [{ timbre: 'cuerno', vol: .76, pan: -.12, notas: SUBE }],
+      golpes: { tambor_g: 'X..x.x|X.xx..', tambor_m: '..o..o|.o..oo', tambor_a: '..x..x', semilla_f: 'x.ox.o' },
+    },
+    aire: {
+      acordes: 'G | D | Em | C | G | D | C | B', cuerda: '023432', bajo: 'marcha',
+      voces: [
+        { timbre: 'ocarina', vol: .78, pan: -.1, notas: 'B4:1 D5:1 G5:1 B5:2 A5:1 | F#5:3 D5:2 E5:1 | G5:2 F#5:1 E5:2 B4:1 | C5:1 E5:1 G5:1 E5:3 | D5:1 G5:1 B5:1 D6:2 B5:1 | A5:2 F#5:1 D5:3 | E5:1 F#5:1 G5:1 C6:2 A5:1 | B5:3 D#5:3 |' },
+        { timbre: 'marimba', vol: .4, pan: .32, notas: RONDA },
+      ],
+      golpes: { tambor_g: 'X..x..', tambor_m: '.oo.ox', tambor_a: '..x..x', semilla_f: 'xooxoo' },
+    },
+    brecha: {
+      acordes: 'C | D | Em | Em | C | D | B | B', cuerda: '0.0.0.|012012', bajo: 'marcha',
+      voces: [
+        { timbre: 'cuerno', vol: .7, pan: -.2, notas: 'C4:1 E4:1 G4:1 -:3 | D4:1 F#4:1 A4:1 -:3 | E4:1 G4:1 B4:1 -:3 | G4:1 B4:1 E5:1 -:3 | C4:1 E4:1 G4:1 -:3 | D4:1 F#4:1 A4:1 -:3 | B3:1 D#4:1 F#4:1 -:3 | B4:3 F#4:3 |' },
+        { timbre: 'ocarina', vol: .66, pan: .2, notas: '-:3 G5:2 E5:1 | -:3 A5:2 F#5:1 | -:3 B5:2 G5:1 | -:3 E6:2 B5:1 | -:3 G5:2 E5:1 | -:3 A5:2 F#5:1 | -:3 F#5:2 D#5:1 | B5:3 F#5:3 |' },
+      ],
+      golpes: { tambor_g: 'X.X...|X.X..x', tambor_m: '...x.x', tambor_a: '.x..x.', semilla_f: 'xxoxxo' },
+    },
+  },
+};
+
+/** De noche, la aldea canta bajito. */
+const NOCHE: Musica = {
+  pulso: 48,
+  respiro: [9, 18],
+  formas: [['arrullo', 'luna', 'arrullo'], ['luna', 'arrullo'], ['arrullo', 'luna', 'luna', 'arrullo']],
+  secciones: {
+    arrullo: {
+      acordes: 'G | Em | C | D | G | Em | C D | G', cuerda: '0.2.3.', bajo: 'largo',
+      voces: [
+        { timbre: 'ocarina', vol: .42, pan: -.14, notas: 'D5:3 B4:2 C5:1 | B4:4 -:2 | E5:3 C5:2 D5:1 | D5:4 -:2 | G5:3 D5:2 E5:1 | E5:2 D5:1 B4:3 | C5:2 E5:1 D5:2 A4:1 | G4:4 -:2 |' },
+        { timbre: 'campanita', vol: .15, pan: .4, notas: '-:6 | -:3 G6:3 | -:6 | -:3 F#6:3 | -:6 | -:3 B6:3 | -:6 | -:3 G6:1 B6:2 |' },
+      ],
+    },
+    luna: {
+      acordes: 'Em | Bm | C | G | Am | Em | C | D', cuerda: '0..3..', bajo: 'largo',
+      voces: [
+        { timbre: 'marimba', vol: .36, pan: .24, notas: 'E4:2 B4:1 G4:2 B4:1 | D4:2 B4:1 F#4:2 B4:1 | E4:2 C5:1 G4:2 C5:1 | D4:2 B4:1 G4:2 B4:1 | E4:2 C5:1 A4:2 C5:1 | E4:2 B4:1 G4:2 B4:1 | E4:2 C5:1 G4:2 C5:1 | D4:2 A4:1 F#4:2 A4:1 |' },
+        { timbre: 'ocarina', vol: .3, pan: -.2, notas: 'G5:4 F#5:1 E5:1 | F#5:6 | E5:4 D5:1 C5:1 | D5:6 | C5:3 E5:3 | B4:6 | C5:2 D5:1 E5:2 C5:1 | D5:6 |' },
+      ],
+    },
+  },
+};
+
+export const MUSICAS: Record<string, Musica> = { aldea: ALDEA, noche: NOCHE, batalla: BATALLA, asalto: ASALTO };
 
 // ------------------------------------------------------------ lectura de la partitura
 const LETRA: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };

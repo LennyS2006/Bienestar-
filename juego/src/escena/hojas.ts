@@ -48,6 +48,7 @@ export async function imagen(url: string): Promise<HTMLImageElement> {
 }
 
 const cargas = new Map<string, Promise<void>>();
+const puestas = new Set<string>();
 export const clave = (id: string, a: Accion) => `${id}:${a}`;
 
 /** Trae la hoja de una animación solo cuando hace falta. */
@@ -59,6 +60,7 @@ export function hoja(juego: Phaser.Game, id: string, a: Accion): Promise<void> {
   if (!p) {
     p = imagen(`recursos/anim/${id}_${a}.webp`).then((img) => {
       if (!juego.textures.exists(k)) juego.textures.addSpriteSheet(k, img, { frameWidth: datos.cuadro[0], frameHeight: datos.cuadro[1] });
+      puestas.add(k);
     }).finally(() => cargas.delete(k));
     cargas.set(k, p);
   }
@@ -78,9 +80,20 @@ export function ponCuadro(s: Phaser.GameObjects.Image, id: string, a: Accion, fi
   return true;
 }
 
+/** Suelta las animaciones que no están en ninguna escena ni en la lista, para que la memoria no crezca con cada batalla. */
+export function soltarHojas(juego: Phaser.Game, seQuedan: Iterable<string>): void {
+  const usadas = new Set(seQuedan);
+  const mira = (l: unknown[]) => { for (const o of l as { texture?: { key: string }; list?: unknown[] }[]) { if (o.texture) usadas.add(o.texture.key.split(':')[0]); if (Array.isArray(o.list)) mira(o.list); } };
+  for (const e of juego.scene.getScenes(false)) mira(e.children?.list ?? []);
+  for (const k of [...puestas]) if (!usadas.has(k.split(':')[0])) { puestas.delete(k); if (juego.textures.exists(k)) juego.textures.remove(k); }
+}
+
+/** Los edificios de los Resecos van en una lámina aparte. */
+export const laminaDe = (id: string) => (id.startsWith('r_') ? 'fuerte' : 'mundo');
+
 /** Dibujo quieto de una pieza, apoyado en el centro de su base. */
 export function ponPieza(s: Phaser.GameObjects.Image, id: string): void {
   const d = DIBUJOS[id];
-  s.setTexture('mundo', id);
+  s.setTexture(laminaDe(id), id);
   s.setOrigin(d.ancla[0] / d.tam[0], d.ancla[1] / d.tam[1]);
 }

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ADORNOS, EDIFICIOS, OBSTACULOS, TERRENOS } from '../src/datos/edificios';
 import { ENCARGOS } from '../src/datos/encargos';
-import { MISIONES } from '../src/datos/misiones';
+import { MISIONES, REGIONES } from '../src/datos/misiones';
 import { CUANTOS, nombreAldea } from '../src/datos/nombres';
 import recursos from '../src/datos/recursos.json';
 import { DRAGONES, RESECOS, TROPAS } from '../src/datos/tropas';
@@ -89,7 +89,8 @@ describe('datos', () => {
   it('los encargos y las misiones apuntan a cosas que existen', () => {
     for (const q of ENCARGOS) if (q.ir.construir) expect(EDIFICIOS[q.ir.construir] ?? ADORNOS[q.ir.construir], q.id).toBeTruthy();
     expect(new Set(ENCARGOS.map((q) => q.id)).size).toBe(ENCARGOS.length);
-    expect(MISIONES).toHaveLength(12);
+    expect(MISIONES).toHaveLength(24);
+    expect(REGIONES.map((_, r) => MISIONES.filter((m) => m.region === r).length)).toEqual([4, 4, 4, 4, 4, 4]);
   });
 
   it('arma nombres con el género correcto', () => {
@@ -316,7 +317,7 @@ describe('tropas', () => {
 });
 
 describe('dragones', () => {
-  it('huevo → cría → adulto → nivel 5', () => {
+  it('huevo → cría → adulto → nivel 5, y hasta 7 con la Gran Tinaja al máximo', () => {
     rico();
     pon('horno');
     j.e.huevos.hornalla = 2;
@@ -329,6 +330,10 @@ describe('dragones', () => {
     expect(j.dragonesListos()).toHaveLength(1);
     for (let i = 0; i < 20; i++) { rico(); t = Math.max(t, d.hambre!); j.alimentar(d.id); }
     expect(d.nivel).toBe(5);
+    expect(j.porQueNoAlimentar(d)).toBe('Para crecer más necesita la Gran Tinaja en nivel 4');
+    subirTinaja(5);
+    for (let i = 0; i < 20; i++) { rico(); t = Math.max(t, d.hambre!); if (!j.porQueNoAlimentar(d)) j.alimentar(d.id); }
+    expect(d.nivel).toBe(7);
     expect(j.porQueNoAlimentar(d)).toBe('Ya no puede crecer más');
   });
 });

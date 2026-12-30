@@ -8,8 +8,10 @@ Con «todo» en lugar de ids lista lo que hay.
 import sys, json, os
 from figuras import *
 from naturaleza import NATURALEZA, DECO, TERRENO, ICONOS
+import heroes, novedades
+from fortaleza import FORTALEZA
 
-CAT = {'edificios': EDIFICIOS, 'naturaleza': NATURALEZA, 'decoracion': DECO, 'terreno': TERRENO, 'iconos': ICONOS, 'dragones': DRAGONES, 'gente': GENTE, 'resecos': RESECOS, 'animales': ANIMALES}
+CAT = {'edificios': EDIFICIOS, 'naturaleza': NATURALEZA, 'decoracion': DECO, 'terreno': TERRENO, 'iconos': ICONOS, 'fortaleza': FORTALEZA, 'dragones': DRAGONES, 'gente': GENTE, 'resecos': RESECOS, 'animales': ANIMALES}
 TODO = {k: (c, *v) for c, R in CAT.items() for k, v in R.items()}
 DIRS = ('SO', 'SE', 'NE', 'NO')          # hacia dónde mira en pantalla
 N = 6                                      # cuadros por ciclo

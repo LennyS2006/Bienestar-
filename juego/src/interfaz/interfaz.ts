@@ -1,14 +1,22 @@
 import { app, avisar, intentar, suena } from '../app';
 import type { Encargo } from '../datos/encargos';
+import { FORTALEZAS } from '../datos/fortalezas';
 import { nombreAldea } from '../datos/nombres';
-import { DRAGONES } from '../datos/tropas';
+import { DRAGONES, HEROES } from '../datos/tropas';
 import type { Aldea } from '../escena/aldea';
+import type { Asalto } from '../escena/asalto';
 import type { Campo } from '../escena/campo';
+import type { Rival } from '../nucleo/rivales';
 import { RECURSOS, type Costo, type Pieza } from '../nucleo/tipos';
 import { corto } from '../nucleo/util';
 import { BatallaUI } from './batalla';
+import { nombreDe } from './comun';
 import { ICONO, boton, dib, h, hoy, latido, precio, retrato } from './dom';
-import { abrirEn, nombreDe, panelConstruir, panelDragones, panelEncargos, panelMapa, panelParcela, panelPieza, panelTropas } from './paneles';
+import { esperanEnNidal, panelDragones } from './dragones';
+import { panelMapa } from './mapa';
+import { panelEncargos } from './metas';
+import { abrirEn, panelConstruir, panelParcela, panelPieza } from './paneles';
+import { panelTropas } from './tropas';
 import { nube } from '../nube/nube';
 import { barraVisita, panelAjustes, panelVecinos, type Visita } from './social';
 
@@ -48,9 +56,10 @@ export class Interfaz {
 
     const a = app.avisos;
     a.en('aviso', ({ texto, tipo }) => this.aviso(texto, tipo));
-    a.en('tocaPieza', (p) => { if (p) this.abrir(panelPieza(this, p.id)); else this.cerrar(); });
+    a.en('tocaPieza', (p) => { if (p?.t === 'nidal' && esperanEnNidal()) this.abrir(panelDragones(this, undefined, 'nidal')); else if (p) this.abrir(panelPieza(this, p.id)); else this.cerrar(); });
+    a.en('tocaHeroe', (id) => this.abrir(panelTropas(this, 'heroes', id)));
     a.en('tocaParcela', (i) => { const no = app.juego.porQueNoAmpliar(i); if (app.juego.parcelaVecina(i)) this.abrir(panelParcela(this, i)); else if (no) avisar(no); });
-    a.en('tocaDragon', (d) => { if ((d.hambre ?? 0) <= app.juego.ahora() && !app.juego.porQueNoAlimentar(d)) { intentar(() => app.juego.alimentar(d.id)); suena('come'); } else this.abrir(panelDragones(this, d.id)); });
+    a.en('tocaDragon', (d) => { if ((d.hambre ?? 0) <= app.juego.ahora() && !app.juego.porQueNoAlimentar(d)) { intentar(() => app.juego.alimentar(d.id)); suena('come'); } else this.abrir(panelDragones(this, d.id, app.juego.ocupado(d) ? 'nidal' : 'mios')); });
     a.en('colocando', (c) => {
       if (!c) { this.modo(null); return; }
       this.modo([h('p', null, h('strong', null, nombreDe(c.t)), h('small', { class: c.no ? 'falta' : '' }, c.no ?? (c.moviendo ? 'Arrástralo a su nuevo lugar' : 'Arrástralo hasta donde quieras'))), h('div', { class: 'acciones' }, boton('Cancelar', () => this.aldea.cancelar(), { clase: 'claro' }), boton(c.moviendo ? 'Dejar aquí' : 'Construir aquí', () => this.aldea.confirmar(), { clase: 'verde', no: c.no }))]);
@@ -74,6 +83,9 @@ export class Interfaz {
       if (que === 'sube') { suena('nivel'); this.aviso(`${n} subió a nivel ${d.nivel}`, 'bien'); }
     });
     v.en('termina', (p) => this.alTerminar(p));
+    v.en('logro', (l) => { suena('logro'); this.aviso(`Logro: ${l.nombre}`, 'bien'); });
+    v.en('tarea', (t) => { suena('encargo'); this.aviso(`Tarea lista: ${t.texto}`, 'bien'); });
+    v.en('heroe', (id) => { suena('nace'); void this.alVolver(() => this.dialogo([HEROES[id].texto, `En batalla puede usar «${HEROES[id].poder.nombre}». ${HEROES[id].poder.texto}`, ...this.unaVez('heroe', ['Sube de nivel en el Salón de los Héroes. Y si cae, descansa un rato y vuelve.'])], id, HEROES[id].nombre)); });
     this.antes = {};
     this.pintarHud();
   }
@@ -84,6 +96,16 @@ export class Interfaz {
 
   get campo(): Campo {
     return app.motor.scene.getScene('Campo') as Campo;
+  }
+
+  get asalto(): Asalto {
+    return app.motor.scene.getScene('Asalto') as Asalto;
+  }
+
+  /** Espera a estar en la aldea, sin pelea ni visita de por medio. */
+  private async alVolver(fn: () => Promise<void>): Promise<void> {
+    while (this.batalla.enCurso || this.visita) await new Promise((r) => setTimeout(r, 400));
+    await fn();
   }
 
   // ------------------------------------------------------------ barras
@@ -136,10 +158,10 @@ export class Interfaz {
       b.classList.toggle('oculta', !q);
       if (q) { const listo = j.cumplido(q); b.classList.toggle('listo', listo); b.replaceChildren(dib('i_estrella', 26), h('span', null, h('strong', null, listo ? '¡Encargo cumplido!' : q.titulo), h('small', null, listo ? 'Toca para cobrar' : `${q.texto}${q.meta > 1 ? ` (${j.avance(q)}/${q.meta})` : ''}`))); }
     }
-    const pend = l.filter((x) => j.cumplido(x)).length;
-    this.globo('encargos', pend);
-    const pide = j.e.dragones.filter((d) => d.fase !== 'huevo' && !j.porQueNoAlimentar(d)).length + (j.nidos() && Object.values(j.e.huevos).some(Boolean) && !j.e.dragones.some((d) => d.fase === 'huevo') ? 1 : 0);
+    this.globo('encargos', j.premiosListos());
+    const pide = j.e.dragones.filter((d) => d.fase !== 'huevo' && !j.porQueNoAlimentar(d)).length + (j.nidos() && Object.values(j.e.huevos).some(Boolean) && !j.e.dragones.some((d) => d.fase === 'huevo') ? 1 : 0) + esperanEnNidal();
     this.globo('dragones', pide);
+    this.globo('mapa', FORTALEZAS.filter((f) => j.fortalezaAbierta(f) && !j.e.asaltos[f.id]).length);
     this.globo('vecinos', nube.regalos.length);
     this.lado();
   }
@@ -158,8 +180,10 @@ export class Interfaz {
     const quiero: [string, string, string, () => void][] = [];
     if (j.regaloPendiente(hoy()) && j.e.encargos.length >= 3) quiero.push(['regalo', 'i_cofre', 'Regalo', () => this.regalo()]);
     if (!j.porQueNoDefender()) quiero.push(['grieta', 'i_defensa', 'Defender', () => this.prepararBatalla('defensa')]);
+    if (esperanEnNidal()) quiero.push(['nidal', 'i_cria', 'Nidal', () => this.abrir(panelDragones(this, undefined, 'nidal'))]);
     if (j.boteListo()) quiero.push(['bote', 'i_cofre', 'Bote', () => { const p = j.hechos('embarcadero')[0]; this.aldea.irA(p.id); this.abrir(panelPieza(this, p.id)); }]);
-    if (j.tiene('cuartel')) quiero.push(['tropas', 'i_ataque', `${j.cupoUsado()}/${j.cupo()}`, () => this.abrir(panelTropas(this))]);
+    if (j.tiene('cuartel')) quiero.push(['tropas', 'i_ataque', `${j.cupoUsado()}/${j.cupo()}`, () => this.abrir(panelTropas(this, 'tropas'))]);
+    if (Object.keys(j.e.heroes).length) quiero.push(['heroes', 'i_heroe', 'Héroes', () => this.abrir(panelTropas(this, 'heroes'))]);
     if (app.motor?.scene?.isActive('Aldea') && !this.visita && this.aldea.maduras() >= 3) quiero.push(['cosecha', 'i_comida', 'Cosechar', () => this.aldea.cosecharTodo()]);
     const firma = quiero.map(([id, , t]) => id + t).join('|');
     if (caja.dataset.firma === firma) return;
@@ -227,6 +251,12 @@ export class Interfaz {
     c.scrollTop = y;
     const p = c.querySelector('.pestanas');
     if (p) p.scrollLeft = x;
+  }
+
+  /** Lleva el panel abierto al principio. */
+  subir(): void {
+    const c = this.hoja?.querySelector('.cuerpo');
+    if (c) c.scrollTop = 0;
   }
 
   /** Rehace el panel abierto. Con `ya` no espera a que se levante el dedo. */
@@ -312,8 +342,11 @@ export class Interfaz {
     const j = app.juego;
     this.cerrar();
     const { pieza, construir, abrir } = q.ir;
-    if (abrir === 'mapa') { this.abrir(panelMapa(this)); return; }
-    if (abrir === 'dragones') { this.abrir(panelDragones(this)); return; }
+    if (abrir === 'mapa') { this.abrir(panelMapa(this, 'grietas')); return; }
+    if (abrir === 'fortalezas') { this.abrir(panelMapa(this, 'fortalezas')); return; }
+    if (abrir === 'tareas') { this.abrir(panelEncargos(this, 'hoy')); return; }
+    if (abrir === 'dragones') { this.abrir(panelDragones(this, undefined, 'mios')); return; }
+    if (abrir === 'nidal') { if (j.hay('nidal')) this.abrir(panelDragones(this, undefined, 'nidal')); else { abrirEn('nidal'); this.abrir(panelConstruir(this, 'nidal')); } return; }
     if (abrir === 'defensa') { if (!j.tiene('torre_vigia')) { abrirEn('torre_vigia'); this.abrir(panelConstruir(this, 'torre_vigia')); } else this.abrir(panelMapa(this)); return; }
     if (abrir === 'ampliar') { const i = [...Array(16).keys()].find((k) => j.parcelaVecina(k)); if (i !== undefined) this.abrir(panelParcela(this, i)); return; }
     if (construir) {
@@ -338,7 +371,11 @@ export class Interfaz {
     if (p.t === 'horno' && p.n === 1) void this.dialogo(this.unaVez('horno', ['¿Sientes ese calor? Hacía años que nadie encendía un horno en la isla.', 'Cobra el encargo: entre las cenizas quedó algo para ti.']));
     if (p.t === 'cuartel' && p.n === 1) void this.dialogo(this.unaVez('cuartel', ['Bien pensado. Del otro lado del monte se oyen crujidos: son los Resecos.', 'Entrena algunos lanceros y abre el mapa cuando estén listos.']));
     if (p.t === 'centro' && p.n === 2) void this.dialogo(this.unaVez('tinaja2', ['¡Mira qué tinaja! Ahora se pueden construir cantera, molino, torres y mucho más.', 'Pero también nos ven desde más lejos. De vez en cuando se abrirá una grieta cerca de la aldea: ten a tu gente preparada.']));
-    if (p.t === 'centro' && p.n === 3) void this.dialogo(this.unaVez('tinaja3', ['Nunca vi una tinaja tan grande. Con ella podemos hacer gólems y llamar a las magas.', 'La Cumbre Callada ya no parece tan lejos.']));
+    if (p.t === 'centro' && p.n === 3) void this.dialogo(this.unaVez('tinaja3', ['Nunca vi una tinaja tan grande. Con ella podemos hacer gólems y llamar a las magas.', 'La Cumbre Callada ya no parece tan lejos.', 'Ah, y otra cosa: con un nidal dos dragones pueden criar juntos. A veces sale un huevo que nadie vio antes.']));
+    if (p.t === 'centro' && p.n === 4) void this.dialogo(this.unaVez('tinaja4', ['Desde la boca de esta tinaja se ve el mar por los cuatro costados.', 'Todo puede subir un nivel más. Y tus dragones también pueden crecer un poco más.']));
+    if (p.t === 'centro' && p.n === 5) void this.dialogo(this.unaVez('tinaja5', ['Cinco cocciones y ninguna rajadura. Mi abuela no me lo creería.', 'Ya no hay tinaja más grande en ningún lado. Ahora es la isla la que tiene que crecer a tu alrededor.']));
+    if (p.t === 'casa_heroes' && p.n === 1) void this.dialogo(this.unaVez('salon', ['Una mesa larga y un fuego siempre encendido. Los héroes no buscan mucho más que eso.']));
+    if (p.t === 'nidal' && p.n === 1) void this.dialogo(this.unaVez('nidal', ['Deja que dos dragones adultos pasen un rato juntos en el nidal. Cada pareja tiene su propio huevo.', 'También pueden salir a volar solos. Siempre vuelven con algo en las patas.']));
   }
 
   async bienvenida(): Promise<void> {
@@ -396,6 +433,11 @@ export class Interfaz {
 
   prepararBatalla(id: string): void {
     this.batalla.preparar(id);
+  }
+
+  /** Desafío amistoso a otra aldea. */
+  desafiar(r: Rival): void {
+    this.batalla.preparar('desafio', r);
   }
 
   /** Botón atrás de Android. Devuelve false si no había nada que cerrar. */

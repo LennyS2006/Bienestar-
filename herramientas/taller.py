@@ -23,7 +23,7 @@ PAL = {
     'turquesa': ('#159A94', 'glaze'), 'turquesa_osc': ('#0C6A70', 'glaze'),
     'ciruela': ('#7C2B5C', 'glaze'), 'ciruela_osc': ('#521A42', 'glaze'),
     'mostaza': ('#E8A41E', 'glaze'), 'esmeralda': ('#2C8F5E', 'glaze'), 'celeste': ('#6FC3DD', 'glaze'), 'indigo': ('#2B3F87', 'glaze'), 'indigo_osc': ('#1B2858', 'glaze'),
-    'granate': ('#B02A30', 'glaze'), 'crema': ('#FBEBCB', 'glaze'),
+    'granate': ('#B02A30', 'glaze'), 'crema': ('#FBEBCB', 'glaze'), 'obsidiana': ('#2A2133', 'glaze'),
     # madera, metal, piedra
     'madera': ('#8A5530', 'wood'), 'madera_osc': ('#5A3420', 'wood'), 'madera_clara': ('#C08A50', 'wood'),
     'cobre': ('#C9703C', 'metal'), 'hierro': ('#7D8794', 'metal'), 'oro': ('#F6BC2C', 'metal'),

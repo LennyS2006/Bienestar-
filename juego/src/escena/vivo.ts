@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { DIBUJOS, ONDAS, type Giro } from './hojas';
+import { DIBUJOS, ONDAS, laminaDe, type Giro } from './hojas';
 
 interface Onda { s: Phaser.GameObjects.Image; id: string; x: number; y: number; fase: number; k: number }
 interface Rueda { c: Phaser.GameObjects.Container; s: Phaser.GameObjects.Image; g: Giro; r: number }
@@ -17,10 +17,10 @@ export class Vivo {
   }
 
   private constructor(e: Phaser.Scene, private readonly base: Phaser.GameObjects.Image, id: string) {
-    const v = DIBUJOS[id].vida!;
-    v.mueve?.forEach(([x, y], n) => this.ondas.push({ s: e.add.image(0, 0, 'mundo', `${id}~m${n}~0`).setOrigin(0), id: `${id}~m${n}~`, x, y, fase: Math.random() * ONDAS, k: 0 }));
+    const v = DIBUJOS[id].vida!, lamina = laminaDe(id);
+    v.mueve?.forEach(([x, y], n) => this.ondas.push({ s: e.add.image(0, 0, lamina, `${id}~m${n}~0`).setOrigin(0), id: `${id}~m${n}~`, x, y, fase: Math.random() * ONDAS, k: 0 }));
     v.giros?.forEach((g, n) => {
-      const s = e.add.image(0, 0, 'mundo', `${id}~r${n}`);
+      const s = e.add.image(0, 0, lamina, `${id}~r${n}`);
       this.ruedas.push({ c: e.add.container(0, 0, [s]), s, g, r: Math.random() * 6 });
     });
     this.actualizar(0, 0);

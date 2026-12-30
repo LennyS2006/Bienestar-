@@ -114,12 +114,15 @@ describe('batalla', () => {
       const vidaE = b.figuras.filter((f) => f.bando === 1).reduce((s, f) => s + f.vida, 0);
       const vidaP = b.figuras.filter((f) => f.bando === 0).reduce((s, f) => s + f.vida, 0);
       expect(b.soplar(d)).toBe(true);
-      expect(b.humo).toBeLessThan(HUMO_MAX - CUESTA.soplo + 4);
-      const tipo = DRAGONES[especie].soplo.tipo;
-      if (tipo === 'cura') expect(b.figuras.filter((f) => f.bando === 0).reduce((s, f) => s + f.vida, 0)).toBeGreaterThan(vidaP);
+      // cada Reseco que cae devuelve medio punto de humo
+      expect(b.humo).toBeLessThanOrEqual(HUMO_MAX - CUESTA.soplo + b.figuras.filter((f) => f.bando === 1 && f.vida <= 0).length * 0.5);
+      const { tipo, amigos } = DRAGONES[especie].soplo;
+      if (tipo === 'cura' || tipo === 'molde') expect(b.figuras.filter((f) => f.bando === 0).reduce((s, f) => s + f.vida, 0)).toBeGreaterThan(vidaP);
       else if (tipo === 'corteza') expect(b.figuras.some((f) => f.bando === 0 && f.escudo > 0)).toBe(true);
       else expect(b.figuras.filter((f) => f.bando === 1).reduce((s, f) => s + f.vida, 0)).toBeLessThan(vidaE);
-      if (tipo === 'hielo') expect(b.figuras.some((f) => f.hasta.hielo > b.t)).toBe(true);
+      if (amigos?.escudo) expect(b.figuras.some((f) => f.bando === 0 && f.escudo > 0)).toBe(true);
+      if (amigos?.cura) expect(b.figuras.filter((f) => f.bando === 0).reduce((s, f) => s + f.vida, 0)).toBeGreaterThan(vidaP);
+      if (tipo === 'hielo' || tipo === 'alud') expect(b.figuras.some((f) => f.hasta.hielo > b.t)).toBe(true);
     }
   });
 
@@ -133,6 +136,17 @@ describe('batalla', () => {
     for (let i = 0; i < 16; i++) b.paso();
     expect(b.figuras.filter((f) => f.bando === 1).some((f) => f.vida < f.max)).toBe(true);
   });
+});
+
+it('las órdenes dadas a mano también se dibujan y se oyen', () => {
+  const b = new Batalla('cumbre-1', ej({ lancero: 8 }, [dragon('hornalla', 2)]), 5);
+  for (let i = 0; i < 90; i++) b.paso();
+  b.humo = HUMO_MAX;
+  expect(b.animar() && b.soplar(b.dragones()[0])).toBe(true);
+  const vistos = b.paso().map((s) => s.q);
+  expect(vistos).toContain('animo');
+  expect(vistos).toContain('soplo');
+  expect(b.paso().some((s) => s.q === 'soplo')).toBe(false);
 });
 
 describe('defensa de la aldea', () => {

@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { acorde, leerAcordes, leerVoz, MUSICAS } from '../src/datos/musica';
 import TABLA from '../src/datos/sonidos.json';
+import { DRAGONES, HEROES } from '../src/datos/tropas';
 
 const secciones = Object.entries(MUSICAS).flatMap(([m, x]) => Object.entries(x.secciones).map(([s, y]) => [`${m}/${s}`, y] as const));
 
@@ -53,7 +54,9 @@ describe('efectos', () => {
 
   it('todo lo que el juego hace sonar está grabado', () => {
     const pedidos = new Set([...codigo.matchAll(/suena\(([^)]*)\)/g)].flatMap((m) => [...m[1]!.matchAll(/'([a-z_:]+)'/g)].map((q) => q[1]!)));
-    for (const s of ['fuego', 'cura', 'viento', 'corteza', 'hielo', 'destello']) pedidos.add(`soplo_${s}`);
+    for (const d of Object.values(DRAGONES)) pedidos.add(`soplo_${d.soplo.tipo}`);
+    for (const h of Object.values(HEROES)) pedidos.add(`poder_${h.poder.tipo}`);
+    for (const v of ['coc', 'oinc', 'miau', 'cuac']) pedidos.add(v);
     pedidos.delete('ajuste');
     expect(pedidos.size).toBeGreaterThan(30);
     for (const id of pedidos) {

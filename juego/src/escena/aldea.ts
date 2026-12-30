@@ -2,31 +2,35 @@ import Phaser from 'phaser';
 import { vibra } from '../android';
 import { app, avisar, intentar, suena } from '../app';
 import { ADORNOS, EDIFICIOS, OBSTACULOS, TERRENOS } from '../datos/edificios';
-import { TROPA_IDS } from '../datos/tropas';
+import { HEROES, TROPA_IDS } from '../datos/tropas';
 import type { Batalla } from '../nucleo/batalla';
 import { centroParcela, type Juego } from '../nucleo/juego';
-import { LADO, PARCELA, casilla, enMapa, parcelaDe, zonaDe } from '../nucleo/mundo';
+import { LADO, PARCELA, casilla, enMapa, parcelaDe } from '../nucleo/mundo';
 import { Terreno } from '../nucleo/terreno';
-import type { Dragon, Pieza, Recurso } from '../nucleo/tipos';
-import { azar, corto, duracion } from '../nucleo/util';
+import type { Dragon, HeroeId, Pieza, Recurso } from '../nucleo/tipos';
+import { corto, duracion } from '../nucleo/util';
 import { Cielo } from './cielo';
 import { Combate } from './combate';
 import { fuenteCifras, PALETA } from './fabricar';
 import { Fauna } from './fauna';
 import { Gestos } from './gestos';
 import { DIBUJOS, ponPieza } from './hojas';
+import { Isla, NIEBLA, dibujoDe } from './isla';
 import { aCasillaX, aCasillaY, aPantallaX, aPantallaY } from './iso';
 import { Paseante } from './paseantes';
-import { Piso } from './piso';
 import { Vivo } from './vivo';
 
-const NIEBLA = 0x9aabb0;
 const ICONO: Record<Recurso, string> = { oro: 'i_moneda', madera: 'i_madera', barro: 'i_barro', piedra: 'i_piedra', comida: 'i_comida' };
 const MONTE = new Set(Object.keys(OBSTACULOS));
 /** cuánto se mece cada planta con el viento */
 const MECE: Record<string, number> = { roble: 1, pino: 0.8, pino_nevado: 0.6, abedul: 1.3, palmera: 1.7, sauce: 1.5, jacaranda: 1, ceibo: 1, otono: 1.1, naranjo: 0.9, cipres: 1.2, arbusto: 0.7, bayas: 0.7, flores_a: 1.4, flores_b: 1.4, juncos: 1.8 };
-/** plantas y rocas de la franja que sobresale de la rejilla */
-const RIBERA: Record<string, string[]> = { pasto_2: ['pino', 'roble', 'arbusto', 'roca_a', 'cipres', 'roca_b'], arena: ['palmera', 'juncos', 'roca_a'], nieve: ['pino_nevado', 'pino_nevado', 'roca_b'], seco: ['cactus', 'arbol_seco', 'roca_a'] };
+
+/** a qué paso anda cada uno por la aldea */
+/** Lo que contesta cada animal cuando se lo acaricia. */
+const VOCES: Record<string, string> = { gallina: 'coc', cerdito: 'oinc', gato: 'miau', pato: 'cuac', carpincho: 'oinc', llama: 'toque', armadillo: 'toque' };
+const PASEO: Record<string, number> = { gallina: 0.5, cerdito: 0.5, jinete: 0.9, armadillo: 0.9, gato: 0.95, carpincho: 0.45, pato: 0.4, velero: 0.6 };
+/** edificios que a veces tienen algo listo aunque no produzcan */
+const DAN = new Set(['nidal', 'embarcadero', 'horno']);
 
 interface Vista {
   p: Pieza;
@@ -60,15 +64,21 @@ export class Aldea extends Phaser.Scene {
   visita = false;
   gestos!: Gestos;
   combate: Combate | null = null;
-  private piso!: Piso;
+  private isla!: Isla;
   private cielo!: Cielo;
   private fauna!: Fauna;
-  private ribera: { img: Phaser.GameObjects.Image; dibujo: string }[] = [];
   private vistas = new Map<number, Vista>();
   private gente: Paseante[] = [];
   private bichos = new Map<number, { p: Paseante; hambre?: Phaser.GameObjects.Image; fase: string }>();
+  /** dragones que se están yendo a volar lejos */
+  private salen: Paseante[] = [];
+  private vueltos = 0;
   private terreno = new Terreno(LADO, LADO);
+  /** lo mismo para los que nadan */
+  private charco = new Terreno(LADO, LADO);
   private libres: [number, number][] = [];
+  private orillas: [number, number][] = [];
+  private hondos: [number, number][] = [];
   private sucio = true;
   private fantasma: Fantasma | null = null;
   private brocha: { t: string; ultima: string } | null = null;
@@ -95,6 +105,7 @@ export class Aldea extends Phaser.Scene {
     this.vistas = new Map();
     this.gente = [];
     this.bichos = new Map();
+    this.salen = [];
     this.fantasma = null;
     this.brocha = null;
     this.combate = null;
@@ -103,21 +114,20 @@ export class Aldea extends Phaser.Scene {
     this.guiaId = null;
     this.nubes = [];
     this.carteles = [];
-    this.ribera = [];
     this.sucio = true;
   }
 
   create() {
     fuenteCifras(this);
     this.cameras.main.setBackgroundColor(0x3a8bc9);
-    this.pintarSuelo();
+    this.isla = new Isla(this, this.j, this.visita, app.ajustes.liviano);
     this.borde = this.add.graphics().setDepth(-900);
     this.marca = this.add.graphics().setDepth(-880);
     for (const p of this.j.e.piezas) this.crear(p);
     this.polvo = this.add.particles(0, 0, 'punto', { emitting: false, speed: { min: 30, max: 130 }, angle: { min: 180, max: 360 }, lifespan: { min: 400, max: 900 }, scale: { start: 0.7, end: 0 }, alpha: { start: 0.55, end: 0 }, tint: 0xd8b48a, gravityY: 60 }).setDepth(900);
     this.chispas = this.add.particles(0, 0, 'punto', { emitting: false, speed: { min: 60, max: 240 }, lifespan: { min: 500, max: 1100 }, scale: { start: 0.45, end: 0 }, tint: [0xffc64a, 0xff8a3a, 0xfff0b8], blendMode: 'ADD', gravityY: 120 }).setDepth(901);
     this.cielo = new Cielo(this, app.ajustes);
-    this.fauna = new Fauna(this, this.cielo, () => [...this.vistas.values()].filter((v) => v.p.t.startsWith('flores') || v.p.t === 'macetas' || v.p.t === 'bayas' || v.p.t === 'jacaranda' || v.p.t === 'huerta').map((v) => v.img), (x, y) => (enMapa(x, y) ? this.j.suelo(x, y).startsWith('agua') : !this.orilla(x, y)));
+    this.fauna = new Fauna(this, this.cielo, () => [...this.vistas.values()].filter((v) => v.p.t.startsWith('flores') || v.p.t === 'macetas' || v.p.t === 'bayas' || v.p.t === 'jacaranda' || v.p.t === 'huerta').map((v) => v.img), (x, y) => (enMapa(x, y) ? this.j.suelo(x, y).startsWith('agua') : !this.isla.orilla(x, y)));
     for (let i = 0; i < 3; i++) this.nubes.push(this.add.image(600 + i * 1500, -700 + i * 650, 'nube').setScale(2.6 + i * 0.5, 2).setAlpha(0.5).setDepth(400));
 
     this.gestos = new Gestos(this, { x0: 300, y0: -900, x1: LADO * 128 - 300, y1: 900 });
@@ -139,52 +149,22 @@ export class Aldea extends Phaser.Scene {
       a.en('termina', (p) => this.celebra(p)),
       a.en('cosecha', ({ p, rec, n }) => { const v = this.vistas.get(p.id); if (v) { this.sube(v, `+${n}`, ICONO[rec]); this.rebota(v); this.burbuja(v); } }),
       a.en('gana', ({ costo, p }) => { const v = p && this.vistas.get(p.id); let k = 0; if (v) for (const [r, n] of Object.entries(costo)) this.sube(v, `+${Math.round(n)}`, r === 'brasa' ? 'i_brasa' : ICONO[r as Recurso], k++ * 220); }),
-      a.en('suelo', (l) => { for (const i of l) this.piso.cambia(i % LADO, Math.floor(i / LADO)); }),
+      a.en('suelo', (l) => { for (const i of l) this.isla.piso.cambia(i % LADO, Math.floor(i / LADO)); }),
       a.en('parcela', (i) => this.abrirParcela(i)),
       a.en('dragon', ({ que, d }) => { this.sucio = true; const b = this.bichos.get(d.id); if (b && que !== 'nace') this.chispas.explode(que === 'come' ? 6 : 40, b.p.s.x, b.p.s.y - 50); if (que === 'nace') { const h = this.j.hechos('horno')[0]; const v = h && this.vistas.get(h.id); if (v) this.chispas.explode(60, v.img.x, v.img.y - 80); } }),
       a.en('entrena', () => { this.sucio = true; }),
       a.en('cambio', () => this.carteleria()),
     ];
-    this.events.once('shutdown', () => { this.piso.destruir(); this.cielo.destruir(); this.fauna.destruir(); for (const b of this.bajas) b(); this.scale.off('resize', this.medir, this); });
+    this.events.once('shutdown', () => { this.isla.piso.destruir(); this.cielo.destruir(); this.fauna.destruir(); for (const b of this.bajas) b(); this.scale.off('resize', this.medir, this); });
     this.carteleria();
     this.pulso();
   }
 
   // ------------------------------------------------------------ suelo
 
-  private pintarSuelo() {
-    this.piso = new Piso(this, {
-      x0: 0, y0: 0, w: LADO, h: LADO, mar: true,
-      tipo: (x, y) => this.j.suelo(x, y),
-      niebla: (x, y) => (this.visita || this.j.abierta(x, y) ? 0 : 1),
-      orilla: (x, y) => this.orilla(x, y),
-    }, { tinte: NIEBLA, liviano: app.ajustes.liviano });
-    // lo que crece en esa franja solo se mira
-    const r = azar(this.j.e.semilla + 5);
-    for (let y = -3; y < LADO + 3; y++) for (let x = -3; x < LADO + 3; x++) {
-      const v = r(), q = r(), t = enMapa(x, y) ? null : this.orilla(x, y);
-      if (!t || v > (t === 'arena' ? 0.14 : 0.36) || !this.orilla(x + 1, y) || !this.orilla(x, y - 1)) continue;
-      const l = RIBERA[t], id = l[Math.floor(q * l.length)], i = this.add.image(aPantallaX(x + 0.5, y + 0.5), aPantallaY(x + 0.5, y + 0.5), 'mundo', id).setDepth(x - y);
-      ponPieza(i, id);
-      this.ribera.push({ img: i, dibujo: id });
-      if (!this.visita && !this.j.abierta(Phaser.Math.Clamp(x, 0, LADO - 1), Phaser.Math.Clamp(y, 0, LADO - 1))) i.setTint(NIEBLA);
-    }
-  }
-
-  /** La isla sobresale un poco de la rejilla, con una costa irregular. */
-  private orilla(x: number, y: number): string | null {
-    const cx = Phaser.Math.Clamp(x, 0, LADO - 1), cy = Phaser.Math.Clamp(y, 0, LADO - 1), fuera = Math.hypot(x - cx, y - cy);
-    if (fuera === 0) return this.j.suelo(cx, cy).startsWith('agua') ? null : this.j.suelo(cx, cy);
-    if (cx + cy > 49) return null;
-    const a = (cx - cy) * 0.62 + (cx + cy) * 0.35 + (this.j.e.semilla % 97);
-    if (fuera > 1.7 + Math.sin(a) * 0.9 + Math.sin(a * 2.1 + 1.3) * 0.7) return null;
-    const z = zonaDe(cx, cy);
-    return z === 'nieve' ? 'nieve' : z === 'seco' ? 'seco' : cx + cy > 47 ? 'arena' : 'pasto_2';
-  }
-
   private abrirParcela(i: number) {
     const x0 = (i % 4) * PARCELA, y0 = Math.floor(i / 4) * PARCELA;
-    for (let y = y0; y < y0 + PARCELA; y++) for (let x = x0; x < x0 + PARCELA; x++) this.piso.cambia(x, y);
+    for (let y = y0; y < y0 + PARCELA; y++) for (let x = x0; x < x0 + PARCELA; x++) this.isla.piso.cambia(x, y);
     for (const v of this.vistas.values()) if (parcelaDe(v.p.x, v.p.y) === i) v.img.clearTint();
     const c = centroParcela(i);
     this.polvo.explode(40, aPantallaX(c.x, c.y), aPantallaY(c.x, c.y));
@@ -240,17 +220,7 @@ export class Aldea extends Phaser.Scene {
     return [p.x + w / 2, p.y + h / 2];
   }
 
-  private dibujoDe(p: Pieza): string {
-    const nivel = (d: string) => { for (let n = p.n; n > 1; n--) if (DIBUJOS[`${d}_${n}`]) return `${d}_${n}`; return d; };
-    if (p.t === 'centro') return nivel('centro') === 'centro' ? 'centro_1' : nivel('centro');
-    if (p.t === 'muralla' || p.t === 'cerca') {
-      const une = (dx: number, dy: number) => { const q = this.j.piezaEn(p.x + dx, p.y + dy); return q !== undefined && (q.t === p.t || (p.t === 'muralla' && q.t.startsWith('torre'))); };
-      const ex = une(1, 0) || une(-1, 0), ey = une(0, 1) || une(0, -1);
-      if (p.t === 'cerca') return ey && !ex ? 'cerca_y' : 'cerca_x';
-      return nivel(ex && !ey ? 'muralla_x' : ey && !ex ? 'muralla_y' : 'muralla_torre');
-    }
-    return nivel(p.t);
-  }
+  private dibujoDe(p: Pieza): string { return dibujoDe(this.j, p); }
 
   private crear(p: Pieza): Vista {
     const v: Vista = { p, img: this.add.image(0, 0, 'mundo', 'barril'), dibujo: '', vivo: null, apagada: false, marcas: [] };
@@ -271,8 +241,8 @@ export class Aldea extends Phaser.Scene {
     const [w, h] = this.j.tam(p);
     v.img.setPosition(sx, sy).setDepth(cx - cy).setScale(nueva ? Math.max(0.62, Math.max(w, h) / 2.1) : 1);
     if (!this.j.abierta(p.x, p.y) && !this.visita) v.img.setTint(NIEBLA);
-    // cada nivel tiene su aspecto; si a alguno le falta, lleva una estrella en la esquina de adelante
-    const n = EDIFICIOS[p.t] && p.t !== 'centro' && !nueva && !d.endsWith(`_${p.n}`) ? p.n - 1 : 0;
+    // cada nivel tiene su aspecto; por los que no lo tienen lleva estrellas en la esquina de adelante
+    const n = EDIFICIOS[p.t] && p.t !== 'centro' && !nueva ? p.n - Number(/_(\d)$/.exec(d)?.[1] ?? 1) : 0;
     while (v.marcas.length > n) v.marcas.pop()!.destroy();
     while (v.marcas.length < n) v.marcas.push(this.add.image(0, 0, 'iconos', 'i_estrella').setScale(0.26));
     const ex = aPantallaX(p.x + w, p.y), ey = aPantallaY(p.x + w, p.y);
@@ -321,11 +291,22 @@ export class Aldea extends Phaser.Scene {
     reloj.texto.setPosition(x, y - 6);
   }
 
+  /** Qué icono flota sobre un edificio que tiene algo para dar, o null. */
+  private ofrece(p: Pieza): string | null {
+    if (this.visita || this.combate || p.obra) return null;
+    const rec = EDIFICIOS[p.t]?.produce, { e } = this.j, t = this.j.ahora();
+    if (rec) return this.j.maduro(p) ? ICONO[rec] : null;
+    if (p.t === 'nidal') return e.cria && e.cria.fin <= t ? 'i_huevo' : e.vuelos.some((v) => v.fin <= t) ? 'i_vuelo' : null;
+    if (p.t === 'embarcadero') return this.j.boteListo() ? 'i_cofre' : null;
+    if (p.t === 'horno') return Object.values(e.huevos).some((n) => n > 0) && e.dragones.filter((d) => d.fase === 'huevo').length < this.j.nidos() && e.dragones.length < this.j.lugarDragones() ? 'i_huevo' : null;
+    return null;
+  }
+
   private burbuja(v: Vista) {
-    const rec = EDIFICIOS[v.p.t]?.produce;
-    const hay = rec && !this.visita && !this.combate && !v.p.obra && this.j.maduro(v.p);
+    const hay = this.ofrece(v.p);
+    if (hay && v.burbuja && v.burbuja.frame.name !== hay) v.burbuja.setFrame(hay);
     if (hay && !v.burbuja) {
-      v.burbuja = this.add.image(v.img.x, 0, 'burbujas', ICONO[rec]).setOrigin(0.5, 0.92).setDepth(940);
+      v.burbuja = this.add.image(v.img.x, 0, 'burbujas', hay).setOrigin(0.5, 0.92).setDepth(940);
       v.burbuja.setData('fase', Math.random() * 6);
     } else if (!hay && v.burbuja) { v.burbuja.destroy(); delete v.burbuja; }
     if (v.burbuja) { v.burbuja.x = v.img.x; v.burbuja.setData('y', Math.max(this.alto(v), v.img.y - 210) + 34); }
@@ -375,6 +356,11 @@ export class Aldea extends Phaser.Scene {
     this.tweens.add({ targets: v.img, scaleX: s * 1.05, scaleY: s * 0.93, duration: 90, yoyo: true, ease: 'Sine.easeInOut' });
   }
 
+  private corazon(x: number, y: number) {
+    const i = this.add.image(x, y, 'iconos', 'i_corazon').setScale(0.1).setDepth(945).setAlpha(0.95);
+    this.tweens.add({ targets: i, y: y - 90, x: x + (Math.random() - 0.5) * 40, alpha: { from: 1, to: 0, ease: 'Expo.easeIn' }, scale: { from: 0.12, to: 0.34 }, duration: 1500, ease: 'Sine.easeOut', onComplete: () => i.destroy() });
+  }
+
   /** Un número que sube y se desvanece. */
   private sube(v: Vista, texto: string, icono: string, espera = 0) {
     const k = Phaser.Math.Clamp(0.62 / this.gestos.zoom, 0.55, 1.5), y = Math.max(this.alto(v), v.img.y - 210);
@@ -408,12 +394,19 @@ export class Aldea extends Phaser.Scene {
     const alcance = 62;
     for (const v of this.vistas.values()) {
       const b = v.burbuja;
-      if (b && Math.hypot(sx - b.x, sy - (b.y - 60 * b.scaleY)) < alcance * b.scaleX) { this.cosechar(v.p); return; }
+      if (!b || Math.hypot(sx - b.x, sy - (b.y - 60 * b.scaleY)) >= alcance * b.scaleX) continue;
+      if (EDIFICIOS[v.p.t].produce) this.cosechar(v.p);
+      else { suena('toque'); this.elegir(v.p.id); app.avisos.emitir('tocaPieza', v.p); }
+      return;
     }
     for (const [id, b] of this.bichos) {
       const h = b.p.s;
       if (Math.abs(sx - h.x) < 70 && sy < h.y + 20 && sy > h.y - 130) { const d = this.j.e.dragones.find((q) => q.id === id); if (d) { suena('toque'); app.avisos.emitir('tocaDragon', d); return; } }
     }
+    const heroe = this.gente.find((p) => p.id in HEROES && Math.abs(sx - p.s.x) < 46 && sy < p.s.y + 14 && sy > p.s.y - 110);
+    if (heroe) { suena('toque'); app.avisos.emitir('tocaHeroe', heroe.id as HeroeId); return; }
+    const animal = this.gente.find((p) => p.id in VOCES && Math.abs(sx - p.s.x) < 34 && sy < p.s.y + 14 && sy > p.s.y - 52);
+    if (animal) { animal.brinca(); this.corazon(animal.s.x, animal.s.y - 46); suena(VOCES[animal.id]); return; }
     if (enMapa(x, y) && !this.j.abierta(x, y)) { this.elegir(null); suena('toque'); app.avisos.emitir('tocaParcela', parcelaDe(x, y)); return; }
     const v = this.toque(sx, sy);
     if (!v || !this.j.abierta(v.p.x, v.p.y)) { this.elegir(null); app.avisos.emitir('tocaPieza', null); return; }
@@ -430,14 +423,14 @@ export class Aldea extends Phaser.Scene {
 
   cosecharTodo() {
     let n = 0;
-    for (const v of this.vistas.values()) if (v.burbuja) { try { this.j.cosechar(v.p.id); n++; } catch { /* no cabe: se queda para después */ } }
+    for (const v of this.vistas.values()) if (v.burbuja && EDIFICIOS[v.p.t].produce) { try { this.j.cosechar(v.p.id); n++; } catch { /* no cabe: se queda para después */ } }
     if (n) suena('cosecha');
     else avisar('Tus almacenes están llenos', 'mal');
   }
 
   maduras(): number {
     let n = 0;
-    for (const v of this.vistas.values()) if (v.burbuja) n++;
+    for (const v of this.vistas.values()) if (v.burbuja && EDIFICIOS[v.p.t].produce) n++;
     return n;
   }
 
@@ -603,19 +596,31 @@ export class Aldea extends Phaser.Scene {
     this.sucio = false;
     const t = this.terreno, g = this.j.ocupacion();
     this.libres = [];
+    this.orillas = [];
+    this.hondos = [];
+    const agua = (x: number, y: number) => enMapa(x, y) && this.j.suelo(x, y).startsWith('agua');
     for (let y = 0; y < LADO; y++) for (let x = 0; x < LADO; x++) {
-      const i = casilla(x, y);
-      const ok = this.j.abierta(x, y) && !this.j.suelo(x, y).startsWith('agua') && !g[i];
+      const i = casilla(x, y), mia = this.visita || this.j.abierta(x, y), moja = agua(x, y);
+      const ok = mia && !moja && !g[i], nada = mia && moja && !g[i];
       t.celdas[i] = ok ? 0 : 1;
+      this.charco.celdas[i] = nada ? 0 : 1;
       if (ok) this.libres.push([x + 0.5, y + 0.5]);
+      if (!nada) continue;
+      let tierra = 9;
+      for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) if (enMapa(x + a, y + b) && !agua(x + a, y + b)) tierra = Math.min(tierra, Math.max(Math.abs(a), Math.abs(b)));
+      (tierra < 3 ? this.orillas : this.hondos).push([x + 0.5, y + 0.5]);
     }
-    const quiero: string[] = [];
+    const quiero: string[] = Object.keys(this.j.e.heroes);
     const vecinos = Math.min(9, Math.floor(this.j.vecinos() / 4) + 1);
     for (let i = 0; i < vecinos; i++) quiero.push(i % 2 ? 'aldeano' : 'aldeana');
     if (this.j.tiene('huerta')) quiero.push('gallina', 'gallina');
     if (this.j.tiene('granero')) quiero.push('cerdito');
     if (this.j.tiene('mercado')) quiero.push('llama');
     if (this.j.tiene('corral')) quiero.push('armadillo', 'armadillo');
+    if (this.j.tiene('casa') || this.j.tiene('casona')) quiero.push('gato');
+    if (this.j.tinaja > 1) quiero.push('carpincho', 'carpincho');
+    if (this.orillas.length > 5) quiero.push('pato', 'pato', 'pato');
+    if (this.hondos.length > 7 && this.j.tiene('embarcadero')) quiero.push('velero');
     const cuartel = this.j.hechos('cuartel')[0];
     let soldados = 0;
     for (const q of TROPA_IDS) for (let i = 0; i < Math.min(3, this.j.e.tropas[q] ?? 0) && soldados < 9; i++, soldados++) quiero.push(`*${q}`);
@@ -626,31 +631,40 @@ export class Aldea extends Phaser.Scene {
       const real = id.replace('*', '');
       const i = quedan.findIndex((p) => p.id === real);
       if (i >= 0) { this.gente.push(...quedan.splice(i, 1)); continue; }
-      const base = id.startsWith('*') && cuartel ? { x: cuartel.x + 1.5, y: cuartel.y + 1.5, r: 4.5 } : null;
-      const l = this.lugar(base);
+      const casa = real in HEROES ? this.j.hechos('casa_heroes')[0] : id.startsWith('*') ? cuartel : undefined;
+      const base = casa ? { x: casa.x + 1.5, y: casa.y + 1.5, r: real in HEROES ? 7 : 4.5 } : null;
+      const agua = real === 'pato' ? this.orillas : real === 'velero' ? this.hondos : null;
+      const l = agua ? agua[Math.floor(Math.random() * agua.length)] : this.lugar(base);
       if (!l) continue;
-      const p = new Paseante(this, real, l[0], l[1], ['gallina', 'cerdito'].includes(real) ? 0.5 : real === 'jinete' || real === 'armadillo' ? 0.9 : 0.75);
+      const p = new Paseante(this, real, l[0], l[1], PASEO[real] ?? 0.75);
+      p.agua = agua !== null;
       p.base = base;
       this.gente.push(p);
     }
     for (const p of quedan) p.vete();
     // nadie se queda encerrado dentro de un edificio nuevo
-    for (const p of this.gente) if (t.valor(p.x, p.y)) { const l = this.lugar({ x: p.x, y: p.y, r: 4 }); if (l) [p.x, p.y] = l; }
+    for (const p of this.gente) if (!p.agua && t.valor(p.x, p.y)) { const l = this.lugar({ x: p.x, y: p.y, r: 4 }); if (l) [p.x, p.y] = l; }
 
-    const horno = this.j.hechos('horno')[0];
+    const horno = this.j.hechos('horno')[0], nidal = this.j.hechos('nidal')[0], { cria, vuelos } = this.j.e;
     const vivos = new Set<number>();
     for (const d of this.j.e.dragones) {
       if (d.fase === 'huevo') continue;
+      const b = this.bichos.get(d.id), v = vuelos.find((q) => q.dragon === d.id), junto = nidal && (v || cria?.de.includes(d.id));
+      if (v && v.fin > this.j.ahora()) {
+        // salió a volar: se va por el aire y no vuelve hasta que termine
+        if (b) { b.hambre?.destroy(); b.p.parte(); this.salen.push(b.p); this.bichos.delete(d.id); }
+        continue;
+      }
       vivos.add(d.id);
-      const b = this.bichos.get(d.id);
-      if (b?.fase === d.fase) continue;
+      const base = junto ? { x: nidal.x + 1.5, y: nidal.y + 1.5, r: 3.4 } : horno ? { x: horno.x + 2, y: horno.y + 2, r: d.fase === 'cria' ? 5 : 10 } : null;
+      if (b?.fase === d.fase) { b.p.base = base; if (junto && Math.hypot(b.p.x - base!.x, b.p.y - base!.y) > base!.r + 1) { const l = this.lugar(base); if (l) b.p.volarA(l[0], l[1]); } continue; }
       b?.p.vete();
       b?.hambre?.destroy();
-      const base = horno ? { x: horno.x + 2, y: horno.y + 2, r: d.fase === 'cria' ? 5 : 10 } : null;
       const l = b ? ([b.p.x, b.p.y] as [number, number]) : this.lugar(base);
       if (!l) continue;
       const p = new Paseante(this, `${d.especie}_${d.fase}`, l[0], l[1], d.fase === 'cria' ? 0.7 : 0.95, true);
       p.base = base;
+      if (v) { p.x -= 9; p.y += 9; p.volarA(l[0], l[1]); }
       this.bichos.set(d.id, { p, fase: d.fase });
     }
     for (const [id, b] of this.bichos) if (!vivos.has(id)) { b.p.vete(); b.hambre?.destroy(); this.bichos.delete(id); }
@@ -675,7 +689,7 @@ export class Aldea extends Phaser.Scene {
   private hambres() {
     for (const [id, b] of this.bichos) {
       const d = this.j.e.dragones.find((q) => q.id === id) as Dragon | undefined;
-      const pide = d && !this.visita && !this.combate && (d.hambre ?? 0) <= this.j.ahora() && (d.fase === 'cria' || d.nivel < 5);
+      const pide = d && !this.visita && !this.combate && (d.hambre ?? 0) <= this.j.ahora() && (d.fase === 'cria' || d.nivel < this.j.maxNivelDragon()) && !this.j.ocupado(d);
       if (pide && !b.hambre) b.hambre = this.add.image(0, 0, 'burbujas', 'i_comida').setOrigin(0.5, 0.92).setDepth(941);
       else if (!pide && b.hambre) { b.hambre.destroy(); delete b.hambre; }
     }
@@ -694,6 +708,8 @@ export class Aldea extends Phaser.Scene {
     this.combate = new Combate(this, b, {
       punto: (x, y) => ({ sx: aPantallaX(x, y), sy: aPantallaY(x, y), prof: x - y }),
       alCaer: (f) => { const v = this.piezaDeFigura(f.x, f.y); if (v) { this.polvo.explode(24, v.img.x, v.img.y - 20); this.cameras.main.shake(180, 0.004); this.tweens.add({ targets: v.img, alpha: 0.18, scaleY: 0.35, duration: 260 }); } },
+      alGolpe: (f) => { const v = this.piezaDeFigura(f.x, f.y); if (v && !this.tweens.isTweening(v.img)) { const x = v.img.x; this.tweens.add({ targets: v.img, x: x + 5, duration: 45, yoyo: true, onComplete: () => v.img.setX(x) }); } },
+      alto: (f) => { const v = this.piezaDeFigura(f.x, f.y); return v ? DIBUJOS[v.dibujo].ancla[1] * 0.9 : 70; },
     });
     for (const v of this.vistas.values()) this.burbuja(v);
     await this.combate.preparar();
@@ -731,8 +747,12 @@ export class Aldea extends Phaser.Scene {
 
   /** Lo que alcanza con mirar una vez por segundo. */
   private pulso() {
+    const t = this.j.ahora(), vueltos = this.j.e.vuelos.filter((v) => v.fin <= t).length;
+    if (vueltos !== this.vueltos) { this.vueltos = vueltos; this.sucio = true; }
     if (this.sucio) this.rehacer();
-    for (const v of this.vistas.values()) if (EDIFICIOS[v.p.t]?.produce || v.burbuja) this.burbuja(v);
+    for (const v of this.vistas.values()) if (EDIFICIOS[v.p.t]?.produce || v.burbuja || DAN.has(v.p.t)) this.burbuja(v);
+    const nido = this.j.e.cria && this.j.e.cria.fin > t && !this.combate && this.vistas.get(this.j.hechos('nidal')[0]?.id);
+    if (nido && Math.random() < 0.6) this.corazon(nido.img.x + (Math.random() - 0.5) * 120, nido.img.y - 60);
     this.hambres();
     this.ambiente();
   }
@@ -743,7 +763,7 @@ export class Aldea extends Phaser.Scene {
     let mar = 0;
     const cx = aCasillaX(this.gestos.x, this.gestos.y), cy = aCasillaY(this.gestos.x, this.gestos.y);
     for (const [a, b] of [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]]) { const x = Math.round(cx + a), y = Math.round(cy + b); if (!enMapa(x, y) || this.j.suelo(x, y).startsWith('agua')) mar += 0.2; }
-    app.avisos.emitir('ambiente', { olas: (0.12 + mar) * cerca, grillos: Math.max(0, n - 0.35) * 0.9 * (1 - 0.8 * f), lluvia: c.tiempo === 'lluvia' ? f : 0, viento: c.tiempo === 'viento' ? f : c.tiempo === 'nieve' ? 0.45 * f : 0 });
+    app.avisos.emitir('ambiente', { noche: n, olas: (0.12 + mar) * cerca, grillos: Math.max(0, n - 0.35) * 0.9 * (1 - 0.8 * f), lluvia: c.tiempo === 'lluvia' ? f : 0, viento: c.tiempo === 'viento' ? f : c.tiempo === 'nieve' ? 0.45 * f : 0 });
     if (this.combate || c.tiempo === 'lluvia' || Math.random() > 0.07) { if (c.tiempo === 'lluvia' && f > 0.8 && Math.random() < 0.012) this.relampago(); return; }
     suena(n > 0.7 ? (Math.random() < 0.5 ? 'buho' : 'rana') : n < 0.3 ? (Math.random() < 0.18 + mar ? 'gaviota' : 'pajarito') : 'rana');
   }
@@ -756,16 +776,19 @@ export class Aldea extends Phaser.Scene {
   update(_t: number, dt: number) {
     dt = Math.min(dt, 100);
     this.gestos.actualizar(dt);
-    this.piso.rejilla = this.fantasma || this.brocha ? 0.4 : 0;
-    this.piso.actualizar(dt);
+    this.isla.piso.rejilla = this.fantasma || this.brocha ? 0.4 : 0;
+    this.isla.piso.actualizar(dt);
     this.seg += dt;
     if (this.seg > 500) { this.seg = 0; this.pulso(); }
     if (this.sucio) this.rehacer();
     const t = this.time.now / 1000, esc = Phaser.Math.Clamp(0.6 / this.gestos.zoom, 0.62, 1.5);
     if (this.combate) this.combate.actualizar(dt);
     else {
-      const libre = () => (this.libres.length ? this.libres[Math.floor(Math.random() * this.libres.length)] : null);
-      for (const p of this.gente) p.actualizar(dt, this.terreno, libre);
+      const una = (l: [number, number][]) => (l.length ? l[Math.floor(Math.random() * l.length)] : null);
+      const libre = () => una(this.libres), orilla = () => una(this.orillas), hondo = () => una(this.hondos);
+      for (const p of this.gente) if (p.agua) p.actualizar(dt, this.charco, p.id === 'velero' ? hondo : orilla); else p.actualizar(dt, this.terreno, libre);
+      for (const p of this.salen) p.actualizar(dt, this.terreno, libre);
+      if (this.salen.some((p) => !p.s.active)) this.salen = this.salen.filter((p) => p.s.active);
       for (const b of this.bichos.values()) {
         b.p.actualizar(dt, this.terreno, libre);
         b.hambre?.setPosition(b.p.s.x, b.p.s.y - (b.fase === 'cria' ? 84 : 150) - Math.sin(t * 2.4) * 5).setScale(esc * 0.75);
@@ -779,7 +802,7 @@ export class Aldea extends Phaser.Scene {
       const k = si ? MECE[o.dibujo] : 0;
       if (k) img.setRotation((Math.sin(t * 1.3 + img.x * 0.011 + img.y * 0.017) + 0.4 * Math.sin(t * 3.1 + img.x * 0.05)) * 0.0065 * k * this.cielo.viento);
     };
-    for (const o of this.ribera) mece(o);
+    for (const o of this.isla.ribera) mece(o);
     for (const v of this.vistas.values()) {
       mece(v);
       v.vivo?.actualizar(t, dt, v.apagada);

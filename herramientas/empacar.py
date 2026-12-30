@@ -13,7 +13,7 @@ from limpieza import limpio, sin_motas
 
 SRC, DST = sys.argv[1], sys.argv[2]
 HUELLA = {'muralla_puerta': [3, 1]}
-ORDEN = ['edificios', 'dragones', 'gente', 'resecos', 'animales', 'naturaleza', 'decoracion', 'terreno', 'iconos']
+ORDEN = ['edificios', 'dragones', 'gente', 'resecos', 'fortaleza', 'animales', 'naturaleza', 'decoracion', 'terreno', 'iconos']
 
 CODIGO = max(os.path.getmtime(os.path.join(os.path.dirname(os.path.abspath(__file__)), f)) for f in ('empacar.py', 'limpieza.py'))
 def guarda(im, path, paleta=False, fuente=None):

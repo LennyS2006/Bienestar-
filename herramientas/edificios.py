@@ -1,6 +1,6 @@
 """Edificios: muros de vasija, tapas esmaltadas y perillas de cobre."""
 from taller import *
-from dragones import flame, SPECIES, huevo
+from dragones import flame, SPECIES, huevo, crystal, nido, estrella, build
 
 NV = 1      # nivel del edificio que se está modelando: 1, 2 o 3
 def nivel(fn, n):
@@ -194,33 +194,41 @@ def adoquin(x, y, n, ex, ey, seed=0, m=('piedra_clara', 'piedra')):
 
 # ---------------------------------------------------------------- centro del pueblo
 def gran_tinaja(nv):
-    base(4, 'piedra_clara', .10, 'yeso_osc'); k = (1.0, 1.12, 1.24)[nv-1]; P = dens([(r*k, z*k) for r, z in ((.86, 0), (1.10, .22), (1.26, .66), (1.22, 1.10), (.98, 1.46), (.78, 1.62), (.80, 1.70), (.94, 1.75), (.94, 1.80), (.70, 1.80))], 5)
-    c = (.12, .12, .09); M = ('barro', 'barro', 'yeso')[nv-1]; loft(P, M, c, seg=72); Q = [q for q in P if q[1] < 1.6*k]; R = rad(Q)
-    b1, b2 = ('yeso', 'mostaza') if nv < 3 else ('turquesa', 'granate')
+    base(4, 'piedra_clara', .10, 'yeso_osc'); k = (1.0, 1.12, 1.24, 1.29, 1.34)[nv-1]; P = dens([(r*k, z*k) for r, z in ((.86, 0), (1.10, .22), (1.26, .66), (1.22, 1.10), (.98, 1.46), (.78, 1.62), (.80, 1.70), (.94, 1.75), (.94, 1.80), (.70, 1.80))], 5)
+    c = (.12, .12, .09); M = ('barro', 'barro', 'yeso', 'yeso', 'crema')[nv-1]; loft(P, M, c, seg=72); Q = [q for q in P if q[1] < 1.6*k]; R = rad(Q)
+    b1, b2 = {1: ('yeso', 'mostaza'), 2: ('yeso', 'mostaza'), 3: ('turquesa', 'granate'), 4: ('indigo', 'mostaza'), 5: ('granate', 'turquesa')}[nv]
     if nv == 1: franja(R, .62*k, .80*k, b1, None, c, seg=72); greca(R, .64*k, .13*k, 26, 'barro_osc', None, c, out=.009)
     else:
         franja(R, .56*k, .86*k, b1, None, c, seg=72); greca(R, .575*k, .13*k, 26, 'barro_osc' if nv == 2 else 'crema', None, c, out=.009); greca(R, .715*k, .13*k, 26, b2, None, c, out=.009, inv=True)
         franja(R, 1.22*k, 1.32*k, b2, None, c, seg=72)
-        for i in range(16): a = TAU*i/16; r = R(1.07*k)+.004; ball(.045, (c[0]+math.cos(a)*r, c[1]+math.sin(a)*r, c[2]+1.07*k), 'mostaza' if nv == 2 else 'oro', (.5, .5, 1), parent=None, sub=2)
-    tapa(1.12*k, c[2]+1.79*k, ('mostaza', 'turquesa', 'granate')[nv-1], h=.62*k, p=2, loc=(c[0], c[1]), tiers=(2, 3, 3)[nv-1], ribn=40, knob=1.35, km='cobre' if nv < 3 else 'oro')
+        for i in range(16): a = TAU*i/16; r = R(1.07*k)+.004; ball(.045, (c[0]+math.cos(a)*r, c[1]+math.sin(a)*r, c[2]+1.07*k), {2: 'mostaza', 3: 'oro', 4: 'cristal', 5: 'gema'}[nv], (.5, .5, 1) if nv < 4 else (.75, .75, 1.3), parent=None, sub=2)
+    tapa(1.12*k, c[2]+1.79*k, ('mostaza', 'turquesa', 'granate', 'indigo', 'oro')[nv-1], h=.62*k, p=2, loc=(c[0], c[1]), tiers=(2, 3, 3, 4, 4)[nv-1], ribn=40, knob=1.35 if nv < 5 else 0, km='cobre' if nv < 3 else 'oro')
     r = R(.30*k); puerta((c[0], c[1]-r-.01, .09), 0, .52, .80, doble=True, marco='yeso_osc' if nv < 3 else 'oro')
     for i in range(3): loft([(.52-.10*i, 0), (.53-.10*i, .03), (.51-.10*i, .055)], 'piedra', (c[0], c[1]-r-.10, .09+.05*i), 1, .72, 4, 30)
     for a in ((-.55, .30) if nv == 1 else (-.62, -.12, .38)): t = a; q = R(1.0*k); ventana((c[0]+math.cos(t)*q*.985, c[1]+math.sin(t)*q*.985, c[2]+1.0*k if nv == 1 else c[2]+1.0*k), t+math.pi/2, .13*k)
     ventana((c[0]-.0, c[1]-R(1.12*k)*.985, c[2]+1.10*k), 0, .15*k)
-    W = [(-1.42, -1.42), (1.42, -1.42), (1.42, 1.42), (-1.42, 1.42)]
+    w_ = 1.42 if nv < 4 else 1.48; W = [(-w_, -w_), (w_, -w_), (w_, w_), (-w_, w_)]
     if nv == 1:
         for (x, y), i in zip(W[:2], range(2)): vasija((x, y, .08), 1.6, 'barro', i, banda='yeso', tapaM='mostaza')
         maceta((-.75, -1.55, .08), 1.1, 'rosa', 2); maceta((1.55, -.6, .08), 1.1, 'mostaza', 3); bandera((1.5, .2, .08), 1.5)
     else:
         for i, (x, y) in enumerate(W):
-            s = (.0, .0, .78, 1.0)[nv]; p = dens([(r_*s, z*s) for r_, z in ((.30, 0), (.40, .20), (.42, .50), (.30, .92), (.24, 1.02), (.30, 1.08), (.22, 1.08))], 4); loft(p, 'yeso' if nv == 2 else 'barro', (x, y, .08), seg=36); r_ = rad(p[:-6]); franja(r_, .34*s, .54*s, 'barro' if nv == 2 else 'crema', None, (x, y, .08), seg=36); greca(r_, .36*s, .14*s, 12, 'crema' if nv == 2 else 'granate', None, (x, y, .08), out=.008)
-            tapa(.42*s, .08+1.07*s, 'turquesa' if nv == 2 else 'granate', h=.36*s, p=2, loc=(x, y), tiers=2, ribn=20, km='cobre' if nv == 2 else 'oro', seg=60)
+            s = (.0, .0, .78, 1.0, 1.10, 1.16)[nv]; te = {2: 'turquesa', 3: 'granate', 4: 'indigo', 5: 'turquesa'}[nv]; p = dens([(r_*s, z*s) for r_, z in ((.30, 0), (.40, .20), (.42, .50), (.30, .92), (.24, 1.02), (.30, 1.08), (.22, 1.08))], 4); loft(p, 'yeso' if nv in (2, 5) else 'barro', (x, y, .08), seg=36); r_ = rad(p[:-6]); franja(r_, .34*s, .54*s, 'barro' if nv == 2 else 'granate' if nv == 5 else 'crema', None, (x, y, .08), seg=36); greca(r_, .36*s, .14*s, 12, 'crema' if nv in (2, 5) else te, None, (x, y, .08), out=.008)
+            tapa(.42*s, .08+1.07*s, te, h=.36*s, p=2, loc=(x, y), tiers=2, ribn=20, km='cobre' if nv == 2 else 'oro', seg=60)
             if i < 3: ventana((x+(.0 if i != 2 else .40*s), y-(.415*s if i != 2 else 0), .08+.68*s), 0 if i != 2 else math.pi/2, .075)
         colgante((c[0]-.52*k, c[1]-1.10*k, 1.02*k), -.42, .24, .62); colgante((c[0]+.52*k, c[1]-1.10*k, 1.02*k), .42, .24, .62)
         maceta((-.62, -1.62, .08), 1.0, 'rosa', 2); maceta((.86, -1.62, .08), 1.0, 'rosa', 3)
-        if nv == 3:
+        if nv >= 3:
             for x, y in ((1.62, .05), (1.62, -.55)): maceta((x, y, .08), 1, 'mostaza', int(x*10+y*9))
-            bandera((c[0], c[1], 3.28), .62, w=.40)
+        if nv == 3: bandera((c[0], c[1], 3.28), .62, w=.40)
+        if nv == 4:      # corona de cristales alrededor de la tapa y un cristal grande que flota
+            for i in range(10): a = TAU*i/10+.2; d = Vector((math.cos(a), math.sin(a), 0)); crystal(d*1.38+Vector((c[0], c[1], c[2]+1.80*k)), d*1.60+Vector((c[0], c[1], c[2]+(2.16 if i % 2 else 2.02)*k)), .075, ('cristal', 'hielo')[i % 2])
+            g = grp('flota', (c[0], c[1], 3.86)); loft([(0, -.30), (.15, -.02), (.15, .05), (0, .40)], 'cristal', seg=6, smooth=False, parent=g); ring(.24, .018, (0, 0, .01), 'oro', (.25, .1, 0), parent=g, seg=36); mueve(g, lambda k_, g=g: setattr(g, 'location', (c[0], c[1], 3.86+.07*math.sin(TAU*k_/CICLO)))); marca('luz', (c[0], c[1], 3.5), s=1.6); marca('brillo', (c[0], c[1], 3.7), s=1.0)
+        if nv == 5:      # un dragón de esmalte enroscado en la tapa, con la brasa eterna arriba
+            P = [Vector((c[0]+math.cos(a)*r, c[1]+math.sin(a)*r, z)) for a, r, z in [(2.6+t*7.4, (1.62-.72*t)*(1 if t > .06 else .96), 2.30+1.18*t+.05*math.sin(t*20)) for t in [i/26 for i in range(27)]]]; R_ = [.03+.155*math.sin(math.pi*min(1, .06+i/26*.86))**.7 for i in range(27)]; tube(P, R_, 'turquesa', seg=16, n=3, belly='crema')
+            for i in range(2, 26): u = Vector((P[i].x-c[0], P[i].y-c[1], 0)).normalized(); spike(P[i]+Vector((0, 0, R_[i]*.8))+u*R_[i]*.3, P[i]+Vector((0, 0, R_[i]*.8+.17))+u*(R_[i]*.3+.05), .045, 'oro', seg=7)
+            e = P[-1]; d = (P[-1]-P[-2]); d.z = 0; d.normalize(); h = grp('dragon_h', e+d*.10+Vector((0, 0, .06)), rot=(0, 0, math.atan2(d.x, -d.y))); ball(.22, (0, 0, .02), 'turquesa', (.95, 1.05, .85), parent=h); tube([(0, -.05, .0), (0, -.26, -.03), (0, -.40, -.04)], [(.17, .13), (.135, .095), (.10, .070)], 'turquesa', seg=16, parent=h); [(ball(.055, (s*.13, -.13, .11), 'brasa_fuerte', parent=h, sub=2), ball(.026, (s*.145, -.175, .115), 'negro', parent=h, sub=2), spike((s*.10, .08, .14), (s*.24, .40, .32), .055, 'oro', h, 9, (0, .05, .06)), ball(.022, (s*.05, -.45, .0), 'negro', parent=h, sub=1), tube([(s*.09, -.38, -.05), (s*.22, -.50, .02), (s*.30, -.44, .14)], [.016, .012, .004], 'oro', seg=6, parent=h)) for s in (-1, 1)]
+            q = c[2]+1.79*k+.62*k+.03; loft([(.20, 0), (.24, .03), (.14, .10), (.13, .16), (.30, .30), (.33, .36), (.27, .35)], 'cobre', (c[0], c[1], q), seg=28); cyl(.27, .02, (c[0], c[1], q+.31), 'brasa', seg=24); [flame((c[0]+x, c[1]+y, q+.31), s) for x, y, s in ((0, 0, .24), (-.12, .03, .14), (.12, -.05, .15))]; marca('luz', (c[0], c[1], q+.4), s=2.0)
 
 # ---------------------------------------------------------------- viviendas
 def choza():
@@ -530,7 +538,7 @@ def taller_asedio():
             for f, k in ((.0, .82), (.22, .82), (.32, 1), (.68, 1), (.78, .82)): a = TAU*(i+f)/12; P.append((.26*k*math.cos(a), .26*k*math.sin(a)))
         plate(P, .06, (0, 0, 0), 'cobre', ARR, g, .006); cyl(.11, .09, (0, .01, 0), 'madera_osc', rot=ARR, seg=16, parent=g); [cyl(.03, .07, (.17*math.cos(a), 0, .17*math.sin(a)), 'oro' if NV == 3 else 'hierro', rot=ARR, seg=10, parent=g) for a in [TAU*i/6 for i in range(6)]]
         aplique((-1.12, -.17, 1.0), 0, 1.1); aplique((.30, -.17, 1.0), 0, 1.1); tronco((.55, 1.22, .13), (1.30, 1.22, .13), .09); tronco((.55, 1.04, .13), (1.30, 1.04, .13), .09)
-    if NV == 3: muro(.44, .88, (.98, -1.0, .04), 'yeso', n=16, seg=48, banda='barro') if False else None; torrecilla((.92, 1.08, .20), .30, 1.42, 'yeso', 'barro', 'barro', 'crema', 0, 2, True); chimenea((-.05, 1.02, 1.62), 1.2)
+    if NV == 3: torrecilla((.92, 1.08, .20), .30, 1.42, 'yeso', 'barro', 'barro', 'crema', 0, 2, True); chimenea((-.05, 1.02, 1.62), 1.2)
 def engrane(loc, r, m='cobre', rot=(0, 0, 0), n=10, parent=None):
     P = []
     for i in range(n):
@@ -564,7 +572,7 @@ def embarcadero():
     if NV > 1: farolito((-.62, -.82, .49), .34); farolito((.10, .78, .49), .34); caja((-.12, .26, .285), .7, rot=-.3); saco((-.52, .10, .285), .9, seed=3); marca('luz', (.10, -.82, .60), s=.7)
     if NV == 3: muro(.26, .46, (-.36, .50, .28), 'yeso', n=12, seg=44, banda='indigo'); tapa(.40, .75, 'indigo', h=.34, loc=(-.36, .50), tiers=2); puerta((-.36, .235, .285), 0, .18, .32); bandera((-.36, .50, 1.18), .40, w=.28)
 EDIFICIOS = {  # id: (nombre, casillas, constructor)
-    'centro_1': ('Gran Tinaja, nivel 1', 4, lambda: gran_tinaja(1)), 'centro_2': ('Gran Tinaja, nivel 2', 4, lambda: gran_tinaja(2)), 'centro_3': ('Gran Tinaja, nivel 3', 4, lambda: gran_tinaja(3)),
+    'centro_1': ('Gran Tinaja, nivel 1', 4, lambda: gran_tinaja(1)), 'centro_2': ('Gran Tinaja, nivel 2', 4, lambda: gran_tinaja(2)), 'centro_3': ('Gran Tinaja, nivel 3', 4, lambda: gran_tinaja(3)), 'centro_4': ('Gran Tinaja, nivel 4', 4, lambda: gran_tinaja(4)), 'centro_5': ('Gran Tinaja, nivel 5', 4, lambda: gran_tinaja(5)),
     'choza': ('Choza de barro', 1, choza), 'casa': ('Casa', 2, casa), 'casona': ('Casona', 3, casona),
     'huerta': ('Huerta', 3, huerta), 'molino': ('Molino de viento', 2, molino), 'aserradero': ('Aserradero', 3, aserradero), 'mina': ('Mina de oro', 3, mina), 'cantera': ('Cantera', 3, cantera), 'granero': ('Granero', 2, granero), 'mercado': ('Mercado', 3, mercado), 'cocina': ('Cocina común', 2, cocina), 'embarcadero': ('Embarcadero', 2, embarcadero),
     'cuartel': ('Cuartel', 3, cuartel), 'tiro': ('Campo de tiro', 3, tiro), 'corral': ('Corral de armadillos', 3, corral), 'fragua': ('Fragua', 2, fragua), 'taller': ('Taller de asedio', 3, taller_asedio), 'torre_vigia': ('Torre de vigía', 1, torre_vigia), 'torre_ollas': ('Torre lanzaollas', 2, torre_ollas),

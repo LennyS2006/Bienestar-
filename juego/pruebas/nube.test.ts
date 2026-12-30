@@ -27,11 +27,11 @@ describe('aldea pública', () => {
 
   it('rechaza o limpia lo que viene mal, sin romperse', () => {
     const m = JSON.parse(empacar(j));
-    for (const malo of ['', '{', 'null', '{"v":1}', JSON.stringify({ ...m, s: 'a99999' }), JSON.stringify({ ...m, s: 'a10' }), JSON.stringify({ ...m, p: 'huerta:001' }), JSON.stringify({ ...m, v: 2 }), 'x'.repeat(70000)]) expect(desempacar(malo, [0, 0])).toBeNull();
+    for (const malo of ['', '{', 'null', '{"v":1}', JSON.stringify({ ...m, s: 'a99999' }), JSON.stringify({ ...m, s: 'a10' }), JSON.stringify({ ...m, p: 'huerta:001' }), JSON.stringify({ ...m, v: 3 }), 'x'.repeat(70000)]) expect(desempacar(malo, [0, 0])).toBeNull();
     const raro = desempacar(JSON.stringify({ ...m, p: `${m.p},__proto__:001,constructor:002,<img>:003,roble:zzz,roble:!!!`, d: [[99, 1, 1], 'x', null, [0, 1, 999]] }), [0, 0])!;
-    expect(raro.e.piezas.every((p) => p.x >= 0 && p.x < 32 && p.y >= 0 && p.y < 32 && p.n >= 1 && p.n <= 3)).toBe(true);
+    expect(raro.e.piezas.every((p) => p.x >= 0 && p.x < 32 && p.y >= 0 && p.y < 32 && p.n >= 1 && p.n <= 5)).toBe(true);
     expect(raro.e.piezas.some((p) => ['__proto__', 'constructor', '<img>'].includes(p.t))).toBe(false);
-    expect(raro.e.dragones).toMatchObject([{ especie: 'hornalla', nivel: 5 }]);
+    expect(raro.e.dragones).toMatchObject([{ especie: 'hornalla', nivel: 7 }]);
   });
 });
 

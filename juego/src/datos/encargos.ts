@@ -11,7 +11,7 @@ export interface Encargo {
   xp: number;
   huevo?: Especie;
   /** a dónde lleva el botón «Ir» */
-  ir: { pieza?: string; construir?: string; abrir?: 'mapa' | 'dragones' | 'ampliar' | 'defensa' };
+  ir: { pieza?: string; construir?: string; abrir?: 'mapa' | 'dragones' | 'ampliar' | 'defensa' | 'fortalezas' | 'tareas' | 'nidal' };
 }
 
 export const ENCARGOS: Encargo[] = [
@@ -33,11 +33,22 @@ export const ENCARGOS: Encargo[] = [
   { id: 'ampliar', titulo: 'Tierra nueva', texto: 'Amplía la aldea con otra parcela.', cuenta: 'parcela', meta: 1, premio: { madera: 200, oro: 100 }, xp: 35, ir: { abrir: 'ampliar' } },
   { id: 'tiro', titulo: 'Buena puntería', texto: 'Construye un campo de tiro y entrena tres arqueras.', cuenta: 'entrena:arquera', meta: 3, premio: { comida: 200, oro: 120 }, xp: 40, ir: { construir: 'tiro' } },
   { id: 'llano', titulo: 'El llano respira', texto: 'Gana la cuarta batalla del Llano Cuarteado.', cuenta: 'mision:llano-4', meta: 1, premio: { oro: 300, brasa: 8 }, xp: 80, ir: { abrir: 'mapa' } },
+  { id: 'salon', titulo: 'Una mesa larga', texto: 'Construye el Salón de los Héroes. Hay quien está esperando que lo inviten.', cuenta: 'hecho:casa_heroes', meta: 1, premio: { oro: 250, comida: 250 }, xp: 60, ir: { construir: 'casa_heroes' } },
   { id: 'defensa', titulo: 'Que no pasen', texto: 'Construye una torre de vigía y defiende la aldea.', cuenta: 'defiende', meta: 1, premio: { piedra: 200, oro: 200 }, xp: 60, ir: { abrir: 'defensa' } },
+  { id: 'fortaleza', titulo: 'Golpear la puerta', texto: 'Toma tu primera fortaleza de los Resecos.', cuenta: 'fortaleza', meta: 1, premio: { oro: 300, brasa: 8 }, xp: 80, ir: { abrir: 'fortalezas' } },
   { id: 'encanto', titulo: 'Da gusto vivir aquí', texto: 'Coloca ocho adornos. Una aldea linda gana más oro.', cuenta: 'adorno', meta: 8, premio: { oro: 250, brasa: 5 }, xp: 40, ir: { construir: 'farol' } },
   { id: 'segundo', titulo: 'Dos son familia', texto: 'Haz nacer un segundo dragón.', cuenta: 'nace', meta: 2, premio: { comida: 400, brasa: 5 }, xp: 60, ir: { abrir: 'dragones' } },
   { id: 'fragua', titulo: 'Metal al rojo', texto: 'Mejora una tropa en la fragua.', cuenta: 'fragua', meta: 1, premio: { oro: 300, piedra: 150 }, xp: 50, ir: { construir: 'fragua' } },
+  { id: 'tareas', titulo: 'Un día completo', texto: 'Haz las tres tareas de un día y abre el cofre.', cuenta: 'dia', meta: 1, premio: { comida: 400, madera: 400, brasa: 5 }, xp: 60, ir: { abrir: 'tareas' } },
   { id: 'dunas', titulo: 'Más allá de las dunas', texto: 'Gana la última batalla de las Dunas de Vidrio.', cuenta: 'mision:dunas-4', meta: 1, premio: { oro: 700, brasa: 15 }, xp: 150, ir: { abrir: 'mapa' } },
   { id: 'tinaja3', titulo: 'La tinaja mayor', texto: 'Mejora la Gran Tinaja a nivel 3.', cuenta: 'tinaja', meta: 3, premio: { oro: 1200, brasa: 25 }, xp: 250, ir: { pieza: 'centro' } },
+  { id: 'nidal', titulo: 'Ramas y paciencia', texto: 'Construye el nidal.', cuenta: 'hecho:nidal', meta: 1, premio: { madera: 800, comida: 600 }, xp: 120, ir: { construir: 'nidal' } },
+  { id: 'cruce', titulo: 'Primos nuevos', texto: 'Junta a dos dragones adultos y recoge su huevo.', cuenta: 'cria', meta: 1, premio: { comida: 900, brasa: 10 }, xp: 150, ir: { abrir: 'nidal' } },
+  { id: 'vuelo', titulo: 'Hasta la costa', texto: 'Manda a un dragón a volar y recíbelo cuando vuelva.', cuenta: 'vuelo', meta: 1, premio: { oro: 500, piedra: 400 }, xp: 100, ir: { abrir: 'nidal' } },
   { id: 'rey', titulo: 'Que vuelva la lluvia', texto: 'Vence al Rey Reseco en la Cumbre Callada.', cuenta: 'mision:cumbre-4', meta: 1, premio: { oro: 2500, brasa: 50 }, xp: 500, ir: { abrir: 'mapa' } },
+  { id: 'salina', titulo: 'Que vuelva la marea', texto: 'Vence a Tenaza Vieja en la Salina.', cuenta: 'mision:salina-4', meta: 1, premio: { oro: 2500, piedra: 2000, brasa: 30 }, xp: 600, ir: { abrir: 'mapa' } },
+  { id: 'tinaja4', titulo: 'Cuatro cocciones', texto: 'Mejora la Gran Tinaja a nivel 4.', cuenta: 'tinaja', meta: 4, premio: { oro: 3000, brasa: 40 }, xp: 800, ir: { pieza: 'centro' } },
+  { id: 'carbon', titulo: 'Apagar el bosque', texto: 'Vence al Carbonero en el Bosque de Carbón.', cuenta: 'mision:carbon-4', meta: 1, premio: { oro: 4000, madera: 4000, brasa: 50 }, xp: 900, ir: { abrir: 'mapa' } },
+  { id: 'crater', titulo: 'La primera grieta de todas', texto: 'Llega al fondo del Cráter y cierra la Grieta Madre.', cuenta: 'mision:crater-4', meta: 1, premio: { oro: 6000, brasa: 100 }, xp: 1500, ir: { abrir: 'mapa' } },
+  { id: 'tinaja5', titulo: 'La más grande que se vio', texto: 'Mejora la Gran Tinaja a nivel 5.', cuenta: 'tinaja', meta: 5, premio: { oro: 6000, brasa: 100 }, xp: 2000, ir: { pieza: 'centro' } },
 ];

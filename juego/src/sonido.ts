@@ -149,10 +149,10 @@ export class Banda {
 }
 
 /** Segundos mínimos entre dos del mismo, para que un tumulto no se vuelva ruido. */
-const ESPERA: Record<string, number> = { golpe: .065, flecha: .08, lanza: .08, cae: .1, estalla: .12, grieta: .09, pierde: .16, derrumbe: .3, paso: .035, cosecha: .05, habla: .12 };
+const ESPERA: Record<string, number> = { baja: .07, quiebra: .12, rayo: .09, golpazo: .2, aviso: .5, golpe: .065, flecha: .08, lanza: .08, cae: .1, estalla: .12, grieta: .09, pierde: .16, derrumbe: .3, paso: .035, cosecha: .05, habla: .12 };
 /** Llevan melodía: ni se desafinan ni compiten con la música. */
-const CANTAN = new Set(['encargo', 'nivel', 'cofre', 'nace', 'listo', 'victoria', 'derrota', 'animo', 'marcha', 'foco', 'no', 'soplo_cura', 'soplo_destello']);
-const LUCEN = new Set(['encargo', 'nivel', 'cofre', 'nace', 'victoria', 'derrota']);
+const CANTAN = new Set(['encargo', 'nivel', 'cofre', 'nace', 'listo', 'victoria', 'derrota', 'animo', 'marcha', 'foco', 'no', 'soplo_cura', 'soplo_destello', 'soplo_vapor', 'soplo_estrellas', 'soplo_molde', 'poder_llamarada', 'poder_muralla', 'poder_abrazo', 'poder_flechas', 'logro', 'estrella']);
+const LUCEN = new Set(['encargo', 'nivel', 'cofre', 'nace', 'victoria', 'derrota', 'logro']);
 
 /** Volumen de la música: acompaña, por debajo de los efectos. */
 const VOLUMEN = .6;
@@ -165,6 +165,8 @@ class Sonido {
   private banda: Banda | null = null;
   private quiere: string | null = 'aldea';
   private suena: string | null = null;
+  /** en la aldea ya es de noche */
+  private noche = false;
   private ultima = new Map<string, number>();
   private recientes: number[] = [];
   private despierto = true;
@@ -211,7 +213,7 @@ class Sonido {
     if (hace && ctx.state !== 'running') void ctx.resume().catch(() => {});
     if (!hace && ctx.state === 'running') void ctx.suspend();
     if (!this.cinta) return;
-    const cual = app.ajustes.musica ? this.quiere : null;
+    const cual = app.ajustes.musica ? (this.quiere === 'aldea' && this.noche ? 'noche' : this.quiere) : null;
     if (cual === this.suena) return;
     this.banda?.callar(cual ? .7 : 1.1);
     this.suena = cual;
@@ -221,7 +223,8 @@ class Sonido {
 
   /** Lluvia, viento, olas y grillos: cada uno da vueltas sin costura al volumen que le toca. */
   private ambiente(mezcla: Record<string, number>): void {
-    const ctx = this.ctx;
+    const ctx = this.ctx, noche = (mezcla.noche ?? 0) > (this.noche ? .4 : .6);
+    if (noche !== this.noche) { this.noche = noche; void this.ajustar(); }
     if (!ctx || !this.cinta || ctx.state !== 'running') return;
     const t = ctx.currentTime;
     for (const id of Object.keys(AMBIENTES)) {

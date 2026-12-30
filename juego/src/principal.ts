@@ -2,13 +2,15 @@ import Phaser from 'phaser';
 import './interfaz/estilo.css';
 import { engancharAndroid, quitarPortada } from './android';
 import { app, type Ajustes } from './app';
+import { CONSEJOS } from './datos/consejos';
 import { nombreAldea } from './datos/nombres';
 import { Aldea } from './escena/aldea';
+import { Asalto } from './escena/asalto';
 import { Campo } from './escena/campo';
 import { ponMomento } from './escena/cielo';
 import { cargarLaminas } from './escena/fabricar';
 import { escribe, lee } from './guardado';
-import { h } from './interfaz/dom';
+import { h, hoy } from './interfaz/dom';
 import { Interfaz } from './interfaz/interfaz';
 import { Juego, sanear } from './nucleo/juego';
 import { estadoInicial } from './nucleo/mundo';
@@ -51,13 +53,16 @@ function crearMotor(): Phaser.Game {
 async function arrancar(): Promise<void> {
   quitarPortada();
   const carga = document.getElementById('carga')!;
-  const tubo = carga.querySelector<HTMLElement>('.tubo i')!;
+  const tubo = carga.querySelector<HTMLElement>('.tubo i')!, minimo = new Promise((r) => setTimeout(r, 1500));
+  carga.querySelector('.avance p')!.textContent = CONSEJOS[Math.floor(Math.random() * CONSEJOS.length)];
   app.juego = await cargar();
   const motor = app.motor = crearMotor();
   await new Promise<void>((r) => (motor.isBooted ? r() : motor.events.once('ready', () => r())));
   await cargarLaminas(motor, (n) => { tubo.style.transform = `scaleX(${n})`; });
   app.juego.revisar();
+  app.juego.prepararDia(hoy());
   motor.scene.add('Campo', Campo, false);
+  motor.scene.add('Asalto', Asalto, false);
   const escena = motor.scene.add('Aldea', Aldea, false)!;
   const lista = new Promise<void>((r) => escena.events.once('create', () => r()));
   motor.scene.start('Aldea', {});
@@ -71,6 +76,7 @@ async function arrancar(): Promise<void> {
   const usar = async (e: Estado) => {
     app.juego = new Juego(e);
     app.juego.revisar();
+    app.juego.prepararDia(hoy());
     guardar();
     escuchar();
     await ui.mostrarAldea();
@@ -81,17 +87,18 @@ async function arrancar(): Promise<void> {
   app.avisos.en('sonido', (id) => { if (id === 'ajuste') escribe(AJUSTES, JSON.stringify(app.ajustes)); });
 
   let despierto = true;
-  setInterval(() => { if (despierto) app.juego.revisar(); }, 1000);
+  setInterval(() => { if (despierto) { app.juego.revisar(); app.juego.prepararDia(hoy()); } }, 1000);
   setInterval(guardar, 8000);
   await engancharAndroid({
     atras: () => ui.atras(),
-    activa: (si) => { if (si === despierto) return; despierto = si; sonido.activa(si); if (si) app.juego.revisar(); else { guardar(); nube.despedida(); } },
+    activa: (si) => { if (si === despierto) return; despierto = si; sonido.activa(si); if (si) { app.juego.revisar(); app.juego.prepararDia(hoy()); } else { guardar(); nube.despedida(); } },
   });
   if (import.meta.env.DEV || import.meta.env.VITE_EMULADOR) Object.assign(window, { app, ui, nube, ponMomento });
 
   void sonido.iniciar();
+  await minimo;
   carga.classList.add('sale');
-  setTimeout(() => carga.remove(), 400);
+  setTimeout(() => carga.remove(), 480);
   void ui.bienvenida();
   void nube.iniciar({
     usar: (e) => void usar(e),

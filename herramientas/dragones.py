@@ -1,4 +1,4 @@
-"""Dragones cocidos en el horno: seis especies, tres edades (huevo, cría, adulto)."""
+"""Dragones cocidos en el horno: once especies, tres edades (huevo, cría, adulto)."""
 from taller import *
 
 def eye(h, x, y, z, r, lid, iris='mostaza', yaw=.62, mood=.35, pupil=(.42, .55, .95), lid_h=.46):
@@ -281,6 +281,129 @@ def x_candil(c):
     tube([(0, 0, .03), (0, 0, -.05)], [.010, .010], 'cobre', parent=L, seg=6, n=1); loft([(.10, 0), (.085, .02), (.04, .055), (.018, .07), (0, .08)], 'cobre', (0, 0, -.12), parent=L, seg=8, smooth=False); ball(.075, (0, 0, -.205), 'luz_lila', (1, 1, 1.1), parent=L); cyl(.075, .025, (0, 0, -.31), 'cobre', parent=L, seg=8)
     for i in range(6): a = TAU*i/6; tube([(.082*math.cos(a), .082*math.sin(a), -.12), (.10*math.cos(a), .10*math.sin(a), -.20), (.07*math.cos(a), .07*math.sin(a), -.29)], [.008]*3, 'cobre', parent=L, seg=5, n=2)
 
+# ---- las que nacen de dos especies distintas, y la más antigua de todas
+def estrella(r, n=5, k=.44): return [(r*(1 if i % 2 == 0 else k)*math.cos(math.pi/2+math.pi*i/n), r*(1 if i % 2 == 0 else k)*math.sin(math.pi/2+math.pi*i/n)) for i in range(2*n)]
+def piel_de(P, R):
+    """Punto sobre un tubo: t a lo largo, a = ángulo desde el costado derecho hacia arriba."""
+    Q = spline(P, 8); W = spline([Vector((*(r if isinstance(r, tuple) else (r, r)), 0)) for r in R], 8); m = len(Q)-1
+    def en(t, a, out=1.0):
+        t = max(0, min(.9999, t))*m; j = int(t); q = Q[j].lerp(Q[j+1], t-j); r = W[j].lerp(W[j+1], t-j); return q+Vector((math.cos(a)*r.x, 0, math.sin(a)*r.y))*out
+    return en
+def costura(en, m, n, seed, k, g, a0=-.2, a1=1.15, L=.16):
+    """Vetas en zigzag que siguen la piel, a los dos lados."""
+    rnd = random.Random(seed)
+    for i in range(n):
+        s = i % 2; t, a = (i+.5)/n*.92+.04, rnd.uniform(a0, a1); P = []
+        for j in range(4): P.append(en(t+(j-1.5)*L*.42, (a+(.17 if j % 2 else -.17)*rnd.uniform(.5, 1.3)) if s else math.pi-(a+(.17 if j % 2 else -.17)*rnd.uniform(.5, 1.3)), 1.005))
+        tube(P, [.004*k, .015*k, .013*k, .004*k], m, parent=g, seg=6, n=2)
+
+def x_vaporina(c):
+    """Tetera de cobre: tapa en el lomo, asa, pitos en la cabeza y alas de vapor."""
+    h, b, g = c['h'], c['baby'], c['g']; k = .62 if b else 1; B = Vector(c['body'][1]); top = B.z+c['br'][1][1]
+    for s in (-1, 1):
+        w = c['W'][s]
+        for i, (x, y, z) in enumerate(((.74, .02, 1.12), (1.12, .10, .76), (1.10, .24, .30))):
+            e = Vector((s*x, y, z)); m_ = e*.5+Vector((0, -.03, .10)); tube([(0, 0, 0), m_, e], [.044, .030, .014], 'cobre', parent=w, seg=8); C = spline([Vector((0, 0, 0)), m_, e], 7)
+            for j, q in enumerate(C[4:]):
+                f = j/(len(C)-5); r = .085+.115*math.sin(math.pi*min(1, .10+f*.72)); blob(r, q+Vector((0, .05, .025)), 'blanco', .14, 1.5, i*9+j, (1, .55, 1), 2, w)
+                if j % 2: blob(r*.62, q+Vector((s*.02, .03, -r*.62)), 'celeste', .16, 1.5, i*9+j+50, (1.1, .60, .8), 2, w)
+            ball(.040, e+Vector((0, -.05, 0)), 'oro', parent=w, sub=2)
+        tube([(s*.10, .05, .11), (s*.17, .07, .25), (s*.29, .0, .33)], [.052, .040, .032], 'cobre', parent=h, seg=12); q = grp('pito', (s*.30, -.006, .336), h, (0, s*1.05, 0)); loft([(.030, -.02), (.060, .035), (.062, .045), (.040, .042)], 'turquesa', parent=q, seg=16); blob(.060, (0, 0, .10), 'blanco', .2, 1.5, 3, (1, 1, .9), 2, q); blob(.042, (.03, 0, .17), 'espuma', .2, 1.5, 5, (1, 1, .9), 2, q)
+        ball(.05, (s*.165, .03, -.02), 'oro', (.5, 1, 1), parent=h)
+    q = grp('tapa', (0, B.y+.04*k, top-.035*k), g); loft([(.285*k, 0), (.300*k, .012*k), (.290*k, .035*k), (.20*k, .085*k), (.09*k, .115*k), (.05*k, .125*k)], 'turquesa', parent=q, seg=40, sy=1.12); ring(.292*k, .016*k, (0, 0, .02*k), 'oro', parent=q, seg=40, sy=1.12); loft([(.035*k, .11*k), (.035*k, .145*k), (.075*k, .18*k), (.075*k, .215*k), (.0, .255*k)], 'mostaza', parent=q, seg=20)
+    y0, y1 = c['body'][2][1]+.10*k, c['body'][0][1]-.02*k; P = [(0, y0, top-.01), (0, y0+.02*k, top+.26*k), (0, (y0+y1)/2, top+.40*k), (0, y1-.02*k, top+.26*k), (0, y1, top-.06*k)]; tube(P, [.030*k, .036*k, .042*k, .036*k, .030*k], 'madera_osc', parent=g, seg=12); [ring(.040*k, .012*k, P[i], 'oro', (r_, 0, 0), parent=g, seg=16) for i, r_ in ((1, -.35), (3, .35))]; [ball(.055*k, P[i], 'oro', (1, 1, .7), parent=g, sub=2) for i in (0, 4)]
+    en = piel_de(c['body'], c['br'])
+    for t in (.12, .50, .86):
+        for i in range(9): a = -.55+(math.pi+1.1)*i/8; ball(.017*k, en(t, a), 'oro', parent=g, sub=1)
+    y, z = c['body'][2][1], c['body'][2][2]; r = c['br'][2][0]; m = grp('reloj', (0, y-r*(.80 if b else .76), z-r*(.36 if b else .20)), g, (.30, 0, 0)); R_ = (math.pi/2, 0, 0)
+    cyl(.125*k, .05*k, (0, .015*k, 0), 'oro', rot=R_, parent=m, seg=28); cyl(.102*k, .012*k, (0, -.030*k, 0), 'crema', rot=R_, parent=m, seg=28); [ball(.0085*k, (math.cos(a)*.080*k, -.043*k, math.sin(a)*.080*k), ('hollin', 'granate')[i > 4], parent=m, sub=1) for i, a in enumerate([-.6+4.34*j/6 for j in range(7)][::-1])]; box((.014*k, .010*k, .080*k), (0, -.045*k, -.012*k), 'granate', .002, rot=(0, .55, 0), parent=m); ball(.018*k, (0, -.045*k, 0), 'hollin', parent=m, sub=2)
+    e = Vector(c['T'][-1]); d = (e-Vector(c['T'][-2])).normalized(); q = grp('pico', e-d*.04*k, c['c'], d.to_track_quat('Z', 'Y').to_euler()); loft([(.045*k, 0), (.050*k, .10*k), (.090*k, .19*k), (.094*k, .205*k), (.060*k, .20*k)], 'turquesa', parent=q, seg=20); ring(.050*k, .012*k, (0, 0, .07*k), 'oro', parent=q, seg=18); [blob(r_*k, (x*k, .02*k, z*k), ('blanco', 'espuma', 'celeste')[i], .2, 1.5, i, (1, 1, .9), 2, q) for i, (x, z, r_) in enumerate(((0, .27, .085), (.05, .39, .070), (-.03, .48, .050)))]
+
+def x_estelaria(c):
+    """Cielo de papel: alas de luna creciente, un aro con planetas y una estrella en la cola."""
+    h, b, g = c['h'], c['baby'], c['g']; k = .62 if b else 1; R_ = (math.pi/2, 0, 0)
+    for s in (-1, 1):
+        w = c['W'][s]
+        def luna(cx, cy, cz, Rm, a0, a1, an, ms):
+            def fn(u, v): a = a0+(a1-a0)*v; r = Rm+(u-.5)*an*max(0, math.sin(math.pi*v))**.8; return Vector((s*(cx+r*math.cos(a)), cy+.12*math.sin(math.pi*v)*(u-.3), cz+r*math.sin(a)))
+            sheet(fn, 9, 28, ms, parent=w, thick=.018, stripes=lambda i, j: 1 if i == 8 else 2 if i == 0 else 0); return fn
+        f = luna(.14, .04, .60, .66, -1.80, 1.95, .70, ['indigo', 'oro', 'celeste']); f2 = luna(.30, .20, .30, .42, -2.1, 1.0, .42, ['ciruela', 'mostaza', 'rosa_claro'])
+        for u, v, r in ((.52, .50, .105), (.30, .34, .055), (.70, .33, .050), (.34, .66, .060), (.72, .66, .045), (.50, .20, .040), (.50, .82, .045)): plate(estrella(r), .040, f(u, v)+Vector((0, .020, 0)), 'brasa_fuerte', R_, w, .004)
+        [plate(estrella(r), .036, f2(.5, v)+Vector((0, .018, 0)), 'oro', R_, w, .004) for v, r in ((.38, .055), (.66, .045))]
+        for v, L in ((.40, .24), (.52, .34), (.64, .22)): p = f(1, v); tube([p, p+Vector((s*.02, 0, -L*.5)), p+Vector((s*.01, .02, -L))], [.007]*3, 'crema', parent=w, seg=5); plate(estrella(.055), .022, p+Vector((s*.01, .031, -L-.045)), ('brasa_fuerte', 'oro', 'celeste')[int(v*10) % 3], R_, w, .003)
+        tube([(0, 0, 0), (s*.06, .02, .06), f(.0, .10)], [.055, .040, .014], 'indigo_osc', parent=w, seg=8)
+        spike((s*.11, .05, .12), (s*.25, .36, .36), .060, 'indigo_osc', h, 10, (0, .02, .05)); spike((s*.215, .29, .315), (s*.262, .385, .385), .026, 'oro', h, 8)
+        [sheet(lambda u, v, a=a, L=L: Vector((s*(.15+L*u*math.cos(a)), .05+.10*u+(v-.5)*.10*(1-u), -.02+L*u*math.sin(a))), 4, 3, ['celeste', 'oro'], parent=h, thick=.014, stripes=lambda i, j: 1 if i == 3 else 0) for a, L in ((-.55, .20), (.05, .25), (.62, .20))]
+    P = [(.125*math.cos(a), .125*math.sin(a)) for a in [-.35-2.45*i/14+0 for i in range(15)]]; Q = [(.105*math.cos(a), .045+.105*math.sin(a)) for a in [-2.62+2.10*i/12 for i in range(13)]]; plate(P+Q[1:-1], .034, (0, -.055, .315), 'oro', (math.pi/2-.25, 0, 0), h, .006)
+    B = Vector(c['body'][1]); q = grp('aro', (0, B.y, B.z+.06*k), g, (.26, .16, 0)); r = .60*k; ring(r, .017*k, (0, 0, 0), 'oro', parent=q, seg=56); [(ball(r_*k, (math.cos(a)*r, math.sin(a)*r, 0), m, parent=q), ring(r_*1.5*k, .008*k, (math.cos(a)*r, math.sin(a)*r, 0), 'crema', (.4, 0, 0), parent=q, seg=20) if i == 1 else None) for i, (a, r_, m) in enumerate(((-.55, .055, 'turquesa'), (.75, .070, 'naranja'), (2.5, .048, 'rosa'), (4.0, .060, 'mostaza')))]
+    en = piel_de(c['body'], c['br']); rnd = random.Random(4)
+    for i in range(16):
+        t, a = rnd.uniform(.06, .94), rnd.uniform(-.2, 1.2); a = a if i % 2 else math.pi-a; p = en(t, a, 1.0); n_ = (p-en(t, a, .5)).normalized(); plate(estrella(rnd.uniform(.028, .050)*(.8 if b else 1)), .012, p-n_*.004, ('brasa_fuerte', 'crema')[i % 3 == 0], n_.to_track_quat('Z', 'Y').to_euler(), g, 0)
+    def f_(p, u, i, n, par): plate(estrella((.085-.006*i)*(.7 if b else 1)), .024, p+u*.045*k+Vector((-.012, 0, 0)), ('oro', 'celeste')[i % 2], (math.pi/2, 0, math.pi/2), par, .004)
+    ridge(c['body'], c['br'], 3 if b else 4, f_, .02, .92, par=g); ridge(c['T'], c['tr'], 4 if b else 6, f_, .10, .84, par=c['c'])
+    e = Vector(c['T'][-1]); [plate(estrella(.20*k), .040*k, e+Vector((0, .02*k, .05*k)) if i == 0 else e+Vector((-.02*k, 0, .05*k)), 'brasa_fuerte', r_, c['c'], .008) for i, r_ in enumerate((R_, (math.pi/2, 0, math.pi/2)))]
+
+def x_morrena(c):
+    """Glaciar que camina: lomo nevado con una laguna y pinos, cuernos de carnero y barba de hielo."""
+    h, b, g = c['h'], c['baby'], c['g']; k = .60 if b else 1; B = Vector(c['body'][1]); top = B.z+c['br'][1][1]; en = piel_de(c['body'], c['br'])
+    for s in (-1, 1):
+        w = c['W'][s]; rock(.13, (0, .02, .03), 'piedra_osc', 5, (1, 1.1, 1), w)
+        for i, (x, y, z, r) in enumerate(((.36, .0, 1.02, .125), (.74, .06, .94, .140), (1.04, .16, .62, .130), (1.02, .28, .22, .105))): crystal((s*.03, .02, .02), (s*x, y, z), r, ('hielo_osc', 'hielo', 'cristal', 'hielo')[i], w, 5)
+        P = [Vector((s*(.10+.24*t), .09+.215*(1-.50*t)*math.cos(1.75-5.6*t), .07+.215*(1-.50*t)*math.sin(1.75-5.6*t))) for t in [i/12 for i in range(13)]]; tube(P, [.078*(1-.80*i/12)+.010 for i in range(13)], 'hueso', parent=h, seg=12, n=3)
+        for i in (2, 4, 6, 8): d = (P[i+1]-P[i-1]).normalized(); ring(.078*(1-.80*i/12)+.011, .008, P[i], 'yeso_osc', d.to_track_quat('Z', 'Y').to_euler(), parent=h, seg=16)
+        [rock(.10*k, en(t, a if s > 0 else math.pi-a, .98), ('piedra', 'piedra_clara', 'piedra')[i], i+12, (.7, 1.1, 1), g) for i, (t, a) in enumerate(((.18, .05), (.50, -.10), (.80, .12)))]
+    n = 0
+    for t in (.06, .26, .48, .70, .92):      # manto de nieve
+        for a in (.62, 1.10, 1.57, 2.04, 2.52): n += 1; blob((.155 if .8 < a < 2.3 else .120)*k, en(t, a, .97), ('blanco', 'nieve', 'blanco')[n % 3], .20, 1.4, n, (1.15, 1.25, .62), 2, g)
+    for i in range(12 if b else 18): a = TAU*i/(12 if b else 18); r = c['nr'][0]; d = Vector((math.cos(a), math.sin(a)*.8, -.18)); blob(r*.40, c['N'][1]*.50+d*r*.92+Vector((0, 0, -.2*r*math.sin(-a))), ('blanco', 'nieve')[i % 2], .30, 1.6, i, (1, 1, 1.05), 2, c['k'])
+    L = grp('laguna', (0, B.y+.06*k, top+.055*k), g); cyl(.185*k, .020*k, (0, 0, 0), 'hielo_osc', parent=L, seg=30); cyl(.165*k, .010*k, (0, 0, .016*k), 'cristal', parent=L, seg=30); [rock(.050*k, (math.cos(a)*.195*k, math.sin(a)*.195*k, .012*k), ('piedra', 'piedra_osc', 'piedra_clara')[i % 3], i, parent=L) for i, a in enumerate([TAU*j/11 for j in range(11)])]
+    for x, y, z in ((.23, .12, 1.0), (-.24, .02, .82), (-.13, .27, .92), (.16, -.20, .66)):
+        for i in range(3): r = (.085-.020*i)*z*k; q = Vector((x*k, y*k, (-.03+.078*i*z)*k)); loft([(r, 0), (r*.55, .045*z*k), (.004, .115*z*k)], 'pino', q, parent=L, seg=9, smooth=False); loft([(r*.62, .044*z*k), (.004, .122*z*k)], 'blanco', q, parent=L, seg=9, smooth=False)
+    for i, (x, y) in enumerate(((0, -.32), (-.05, -.25), (.05, -.25), (0, -.18), (-.09, -.15), (.09, -.15), (-.12, -.06), (.12, -.06))): crystal((x, y, -.10), (x*1.12, y+.02, -.34+.035*(i % 3)+.03*(i > 4)), .026, ('hielo', 'cristal')[i % 2], h, 5)
+    def f(p, u, i, n, par): rock((.115-.012*i)*k, p-u*.01, ('piedra', 'piedra_osc')[i % 2], i+3, (1, 1.1, .8), par); blob((.085-.010*i)*k, p+u*.055*k, 'blanco', .2, 1.4, i, (1.1, 1.1, .55), 2, par)
+    ridge(c['T'], c['tr'], 3 if b else 5, f, .10, .80, par=c['c']); e = Vector(c['T'][-1]); rock(.14*k, e, 'piedra_osc', 7, (1.1, 1, .95), c['c'], 12)
+    for a in range(6): t = TAU*a/6; d = Vector((math.cos(t)*.8, math.sin(t)*.8, .45)).normalized(); crystal(e, e+d*.27*k, .050*k, ('hielo', 'cristal')[a % 2], c['c'], 5)
+
+def x_obsidiana(c):
+    """Vidrio de volcán: esquirlas negras, corazón de lava y alas de brasa."""
+    h, b, g = c['h'], c['baby'], c['g']; k = .60 if b else 1
+    for s in (-1, 1):
+        batwing(c['W'][s], s, 'obsidiana', ('granate', 'brasa'), scal=.24, claw='obsidiana'); [crystal((s*x, y, z), (s*(x+dx), y-.05, z+dz), .030, 'obsidiana', c['W'][s], 5) for x, y, z, dx, dz in ((.26, .10, .32, .02, .22), (.40, .04, .48, .06, .24))]
+        crystal((s*.09, .05, .11), (s*.22, .52, .34), .058, 'obsidiana', h, 6); crystal((s*.15, .05, .04), (s*.36, .34, .12), .040, 'obsidiana', h, 5); crystal((s*.17, -.02, -.05), (s*.33, .10, -.12), .032, 'obsidiana', h, 5); crystal((s*.06, .02, .15), (s*.09, .24, .38), .030, 'brasa', h, 5)
+    crystal((0, -.30*(.74 if b else 1), .06), (0, -.41*(.78 if b else 1), .24), .036, 'obsidiana', h, 5)
+    def f(p, u, i, n, par):
+        z = (.36-.06*abs(i-n*.4))*k*(1 if n < 6 else .72); q = Vector((0, .55, 0)); crystal(p-u*.05, p+(u+q).normalized()*max(.10*k, z), .062*k, 'obsidiana', par, 5)
+        for s in (-1, 1): crystal(p-u*.05, p+(u+q+Vector((s*.75, 0, 0))).normalized()*max(.08*k, z*.60), .040*k, ('obsidiana', 'brasa')[(i+(s > 0)) % 3 == 0], par, 5)
+    ridge(c['body'], c['br'], 4 if b else 5, f, .0, .92, par=g); ridge(c['T'], c['tr'], 6, f, .06, .80, par=c['c'])
+    costura(piel_de(c['body'], c['br']), 'brasa', 14 if b else 22, 5, k*1.1, g); costura(piel_de(c['N'], c['nr']), 'brasa', 6, 7, k, c['k'], .1, 1.1, .20); costura(piel_de(c['T'], c['tr']), 'brasa', 8, 9, k*.9, c['c'], 0, 1.2, .12)
+    y, z = c['body'][2][1], c['body'][2][2]; r = c['br'][2][0]; m = grp('nucleo', (0, y-r*(.78 if b else .72), z-r*(.36 if b else .20)), g, (.30, 0, 0)); ball(.115*k, (0, 0, 0), 'brasa_fuerte', (1, .55, 1), parent=m); [crystal((math.cos(a)*.105*k, .02*k, math.sin(a)*.105*k), (math.cos(a)*.215*k, -.045*k, math.sin(a)*.215*k), .036*k, 'obsidiana', m, 5) for a in [TAU*i/9 for i in range(9)]]
+    e = Vector(c['T'][-1]); ball(.075*k, e, 'brasa_fuerte', parent=c['c'], sub=2)
+    for i in range(9): a = TAU*i/9; d = Vector((math.cos(a)*.8+.25, math.sin(a)*.8, (-.35, .2, .8)[i % 3])).normalized(); crystal(e+d*.02, e+d*(.27, .20)[i % 2]*k, .050*k, 'obsidiana', c['c'], 5)
+
+ESMALTES = ('turquesa', 'mostaza', 'granate', 'crema', 'indigo')
+def teja(p, d, L, an, m, parent, nr=(0, -1, 0), canto='oro', comba=.12):
+    """Teja de borde redondo que cuelga de p hacia d."""
+    p, d, nr = Vector(p), Vector(d).normalized(), Vector(nr); s = d.cross(nr).normalized(); nr = s.cross(d).normalized(); f = lambda u: 1 if u < .62 else math.sqrt(max(0, 1-((u-.62)/.40)**2))
+    sheet(lambda u, v: p+d*L*u+s*(v-.5)*an*f(u)*(.80+.20*u)-nr*comba*L*(4*(v-.5)**2*.6-math.sin(math.pi*u)*.4), 9, 6, [m, canto], parent=parent, thick=.020, stripes=lambda i, j: 1 if i == 8 else 0)
+def x_arcillon(c):
+    """El Arcillón: barro crudo remendado con oro, tapas de olla en el lomo y alas de tejas."""
+    h, b, g = c['h'], c['baby'], c['g']; k = .62 if b else 1; en = piel_de(c['body'], c['br'])
+    for s in (-1, 1):
+        w = c['W'][s]; A = [Vector((s*x, y, z)) for x, y, z in ((0, 0, 0), (.26, .08, .46), (.66, .02, .92), (1.16, .06, 1.14))]; C = spline(A, 8); brazo = lambda t: C[min(len(C)-2, int(t*(len(C)-1)))].lerp(C[min(len(C)-1, int(t*(len(C)-1))+1)], t*(len(C)-1) % 1); tube(A, [.082, .070, .052, .022], 'barro', parent=w, seg=12); [ring(.075-.045*t, .014, brazo(t), 'oro', (brazo(t+.03)-brazo(t)).normalized().to_track_quat('Z', 'Y').to_euler(), parent=w, seg=16) for t in (.30, .62, .90)]
+        for f, (n, L, y, an) in enumerate(((8, .74, .085, .205), (8, .50, .045, .185), (7, .28, .005, .170))):
+            for i in range(n): t = .10+.88*(i+.35*(f % 2)+.3)/n; t = min(.985, t); teja(brazo(t)+Vector((0, y, -.01)), (s*(.02+1.00*t**1.3), .30-.10*f, -1.0+.72*t), L*(.72+.42*math.sin(math.pi*min(1, .25+.62*t))), an, ESMALTES[(i*2+f*3+(0 if f else i//2)) % 5], w)
+        P = [(s*.11, .05, .10), (s*.27, .07, .30), (s*.39, .06, .20), (s*.33, .05, .03), (s*.17, .04, -.03)]; tube(P, [.050, .044, .042, .038, .030], 'barro', parent=h, seg=12); [ring(.050, .011, spline(P, 5)[i], 'oro', (0, 0, 0) if i > 9 else (0, s*.8, 0), parent=h, seg=16) for i in (4, 12)]
+        a_ = .34; p = en(.40, a_ if s > 0 else math.pi-a_, 1.01); m = grp('mano', p, g, (p-en(.40, a_ if s > 0 else math.pi-a_, .5)).normalized().to_track_quat('Z', 'Y').to_euler()); ball(.060*k, (0, 0, -.004), 'crema', (1, 1.05, .22), parent=m); [ball(.021*k, (math.cos(t)*q*k, math.sin(t)*q*k, -.004), 'crema', (.9, 1.9, .4), (0, 0, t-math.pi/2), m, 2) for t, q in ((.45, .090), (1.15, .108), (1.60, .114), (2.05, .108), (2.72, .086))]
+    def tapita(p, u, i, n, par):
+        r = (.125-.045*abs(i/(n-1)-.40)-(.05*i/n if n > 4 else 0))*(.70 if b else 1); q = grp('tapa', p-u*.030, par, (u+Vector((0, .25, 0))).normalized().to_track_quat('Z', 'Y').to_euler()); loft([(r*1.02, 0), (r*1.08, r*.12), (r*.98, r*.26), (r*.62, r*.62), (r*.22, r*.84)], ESMALTES[i % 5], parent=q, seg=24); ring(r*1.05, r*.09, (0, 0, r*.13), 'oro', parent=q, seg=24); ball(r*.26, (0, 0, r*1.02), 'cobre', parent=q, sub=2)
+    ridge(c['body'], c['br'], 3 if b else 4, tapita, .04, .90, par=g); ridge(c['T'], c['tr'], 4 if b else 6, tapita, .08, .80, par=c['c'])
+    N_, r_ = c['N'], c['nr']; en2 = piel_de(N_, r_)
+    for f in range(2 if b else 4):      # gorguera de tejas
+        for i in range(9): a = -.75+(math.pi+1.5)*i/8; t = .16+.17*f; p = en2(t, a, .98); teja(p, Vector((math.cos(a)*.75, .28, -.62+.25*math.sin(a))), (.21-.018*f)*(.70 if b else 1), .115*(.75 if b else 1), ESMALTES[(i+f*2) % 5], c['k'], (math.cos(a), -.25, math.sin(a)))
+    costura(en, 'oro', 14, 3, k, g, -.35, .95); costura(piel_de(c['T'], c['tr']), 'oro', 8, 5, k*.9, c['c'], -.2, .9, .12); tube([(-.03, -.17, .135), (.02, -.09, .172), (-.02, .0, .188), (.03, .08, .180)], [.005, .012, .012, .005], 'oro', parent=h, seg=6)
+    q = grp('brasero', (0, .055, .185), h, (-.15, 0, 0)); loft([(.040, 0), (.075, .03), (.095, .08), (.105, .085), (.085, .075)], 'cobre', parent=q, seg=22); flame((0, 0, .065), .062 if b else .070, q); P = [(0, -.36, -.10), (0, -.37, -.20), (0, -.33, -.30)]; tube(P, [.050, .036, .006], 'crema', parent=h, seg=9) if not b else None
+    e = Vector(c['T'][-1]); q = grp('campana', e+Vector((0, 0, .02)), c['c'], (.15, .4, 0)); loft([(.02, .17), (.05, .165), (.070, .10), (.092, .04), (.135, 0), (.122, -.01), (.06, .01)][::-1], 'oro', (0, 0, -.12), parent=q, seg=22, scale=k*1.25); ball(.036*k, (0, 0, -.16*k), 'granate', parent=q, sub=2)
+
 SPECIES = {
     'hornalla': dict(skin='hollin', belly='barro', iris='brasa_fuerte', claw='cobre', extra=x_hornalla, br=[(.27, .27), (.36, .34), (.30, .32)], legs=1.08, tail=[(0, .48, .50), (.03, .88, .36), (.18, 1.18, .24), (.44, 1.32, .30), (.66, 1.26, .50)]),
     'nenufaria': dict(skin='turquesa', belly='crema', iris='rosa', extra=x_nenufaria, flipper=True, mood=.12, neck=[(0, -.24, .56), (0, -.52, .80), (0, -.46, 1.14), (0, -.50, 1.44), (0, -.60, 1.56)], nr=[.24, .16, .115, .105, .12],
@@ -292,6 +415,14 @@ SPECIES = {
     'carambara': dict(skin='hielo', belly='nieve', iris='hielo_osc', claw='hielo_osc', extra=x_carambara, mood=.42),
     'candil': dict(skin='ciruela', belly='rosa_claro', iris='luz_lila', extra=x_candil, mood=.15, tr=[.21, .13, .085, .05, .032, .022], br=[(.23, .23), (.29, .28), (.25, .27)],
         tail=[(0, .48, .50), (.02, .90, .40), (.14, 1.22, .56), (.32, 1.32, .98), (.56, 1.18, 1.16), (.74, 1.02, 1.02)]),
+    'vaporina': dict(skin='cobre', belly='turquesa', iris='luz_azul', claw='turquesa_osc', extra=x_vaporina, mood=.16, br=[(.28, .27), (.39, .36), (.31, .31)], legs=1.04, tail=[(0, .48, .50), (.03, .88, .36), (.18, 1.18, .30), (.42, 1.30, .46), (.58, 1.22, .72)], tr=[.23, .16, .105, .075, .050]),
+    'estelaria': dict(skin='indigo', belly='celeste', iris='oro', claw='oro', extra=x_estelaria, br=[(.19, .19), (.24, .23), (.22, .24)], nr=[.20, .135, .11, .12], legs=.88, mood=.12, tr=[.17, .11, .075, .05, .036, .024],
+        neck=[(0, -.24, .68), (0, -.46, .96), (0, -.44, 1.28), (0, -.54, 1.48)], body=[(0, .42, .56), (0, .08, .56), (0, -.26, .66)], tail=[(0, .44, .56), (.02, .84, .46), (.14, 1.16, .56), (.34, 1.28, .88), (.58, 1.18, 1.14), (.80, 1.02, 1.20)]),
+    'morrena': dict(skin='piedra_osc', belly='hielo', iris='hielo', claw='hielo_osc', extra=x_morrena, br=[(.33, .29), (.42, .34), (.36, .33)], body=[(0, .44, .42), (0, .08, .42), (0, -.30, .48)], neck=[(0, -.34, .52), (0, -.58, .68), (0, -.70, .86)], nr=[.30, .22, .19],
+        head=1.20, legs=1.34, mood=.22, shoulder=(.26, -.10, .72), tail=[(0, .48, .42), (.05, .86, .28), (.24, 1.10, .19), (.50, 1.18, .19)], tr=[.27, .18, .12, .09]),
+    'obsidiana': dict(skin='obsidiana', belly='granate', iris='brasa_fuerte', claw='obsidiana', extra=x_obsidiana, mood=.52, br=[(.26, .25), (.34, .32), (.30, .31)], legs=1.10),
+    'arcillon': dict(skin='barro_claro', belly='crema', iris='oro', claw='oro', extra=x_arcillon, mood=.10, head=1.20, legs=1.20, br=[(.29, .28), (.38, .35), (.33, .33)], nr=[.27, .19, .155, .150], neck=[(0, -.26, .70), (0, -.50, .98), (0, -.54, 1.28), (0, -.62, 1.48)],
+        body=[(0, .48, .54), (0, .10, .54), (0, -.28, .64)], tail=[(0, .50, .54), (.03, .92, .40), (.18, 1.24, .26), (.48, 1.38, .24), (.76, 1.28, .42)], tr=[.25, .18, .125, .08, .045], shoulder=(.19, -.10, .86)),
 }
 
 def huevo(sp):
@@ -326,6 +457,26 @@ def huevo(sp):
             a = TAU*i/12; z = .14+.17*(i % 2); d = Vector((math.cos(a), math.sin(a), 0)); crystal(d*(R(z)-.03)+Vector((0, 0, z)), d*(R(z)+.10)+Vector((0, 0, z+.13)), .034, ('hielo', 'hielo_osc')[i % 2], q)
         for i in range(5): a = TAU*i/5; d = Vector((math.cos(a)*.45, math.sin(a)*.45, 1)); crystal((0, 0, .57), Vector((0, 0, .57))+d*.17, .032, ('hielo', 'hielo_osc')[i % 2], q)
         belt(.24, 'hielo_osc', .008)
+    elif sp == 'vaporina':
+        for z in (.15, .41): belt(z, 'turquesa', .017); [dot(TAU*i/14, z+.045, .012, 'oro', 8, out=.004) for i in range(14)]
+        dot(-1.57, .29, .080, 'oro', 26); dot(-1.57, .29, .062, 'crema', 26, out=.008); tube([(0, -R(.29)-.016, .285), (.028, -R(.31)-.016, .325)], [.008, .004], 'granate', parent=q, seg=5, n=1)
+        loft([(.115, 0), (.120, .012), (.08, .045), (.03, .060)], 'turquesa', (0, 0, .575), parent=q, seg=26); ball(.036, (0, 0, .665), 'mostaza', parent=q, sub=2); [blob(r, (x, .02, z), 'blanco', .2, 1.5, i, sub=2, parent=q) for i, (x, z, r) in enumerate(((.15, .62, .042), (.19, .69, .034)))]
+    elif sp == 'estelaria':
+        belt(.10, 'oro', .010); belt(.45, 'oro', .010)
+        for i in range(12): a = TAU*i/12; z = (.17, .27, .36)[i % 3]; n_ = Vector((math.cos(a), math.sin(a), (R(z-.02)-R(z+.02))/.04)).normalized(); plate(estrella((.050, .034, .042)[i % 3]), .014, Vector((math.cos(a)*R(z), math.sin(a)*R(z), z))-n_*.004, ('brasa_fuerte', 'celeste', 'crema')[i % 3], n_.to_track_quat('Z', 'Y').to_euler(), q, 0)
+        plate(estrella(.095), .030, (0, .015, .70), 'brasa_fuerte', (math.pi/2, 0, 0), q, .006); plate(estrella(.095), .030, (-.015, 0, .70), 'brasa_fuerte', (math.pi/2, 0, math.pi/2), q, .006)
+    elif sp == 'morrena':
+        loft([(R(.40)+.022, .385), (R(.44)+.030, .43), (R(.52)+.022, .52), (R(.60)+.016, .60), (0, .665)], 'blanco', parent=q, seg=34, rib=.05, ribn=9); [rock(.050, (math.cos(a)*R(.20), math.sin(a)*R(.20), .16+.06*(i % 2)), ('piedra', 'piedra_clara')[i % 2], i, parent=q) for i, a in enumerate([TAU*j/9 for j in range(9)])]
+        for i in range(8): a = TAU*i/8+.3; d = Vector((math.cos(a), math.sin(a), 0)); crystal(d*(R(.38)-.01)+Vector((0, 0, .40)), d*(R(.30)+.030)+Vector((0, 0, .27-.03*(i % 2))), .024, ('hielo', 'cristal')[i % 2], q, 5)
+        for i in range(3): loft([(.075*(1-i*.25), 0), (.02, .085), (0, .10)], 'pino', (0, 0, .64+.055*i), parent=q, seg=9, smooth=False); loft([(.045*(1-i*.25), .048), (0, .104)], 'blanco', (0, 0, .64+.055*i), parent=q, seg=9, smooth=False)
+    elif sp == 'obsidiana':
+        for i in range(8): a = TAU*i/8; tube([Vector((math.cos(a+d)*(R(z)+.003), math.sin(a+d)*(R(z)+.003), z)) for d, z in ((0, .07), (.20, .16), (-.06, .25), (.18, .35), (-.02, .45), (.10, .53))], [.006, .015, .016, .015, .012, .004], 'brasa', parent=q, seg=6, n=2)
+        for i in range(6): a = TAU*i/6; d = Vector((math.cos(a)*.60, math.sin(a)*.60, 1)); crystal((0, 0, .54), Vector((0, 0, .54))+d*(.20, .15)[i % 2], .040, ('obsidiana', 'brasa')[i == 4], q, 5)
+        crystal((0, 0, .56), (0, 0, .84), .050, 'obsidiana', q, 5)
+    elif sp == 'arcillon':
+        for i in range(5): a = TAU*i/5+.5; tube([Vector((math.cos(a+d)*(R(z)+.003), math.sin(a+d)*(R(z)+.003), z)) for d, z in ((0, .06), (.22, .15), (-.02, .24), (.24, .36), (.06, .46), (.20, .55))], [.005, .013, .014, .013, .012, .004], 'oro', parent=q, seg=6, n=2)
+        for i in range(5): dot(TAU*i/5+1.15, .30, .046, ESMALTES[i], 22); dot(TAU*i/5+1.15, .30, .022, 'oro', 16, out=.007)
+        belt(.105, 'crema', .012); loft([(.115, 0), (.122, .012), (.09, .05), (.04, .070)], 'turquesa', (0, 0, .570), parent=q, seg=26); ball(.034, (0, 0, .665), 'oro', parent=q, sub=2)
     else:
         for i in range(6): a = TAU*i/6+.3; dot(a, .28, .078, 'crema', 24); dot(a, .28, .054, 'indigo_osc', 24, out=.005); dot(a, .28, .028, 'luz_lila', 24, out=.010); dot(a+.52, .43, .022, 'luz_lila'); dot(a+.52, .13, .026, 'mostaza')
         belt(.075, 'mostaza', .010); loft([(.09, 0), (.075, .02), (.03, .05), (.02, .08), (0, .085)], 'cobre', (0, 0, .605), parent=q, seg=16)

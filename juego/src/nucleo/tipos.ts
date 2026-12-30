@@ -9,8 +9,11 @@ export const NOMBRE_RECURSO: Record<Recurso | 'brasa', string> = {
 export type Costo = Partial<Record<Recurso | 'brasa', number>>;
 
 export type TropaId = 'lancero' | 'espadachina' | 'arquera' | 'jinete' | 'ollero' | 'maga' | 'curandera' | 'cucharon' | 'golem';
-export type ResecoId = 'cardoncho' | 'zarzalobo' | 'espinajo' | 'polvorin' | 'pedrusco' | 'rey_reseco';
-export type Especie = 'hornalla' | 'nenufaria' | 'papalote' | 'cerroverde' | 'carambara' | 'candil';
+export type HeroeId = 'yesca' | 'cantaro' | 'brisa' | 'grumo';
+export type ResecoId = 'cardoncho' | 'zarzalobo' | 'espinajo' | 'polvorin' | 'pedrusco' | 'rey_reseco'
+  | 'salitroso' | 'garzon' | 'tenaza' | 'tizonero' | 'cuervo_hollin' | 'carbonero' | 'vidriado' | 'escoria' | 'grieta_madre';
+export type Especie = 'hornalla' | 'nenufaria' | 'papalote' | 'cerroverde' | 'carambara' | 'candil'
+  | 'vaporina' | 'estelaria' | 'morrena' | 'obsidiana' | 'arcillon';
 
 /** Algo que ocupa casillas: un edificio, un adorno, un árbol o una roca. */
 export interface Pieza {
@@ -41,6 +44,37 @@ export interface Dragon {
   nivel: number;
   /** hasta cuándo descansa después de una batalla */
   descansa?: number;
+}
+
+export interface Heroe {
+  nivel: number;
+  /** hasta cuándo descansa después de una batalla */
+  descansa?: number;
+}
+
+/** Una pareja en el nidal. Lo que va a salir se sabe desde el principio. */
+export interface Cria {
+  de: [number, number];
+  huevo: Especie;
+  fin: number;
+}
+
+/** Un dragón que salió a buscar cosas. */
+export interface Vuelo {
+  dragon: number;
+  /** posición en la lista de rutas */
+  ruta: number;
+  fin: number;
+}
+
+/** Las tres tareas de un día. */
+export interface Dia {
+  fecha: string;
+  tareas: string[];
+  /** cuánto llevaba cada contador al empezar el día */
+  base: Record<string, number>;
+  hechas: string[];
+  cofre: boolean;
 }
 
 export interface Amigo {
@@ -86,6 +120,19 @@ export interface Estado {
   racha: number;
   amigos: Amigo[];
   visitas: Record<string, string>;
+  heroes: Partial<Record<HeroeId, Heroe>>;
+  /** quién fue a la última batalla */
+  lider: HeroeId | '';
+  cria: Cria | null;
+  vuelos: Vuelo[];
+  /** estrellas de cada fortaleza asaltada */
+  asaltos: Record<string, number>;
+  laureles: number;
+  /** cuántos premios se cobraron de cada logro */
+  logros: Record<string, number>;
+  dia: Dia | null;
+  /** aldea → último día en que se la desafió */
+  desafios: Record<string, string>;
 }
 
 /** Una regla del juego impide la acción. El mensaje se muestra tal cual a quien juega. */

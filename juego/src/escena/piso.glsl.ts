@@ -12,6 +12,7 @@ uniform vec4 uVista;    // x, y, ancho y alto de lo que se ve, en píxeles del m
 uniform vec4 uMapa;     // x0, y0, ancho y alto de los datos, en casillas
 uniform vec4 uAjuste;   // tiempo, rejilla, velo, casillas por píxel de pantalla
 uniform vec3 uTinte;    // color de lo que todavía no se abrió
+uniform float uBrasa;   // cuánto laten las grietas encendidas del suelo
 
 #define T uAjuste.x
 
@@ -188,6 +189,11 @@ void main() {
       c *= mix(1.0, mix(0.78, 1.0, smoothstep(0.0, 0.55, dist)), 1.0 - playa);
     }
     c = mix(mix(c, muro, corte), tierra, seca);
+  }
+  if (uBrasa > 0.0) {
+    // solo late lo que ya es naranja: la roca gris no cambia
+    float q = max(0.0, c.r - max(c.g, c.b) * 1.2 - 0.06);
+    c += vec3(1.0, 0.45, 0.12) * q * uBrasa * (0.55 + 0.9 * ruido(p * 0.06 + vec2(T * 0.012, -T * 0.009)).r) * (0.8 + 0.35 * sin(T * 1.6 + p.x * 0.8 - p.y * 0.6));
   }
   if (uAjuste.z > 0.0) c = mix(c, c * vec3(0.92, 0.86, 0.78), uAjuste.z);
   gl_FragColor = vec4(c, 1.0);

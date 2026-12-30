@@ -6,7 +6,7 @@ import luces from '../datos/luces.json';
 import { cuadrosDeVida, imagen } from './hojas';
 
 export const PALETA = { barro: 0xa84a27, barroHondo: 0x7a3118, crema: 0xfbf1de, verde: 0x1f8a83, mostaza: 0xe8a82e, noche: 0x2b1a14, mar: 0x3f93cf, rojo: 0xc8372d };
-const ICONOS = ['i_moneda', 'i_madera', 'i_piedra', 'i_comida', 'i_barro', 'i_brasa', 'i_humo', 'i_estrella', 'i_corazon', 'i_poblacion', 'i_reloj', 'i_cofre', 'i_ataque', 'i_defensa', 'i_construir', 'i_huevo', 'i_flecha', 'i_olla', 'i_fuego'];
+const ICONOS = ['i_vuelo', 'i_corona', 'i_moneda', 'i_madera', 'i_piedra', 'i_comida', 'i_barro', 'i_brasa', 'i_humo', 'i_estrella', 'i_corazon', 'i_poblacion', 'i_reloj', 'i_cofre', 'i_ataque', 'i_defensa', 'i_construir', 'i_huevo', 'i_flecha', 'i_olla', 'i_fuego'];
 
 type Lienzo = CanvasRenderingContext2D;
 /** Hace una textura dibujando en un lienzo. */
@@ -41,6 +41,24 @@ export async function cargarLaminas(juego: Phaser.Game, avance: (n: number) => v
   await document.fonts.load('700 40px Grandstander').catch(() => []);
   fabricar(juego, i);
   avance(1);
+}
+
+/** Trae los suelos que solo usan algunas regiones. */
+export async function cargarSuelos(juego: Phaser.Game, nombres: string[]): Promise<void> {
+  await Promise.all([...new Set(nombres)].filter((n) => !juego.textures.exists(`piso-${n}`)).map(async (n) => {
+    const img = await imagen(`recursos/piso-${n}.webp`);
+    if (!juego.textures.exists(`piso-${n}`)) juego.textures.addImage(`piso-${n}`, img);
+  }));
+}
+
+/** Trae los edificios de los Resecos: solo hacen falta para asaltar. */
+export async function cargarFuerte(juego: Phaser.Game): Promise<void> {
+  if (juego.textures.exists('fuerte')) return;
+  const { default: a } = (await import('../datos/fuerte.json')) as unknown as { default: { textures: { image: string; frames: unknown[] }[] } };
+  const imgs = await Promise.all(a.textures.map((t) => imagen(`recursos/${t.image}`)));
+  if (juego.textures.exists('fuerte')) return;
+  juego.textures.addAtlasJSONArray('fuerte', imgs as unknown as HTMLImageElement, a.textures.map((t) => ({ frames: t.frames })));
+  cuadrosDeVida(juego.textures.get('fuerte'));
 }
 
 /** Texturas pequeñas que no vale la pena guardar como archivo. */
@@ -103,6 +121,7 @@ function fabricar(juego: Phaser.Game, lamina: HTMLImageElement): void {
   lienzo(juego, 'pez', 56, 30, (c) => { const g = c.createLinearGradient(0, 4, 0, 26); g.addColorStop(0, '#e8892e'); g.addColorStop(1, '#ffe0b0'); c.fillStyle = g; c.beginPath(); c.moveTo(54, 15); c.quadraticCurveTo(34, -2, 14, 13); c.lineTo(2, 4); c.lineTo(5, 15); c.lineTo(2, 26); c.lineTo(14, 17); c.quadraticCurveTo(34, 32, 54, 15); c.fill(); c.fillStyle = '#2b1a14'; c.beginPath(); c.arc(44, 13, 2.4, 0, 7); c.fill(); });
   lienzo(juego, 'nube', 512, 256, (c) => { c.scale(2, 1); degradado(c, 128, [[0, 'rgba(20,40,60,.55)'], [0.5, 'rgba(20,40,60,.32)'], [1, 'rgba(20,40,60,0)']]); });
   lienzo(juego, 'anillo', 256, 128, (c) => { c.scale(1, 0.5); c.lineWidth = 12; c.strokeStyle = '#fff'; c.beginPath(); c.arc(128, 128, 116, 0, 7); c.stroke(); c.globalAlpha = 0.25; c.fillStyle = '#fff'; c.fill(); });
+  lienzo(juego, 'destello', 128, 128, (c) => { c.translate(64, 64); c.fillStyle = '#fff'; for (let i = 0; i < 2; i++) { c.beginPath(); c.moveTo(0, -60); c.quadraticCurveTo(5, -5, 60, 0); c.quadraticCurveTo(5, 5, 0, 60); c.quadraticCurveTo(-5, 5, -60, 0); c.quadraticCurveTo(-5, -5, 0, -60); c.fill(); c.rotate(Math.PI / 4); c.scale(0.5, 0.5); } });
   lienzo(juego, 'rombo', 132, 68, (c) => { c.fillStyle = '#fff'; c.beginPath(); c.moveTo(2, 34); c.lineTo(66, 2); c.lineTo(130, 34); c.lineTo(66, 66); c.closePath(); c.globalAlpha = 0.45; c.fill(); c.globalAlpha = 1; c.lineWidth = 3; c.strokeStyle = '#fff'; c.stroke(); });
   lienzo(juego, 'flecha_guia', 96, 110, (c) => {
     c.lineJoin = 'round'; c.lineWidth = 10; c.strokeStyle = '#7a3118'; c.fillStyle = '#e8a82e';

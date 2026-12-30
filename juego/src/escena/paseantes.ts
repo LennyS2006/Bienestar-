@@ -17,6 +17,12 @@ export class Paseante {
   /** si trabaja, se queda en su lugar moviendo la herramienta */
   trabaja = false;
   volando = false;
+  /** anda por el agua */
+  agua = false;
+  /** se va para no volver: se borra al llegar */
+  private adios = false;
+  /** lo que le queda de un salto, de 1 a 0 */
+  private salto = 0;
 
   constructor(escena: Phaser.Scene, public id: string, public x: number, public y: number, readonly vel: number, readonly vuela = false) {
     this.s = escena.add.image(0, 0, 'mundo', 'barril').setVisible(false);
@@ -34,9 +40,28 @@ export class Paseante {
     this.s.destroy();
   }
 
+  /** Salta de contento y se queda un momento donde está. */
+  brinca(): void {
+    this.salto = 1;
+    this.ruta = [];
+    this.pausa = 1400;
+  }
+
+  /** Va volando derecho a un lugar. */
+  volarA(x: number, y: number): void {
+    this.volando = true;
+    this.ruta = [[x, y]];
+  }
+
+  /** Se aleja volando hasta perderse de vista. */
+  parte(): void {
+    this.adios = true;
+    this.volarA(this.x - 11, this.y + 15);
+  }
+
   private dibujar(quieto = true): void {
-    this.s.setPosition(aPantallaX(this.x, this.y), aPantallaY(this.x, this.y));
-    this.s.setDepth(this.volando ? this.x - this.y + 6 : this.x - this.y);
+    this.s.setPosition(aPantallaX(this.x, this.y), aPantallaY(this.x, this.y) + (this.agua ? Math.sin(this.t * 1.9) * 2.5 : 0) - Math.abs(Math.sin(this.salto * Math.PI * 2)) * 15 * this.salto);
+    this.s.setDepth(this.volando ? this.x - this.y + (this.adios ? 60 : 6) : this.x - this.y);
     if (!this.lista) return;
     const d = DIBUJOS[this.id].anim![this.accion];
     if (!d) return;
@@ -45,7 +70,9 @@ export class Paseante {
   }
 
   actualizar(dt: number, terreno: Terreno, libre: () => [number, number] | null): void {
+    if (!this.s.active) return;
     this.t += dt / 1000;
+    this.salto = Math.max(0, this.salto - dt / 620);
     if (this.trabaja) {
       // un golpe de herramienta cada tanto, no uno detrás de otro
       this.accion = this.t % 1.5 < 0.6 ? 'ataca' : 'camina';
@@ -69,7 +96,8 @@ export class Paseante {
     }
     const [mx, my] = this.ruta[0];
     const d = Math.hypot(mx - this.x, my - this.y);
-    const v = (this.vel * (this.volando ? 2.2 : 1) * dt) / 1000;
+    if (this.adios) { this.s.setAlpha(Math.min(1, d / 5)); if (d < 0.6) { this.vete(); return; } }
+    const v = (this.vel * (this.adios ? 5 : this.volando ? 2.2 : 1) * dt) / 1000;
     this.mira(mx, my);
     this.accion = this.volando ? 'vuelo' : 'camina';
     if (d <= v) {
