@@ -3,7 +3,7 @@ import { ENCARGOS, type Encargo } from '../datos/encargos';
 import { misionPorId } from '../datos/misiones';
 import { DRAGONES, TROPAS, TROPA_IDS } from '../datos/tropas';
 import { LADO, PARCELA, casilla, enMapa, parcelaDe } from './mundo';
-import { Impedimento, NOMBRE_RECURSO, RECURSOS, type Costo, type Dragon, type Especie, type Estado, type Pieza, type Recurso, type TropaId } from './tipos';
+import { type Amigo, Impedimento, NOMBRE_RECURSO, RECURSOS, type Costo, type Dragon, type Especie, type Estado, type Pieza, type Recurso, type TropaId } from './tipos';
 import { Emisor, azar, entre } from './util';
 
 export type Avisos = {
@@ -769,12 +769,37 @@ export class Juego {
   /** Visitar a un amigo da un premio chico, una vez al día por amigo. */
   visitar(uid: string, dia: string): Costo | null {
     if (this.e.visitas[uid] === dia) return null;
+    for (const [k, d] of Object.entries(this.e.visitas)) if (d !== dia && !k.startsWith('#')) delete this.e.visitas[k];
     this.e.visitas[uid] = dia;
     this.contar('visita');
     this.sumarXp(5);
     const dado = this.ganar({ oro: 20 + this.nivel * 3, comida: 20 + this.nivel * 3 });
     this.cambio();
     return dado;
+  }
+
+  /** Regalos que dejaron los vecinos. Cuentan hasta diez por día. */
+  recibirRegalos(cuantos: number, dia: string): Costo | null {
+    const c = this.e.cuenta;
+    if (this.e.visitas['#regalos'] !== dia) { this.e.visitas['#regalos'] = dia; c.regalosHoy = 0; }
+    const n = Math.min(cuantos, 10 - (c.regalosHoy ?? 0));
+    if (n < 1) return null;
+    c.regalosHoy = (c.regalosHoy ?? 0) + n;
+    const dado = this.ganar({ oro: 30 * n, comida: 30 * n, brasa: Math.min(2, n) });
+    this.cambio();
+    return dado;
+  }
+
+  agregarAmigo(a: Amigo): void {
+    if (this.e.amigos.some((q) => q.uid === a.uid)) throw new Impedimento('Ya es tu amigo');
+    if (this.e.amigos.length >= 30) throw new Impedimento('Puedes tener hasta 30 amigos');
+    this.e.amigos.push(a);
+    this.cambio();
+  }
+
+  quitarAmigo(uid: string): void {
+    this.e.amigos = this.e.amigos.filter((a) => a.uid !== uid);
+    this.cambio();
   }
 
   costoAlbanil(): number | null {

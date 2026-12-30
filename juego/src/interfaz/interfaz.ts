@@ -7,9 +7,10 @@ import type { Campo } from '../escena/campo';
 import { RECURSOS, type Costo, type Pieza } from '../nucleo/tipos';
 import { corto } from '../nucleo/util';
 import { BatallaUI } from './batalla';
-import { ICONO, barra, boton, dib, estrellas, h, hoy, latido, precio, retrato } from './dom';
+import { ICONO, boton, dib, h, hoy, latido, precio, retrato } from './dom';
 import { abrirEn, nombreDe, panelConstruir, panelDragones, panelEncargos, panelMapa, panelParcela, panelPieza, panelTropas } from './paneles';
-import { panelAjustes, panelVecinos } from './social';
+import { nube } from '../nube/nube';
+import { barraVisita, panelAjustes, panelVecinos, type Visita } from './social';
 
 export interface Panel {
   titulo: string;
@@ -33,6 +34,10 @@ export class Interfaz {
   private pendiente = false;
   private antes: Partial<Record<string, number>> = {};
   private dialogando = false;
+  private visita: Visita | null = null;
+  private barraVisita: HTMLElement | null = null;
+  /** la pone el arranque: guarda una partida nueva y la abre */
+  empezarDeCero: () => void = () => {};
 
   constructor() {
     this.raiz.append(this.barraModo, this.avisos);
@@ -52,6 +57,7 @@ export class Interfaz {
     });
     a.en('pincel', (t) => { if (t) this.modo([h('p', null, h('strong', null, t === 'goma' ? 'Quitar' : nombreDe(t)), h('small', null, t === 'goma' ? 'Toca adornos, cercas o murallas' : 'Arrastra el dedo para ponerlo. Con dos dedos mueves el mapa')), h('div', { class: 'acciones' }, boton('Listo', () => this.aldea.cancelar(), { clase: 'verde' }))]); else this.modo(null); });
 
+    nube.avisos.en('cambio', () => { this.pintarHud(); if (this.panel?.titulo === 'Vecinos' || (this.panel?.titulo === 'Ajustes' && !this.hoja?.contains(document.activeElement))) this.refrescar(); });
     setInterval(() => { latido(this.raiz); this.pintarHud(); }, 500);
   }
 
@@ -134,6 +140,7 @@ export class Interfaz {
     this.globo('encargos', pend);
     const pide = j.e.dragones.filter((d) => d.fase !== 'huevo' && !j.porQueNoAlimentar(d)).length + (j.nidos() && Object.values(j.e.huevos).some(Boolean) && !j.e.dragones.some((d) => d.fase === 'huevo') ? 1 : 0);
     this.globo('dragones', pide);
+    this.globo('vecinos', nube.regalos.length);
     this.lado();
   }
 
@@ -153,7 +160,7 @@ export class Interfaz {
     if (!j.porQueNoDefender()) quiero.push(['grieta', 'i_defensa', 'Defender', () => this.prepararBatalla('defensa')]);
     if (j.boteListo()) quiero.push(['bote', 'i_cofre', 'Bote', () => { const p = j.hechos('embarcadero')[0]; this.aldea.irA(p.id); this.abrir(panelPieza(this, p.id)); }]);
     if (j.tiene('cuartel')) quiero.push(['tropas', 'i_ataque', `${j.cupoUsado()}/${j.cupo()}`, () => this.abrir(panelTropas(this))]);
-    if (app.motor?.scene?.isActive('Aldea') && this.aldea.maduras() >= 3) quiero.push(['cosecha', 'i_comida', 'Cosechar', () => this.aldea.cosecharTodo()]);
+    if (app.motor?.scene?.isActive('Aldea') && !this.visita && this.aldea.maduras() >= 3) quiero.push(['cosecha', 'i_comida', 'Cosechar', () => this.aldea.cosecharTodo()]);
     const firma = quiero.map(([id, , t]) => id + t).join('|');
     if (caja.dataset.firma === firma) return;
     caja.dataset.firma = firma;
@@ -177,7 +184,7 @@ export class Interfaz {
     const g = app.motor?.scene?.isActive('Aldea') && this.aldea.gestos;
     if (!g) return;
     const k = 1 / app.motor.scale.zoom, ancha = innerWidth > innerHeight;
-    const hoja = this.hoja && !ancha ? this.hoja.offsetHeight : 0;
+    const hoja = this.hoja && !ancha ? this.hoja.getBoundingClientRect().height : 0;
     g.margen = { arriba: 90 * k, abajo: Math.max(hoja, 96) * k };
   }
 
@@ -348,6 +355,45 @@ export class Interfaz {
     if (intentar(() => j.tomarRegalo(dia))) suena('cofre');
   }
 
+  // ------------------------------------------------------------ visitas
+
+  private async cortina(titulo: string, texto: string, cambio: () => Promise<void>): Promise<void> {
+    const c = h('div', { class: 'cortina' }, h('strong', null, titulo), h('small', null, texto));
+    this.raiz.append(c);
+    await new Promise((r) => setTimeout(r, 260));
+    await cambio();
+    await new Promise((r) => setTimeout(r, 260));
+    c.classList.add('sale');
+    setTimeout(() => c.remove(), 320);
+  }
+
+  /** Vuelve a armar la escena de la aldea con otra partida. */
+  mostrarAldea(datos: object = {}): Promise<void> {
+    const e = app.motor.scene.getScene('Aldea');
+    return new Promise((r) => { e.events.once('create', () => r()); app.motor.scene.start('Aldea', datos); });
+  }
+
+  async visitar(v: Visita): Promise<void> {
+    this.cerrar();
+    this.mostrarHud(false);
+    this.visita = v;
+    await this.cortina(v.titulo, v.uid ? 'De visita' : 'Pasa, la puerta está abierta', async () => { await this.mostrarAldea({ j: v.j, visita: true }); this.pintarVisita(); });
+  }
+
+  pintarVisita(): void {
+    this.barraVisita?.remove();
+    this.barraVisita = this.visita ? barraVisita(this, this.visita) : null;
+    if (this.barraVisita) this.raiz.insertBefore(this.barraVisita, this.avisos);
+  }
+
+  async terminarVisita(): Promise<void> {
+    if (!this.visita) return;
+    this.visita = null;
+    await this.cortina(nombreAldea(app.juego.e.nombre), 'De vuelta en casa', async () => { this.pintarVisita(); await this.mostrarAldea(); });
+    this.mostrarHud(true);
+    this.pintarHud();
+  }
+
   prepararBatalla(id: string): void {
     this.batalla.preparar(id);
   }
@@ -357,11 +403,11 @@ export class Interfaz {
     const velo = this.raiz.querySelector<HTMLElement>('.velo:not(.bajo)');
     if (velo) { velo.click(); return true; }
     if (this.raiz.querySelector('.velo.bajo')) { this.raiz.querySelector<HTMLElement>('.velo.bajo')!.click(); return true; }
-    if (this.batalla.enCurso) { this.batalla.salir(); return true; }
+    if (this.batalla.enCurso) { void this.batalla.salir(); return true; }
+    if (this.visita) { void this.terminarVisita(); return true; }
     if (!this.barraModo.classList.contains('oculta')) { this.aldea.cancelar(); return true; }
     if (this.panel) { this.cerrar(); return true; }
     return false;
   }
 }
 
-export { barra, estrellas };

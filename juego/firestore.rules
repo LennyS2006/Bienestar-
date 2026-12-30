@@ -1,0 +1,57 @@
+rules_version = '2';
+
+// Reglas de Barro y Brasa. Se pegan en la consola: Firestore Database → Reglas → Publicar.
+service cloud.firestore {
+  match /databases/{base}/documents {
+
+    function conSesion() { return request.auth != null; }
+    function esSuyo(uid) { return conSesion() && request.auth.uid == uid; }
+    function entero(v, desde, hasta) { return v is int && v >= desde && v <= hasta; }
+    // el nombre son dos números de una lista: nadie puede escribir texto libre
+    function nombreValido(n) { return n is list && n.size() == 2 && entero(n[0], 0, 99) && entero(n[1], 0, 99); }
+    function hoy() { return int(request.time.toMillis() / 86400000); }
+
+    // La partida completa. Solo la ve y la cambia su dueño.
+    match /partidas/{uid} {
+      function partidaValida() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['datos', 'rev', 'nivel', 'cuando']) && d.keys().hasAll(['datos', 'rev', 'nivel', 'cuando'])
+          && d.datos is string && d.datos.size() > 0 && d.datos.size() < 250000
+          && entero(d.nivel, 1, 500) && entero(d.rev, 1, 1000000000) && d.cuando == request.time;
+      }
+      allow get, delete: if esSuyo(uid);
+      allow create: if esSuyo(uid) && partidaValida();
+      // cada copia lleva el número siguiente: un teléfono atrasado no puede pisar a otro
+      allow update: if esSuyo(uid) && partidaValida() && request.resource.data.rev == resource.data.rev + 1;
+    }
+
+    // Lo que ven los vecinos: nombre, nivel, encanto y la forma de la aldea.
+    match /aldeas/{uid} {
+      function aldeaValida() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['nombre', 'nivel', 'encanto', 'mapa', 'codigo', 'cuando']) && d.keys().hasAll(['nombre', 'nivel', 'encanto', 'mapa', 'codigo', 'cuando'])
+          && nombreValido(d.nombre) && entero(d.nivel, 1, 500) && entero(d.encanto, 0, 5000)
+          && d.mapa is string && d.mapa.size() < 60000
+          && d.codigo == uid[0:8].upper() && d.cuando == request.time;
+      }
+      allow get: if conSesion();
+      allow list: if conSesion() && request.query.limit <= 30;
+      allow create, update: if esSuyo(uid) && aldeaValida();
+      allow delete: if esSuyo(uid);
+
+      // Un regalo por vecino y por día. Solo el dueño de la aldea los ve y los recoge.
+      match /regalos/{id} {
+        function regaloValido() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['dia', 'de', 'nombre', 'cuando']) && d.keys().hasAll(['dia', 'de', 'nombre', 'cuando'])
+            && d.de == request.auth.uid && nombreValido(d.nombre)
+            && entero(d.dia, hoy() - 1, hoy() + 1) && d.cuando == request.time
+            && id == string(d.dia) + '_' + request.auth.uid;
+        }
+        allow list: if esSuyo(uid) && request.query.limit <= 50;
+        allow create: if conSesion() && request.auth.uid != uid && regaloValido() && exists(/databases/$(base)/documents/aldeas/$(uid));
+        allow delete: if esSuyo(uid);
+      }
+    }
+  }
+}

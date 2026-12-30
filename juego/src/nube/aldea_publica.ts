@@ -1,0 +1,63 @@
+import { ADORNOS, EDIFICIOS, OBSTACULOS, TERRENO_DE } from '../datos/edificios';
+import { ESPECIES } from '../datos/tropas';
+import { Juego } from '../nucleo/juego';
+import { LADO, enMapa, estadoInicial } from '../nucleo/mundo';
+import type { NombreAldea, Pieza } from '../nucleo/tipos';
+import { entre } from '../nucleo/util';
+
+/** Lo que otras personas pueden ver de una aldea: la forma, sin recursos ni tropas. */
+interface Mapa { v: 1; s: string; q: number; p: string; d: [number, number, number][] }
+
+const letras = (n: number) => n.toString(36).padStart(2, '0');
+
+/** Aldea → texto corto para la nube. */
+export function empacar(j: Juego): string {
+  const grupos = new Map<string, string>();
+  for (const p of j.e.piezas) {
+    if (p.obra === 'nueva') continue;
+    grupos.set(p.t, (grupos.get(p.t) ?? '') + letras((p.y * LADO + p.x) * 3 + p.n - 1).padStart(3, '0'));
+  }
+  const m: Mapa = {
+    v: 1, s: j.e.suelo.replace(/(.)\1{2,}/g, (t, c: string) => `${c}${t.length}`), q: j.e.parcelas,
+    p: [...grupos].map(([t, l]) => `${t}:${l}`).join(','),
+    d: j.e.dragones.filter((d) => d.fase !== 'huevo').map((d) => [ESPECIES.indexOf(d.especie), d.fase === 'adulto' ? 1 : 0, d.nivel]),
+  };
+  return JSON.stringify(m);
+}
+
+/** Texto de la nube → aldea para visitar. Viene de otra persona, así que nada se da por bueno. */
+export function desempacar(texto: string, nombre: NombreAldea, xp = 0): Juego | null {
+  try {
+    if (typeof texto !== 'string' || texto.length > 60000) return null;
+    const m = JSON.parse(texto) as Mapa;
+    if (m?.v !== 1 || typeof m.s !== 'string' || typeof m.p !== 'string') return null;
+    let suelo = '';
+    for (const [, c, n] of m.s.matchAll(/([a-z])(\d*)/g)) {
+      suelo += (c in TERRENO_DE ? c : 'a').repeat(Math.min(Number(n || 1), LADO * LADO + 1));
+      if (suelo.length > LADO * LADO) return null;
+    }
+    if (suelo.length !== LADO * LADO) return null;
+    const piezas: Pieza[] = [];
+    for (const g of m.p.split(',')) {
+      const [t, l = ''] = g.split(':');
+      if (!(Object.hasOwn(EDIFICIOS, t) || Object.hasOwn(ADORNOS, t) || Object.hasOwn(OBSTACULOS, t))) continue;
+      for (let i = 0; i + 3 <= l.length && piezas.length < 1024; i += 3) {
+        const k = parseInt(l.slice(i, i + 3), 36), c = Math.floor(k / 3);
+        if (Number.isNaN(k) || !enMapa(c % LADO, Math.floor(c / LADO))) continue;
+        piezas.push({ id: piezas.length + 1, t, x: c % LADO, y: Math.floor(c / LADO), n: (k % 3) + 1 });
+      }
+    }
+    if (!piezas.some((p) => p.t === 'centro')) return null;
+    const e = estadoInicial(0, 1);
+    e.piezas = piezas;
+    e.siguiente = piezas.length + 100;
+    e.suelo = suelo;
+    e.parcelas = (Number(m.q) || 0) & 0xffff;
+    e.nombre = nombre;
+    e.xp = Math.max(0, Number(xp) || 0);
+    e.dragones = (Array.isArray(m.d) ? m.d : []).slice(0, 12).filter((d) => ESPECIES[d?.[0]]).map(([i, adulto, n], k) => ({ id: 5000 + k, especie: ESPECIES[i], fase: adulto ? 'adulto' : 'cria', comidas: 0, hambre: Number.MAX_SAFE_INTEGER, nivel: entre(Math.floor(Number(n) || 1), 1, 5) }));
+    return new Juego(e, () => 0);
+  } catch {
+    return null;
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    { "collectionGroup": "partidas", "fieldPath": "datos", "indexes": [] },
+    { "collectionGroup": "aldeas", "fieldPath": "mapa", "indexes": [] }
+  ]
+}

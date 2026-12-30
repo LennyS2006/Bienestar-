@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { vibra } from '../android';
 import { app, avisar, intentar, suena } from '../app';
 import { ADORNOS, EDIFICIOS, OBSTACULOS, TERRENOS } from '../datos/edificios';
 import { TROPA_IDS } from '../datos/tropas';
@@ -149,7 +150,8 @@ export class Aldea extends Phaser.Scene {
         const dx = Math.max(0, -x, x - LADO + 1), dy = Math.max(0, -y, y - LADO + 1);
         const d = Math.hypot(dx, dy) + Math.sin(x * 1.7 + y) * 0.5;
         const costa = !mojada(Phaser.Math.Clamp(x, 0, LADO - 1), Phaser.Math.Clamp(y, 0, LADO - 1));
-        if (Math.hypot(dx, dy) < MAR) this.suelo.pon(costa && d < 2 ? 'agua' : 'agua_honda', x, y);
+        const lejos = Math.hypot(dx, dy);
+        if (lejos < MAR) this.suelo.pon(costa && d < 2 ? 'agua' : 'agua_honda', x, y, 0xffffff, Math.min(1, (MAR - lejos) / 5));
       }
     }
     // el corte de tierra que se ve en las dos orillas de adelante
@@ -475,7 +477,7 @@ export class Aldea extends Phaser.Scene {
   mover(p: Pieza) {
     this.cancelar();
     suena('levanta');
-    if (app.ajustes.vibrar) navigator.vibrate?.(18);
+    if (app.ajustes.vibrar) vibra();
     const v = this.vistas.get(p.id)!;
     v.img.setAlpha(0.25);
     this.levantar(p.t, p.id, p.x, p.y);

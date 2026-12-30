@@ -1,62 +1,104 @@
 import Phaser from 'phaser';
 import './interfaz/estilo.css';
+import { engancharAndroid } from './android';
 import { app } from './app';
+import { nombreAldea } from './datos/nombres';
 import { Aldea } from './escena/aldea';
 import { Campo } from './escena/campo';
 import { cargarLaminas } from './escena/fabricar';
+import { escribe, lee } from './guardado';
+import { h } from './interfaz/dom';
 import { Interfaz } from './interfaz/interfaz';
 import { Juego, sanear } from './nucleo/juego';
 import { estadoInicial } from './nucleo/mundo';
+import type { Estado } from './nucleo/tipos';
+import { nube } from './nube/nube';
 
-const CLAVE = 'barro-y-brasa';
+const PARTIDA = 'barro-y-brasa', AJUSTES = 'barro-y-brasa:ajustes';
 
-function guardar(): void {
-  try { localStorage.setItem(CLAVE, JSON.stringify(app.juego.e)); } catch { /* sin espacio o en modo privado */ }
-}
-
-function cargar(): Juego {
+async function cargar(): Promise<Juego> {
   try {
-    const e = sanear(JSON.parse(localStorage.getItem(CLAVE) ?? 'null'));
+    const a = JSON.parse((await lee(AJUSTES)) ?? '{}');
+    for (const k of ['musica', 'efectos', 'vibrar'] as const) if (typeof a[k] === 'boolean') app.ajustes[k] = a[k];
+    const e = sanear(JSON.parse((await lee(PARTIDA)) ?? 'null'));
     if (e) return new Juego(e);
-  } catch { /* partida ilegible: se empieza otra */ }
+  } catch { /* no se pudo leer: se empieza otra */ }
   return new Juego(estadoInicial(Date.now()));
 }
 
-async function arrancar(): Promise<void> {
-  const carga = document.getElementById('carga')!;
-  const tubo = carga.querySelector<HTMLElement>('.tubo i')!;
-  const dpr = () => Math.min(window.devicePixelRatio || 1, 2.5);
-  app.juego = cargar();
+/** Píxeles del lienzo por píxel de la página. Más de 2 no se nota y gasta batería. */
+const finura = () => Math.min(window.devicePixelRatio || 1, 2);
+
+function crearMotor(): Phaser.Game {
+  const k = finura();
   const motor = new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'mundo',
     backgroundColor: '#3a8bc9',
-    scale: { mode: Phaser.Scale.NONE, width: Math.round(innerWidth * dpr()), height: Math.round(innerHeight * dpr()), zoom: 1 / dpr() },
+    scale: { mode: Phaser.Scale.NONE, width: Math.round(innerWidth * k), height: Math.round(innerHeight * k), zoom: 1 / k },
     render: { antialias: true, powerPreference: 'high-performance', roundPixels: false },
     input: { activePointers: 3, windowEvents: false },
     audio: { noAudio: true },
     banner: false,
   });
-  app.motor = motor;
-  const medir = () => { motor.scale.setZoom(1 / dpr()); motor.scale.resize(Math.round(innerWidth * dpr()), Math.round(innerHeight * dpr())); };
-  addEventListener('resize', medir);
+  addEventListener('resize', () => { const z = finura(); motor.scale.setZoom(1 / z); motor.scale.resize(Math.round(innerWidth * z), Math.round(innerHeight * z)); });
+  return motor;
+}
+
+async function arrancar(): Promise<void> {
+  const carga = document.getElementById('carga')!;
+  const tubo = carga.querySelector<HTMLElement>('.tubo i')!;
+  app.juego = await cargar();
+  const motor = app.motor = crearMotor();
   await new Promise<void>((r) => (motor.isBooted ? r() : motor.events.once('ready', () => r())));
   await cargarLaminas(motor, (n) => { tubo.style.transform = `scaleX(${n})`; });
   app.juego.revisar();
   motor.scene.add('Campo', Campo, false);
-  const lista = new Promise<void>((r) => { const e = motor.scene.add('Aldea', Aldea, false)!; e.events.once('create', () => r()); });
+  const escena = motor.scene.add('Aldea', Aldea, false)!;
+  const lista = new Promise<void>((r) => escena.events.once('create', () => r()));
   motor.scene.start('Aldea', {});
   await lista;
+
   const ui = new Interfaz();
-  ui.conectar();
-  setInterval(() => { app.juego.revisar(); }, 1000);
-  setInterval(guardar, 10000);
-  addEventListener('pagehide', guardar);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) guardar(); else app.juego.revisar(); });
-  if (import.meta.env.DEV) Object.assign(window, { app, ui });
+  let guardado = '';
+  const guardar = () => { const t = JSON.stringify(app.juego.e); if (t !== guardado) { guardado = t; escribe(PARTIDA, t); } };
+  const escuchar = () => { ui.conectar(); app.juego.avisos.en('cambio', () => nube.cambio()); };
+  /** Cambia la partida que se está jugando: la de la nube, o una nueva. */
+  const usar = async (e: Estado) => {
+    app.juego = new Juego(e);
+    app.juego.revisar();
+    guardar();
+    escuchar();
+    await ui.mostrarAldea();
+    ui.pintarHud();
+  };
+  ui.empezarDeCero = () => void usar(estadoInicial(Date.now())).then(() => ui.bienvenida());
+  escuchar();
+  app.avisos.en('sonido', (id) => { if (id === 'ajuste') escribe(AJUSTES, JSON.stringify(app.ajustes)); });
+
+  let despierto = true;
+  setInterval(() => { if (despierto) app.juego.revisar(); }, 1000);
+  setInterval(guardar, 8000);
+  await engancharAndroid({
+    atras: () => ui.atras(),
+    activa: (si) => { if (si === despierto) return; despierto = si; if (si) app.juego.revisar(); else { guardar(); nube.despedida(); } },
+  });
+  if (import.meta.env.DEV || import.meta.env.VITE_EMULADOR) Object.assign(window, { app, ui, nube });
+
   carga.classList.add('sale');
   setTimeout(() => carga.remove(), 400);
   void ui.bienvenida();
+  void nube.iniciar({
+    usar: (e) => void usar(e),
+    preguntar: async (c) => {
+      const otra = sanear(JSON.parse(c.datos)), j = app.juego;
+      const n = await ui.ventana('Hay dos partidas', [
+        h('p', null, 'En tu cuenta hay una aldea distinta a la de este teléfono. ¿Con cuál sigues? La otra se pierde.'),
+        h('p', { class: 'nota' }, `En la cuenta: ${otra ? nombreAldea(otra.nombre) : 'aldea'}, nivel ${c.nivel}, del ${new Date(c.cuando).toLocaleDateString('es')}. Aquí: ${nombreAldea(j.e.nombre)}, nivel ${j.nivel}.`),
+      ], [{ texto: 'La de la cuenta', clase: 'verde' }, { texto: 'La de este teléfono', clase: 'claro' }]);
+      return n === 1 ? 'telefono' : 'nube';
+    },
+  });
 }
 
 void arrancar();

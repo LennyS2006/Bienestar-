@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { vibra } from '../android';
 import { app, suena } from '../app';
 import { PASO, type Batalla, type Figura, type Suceso, type Tiro } from '../nucleo/batalla';
 import { entre } from '../nucleo/util';
@@ -284,7 +285,7 @@ export class Combate {
     for (let i = 0; i < 9; i++) { const a = i * 2.4, r = Math.sqrt(i / 9) * R; e.explode(s.tipo === 'corteza' ? 5 : 11, q.sx + Math.cos(a) * r, q.sy + (Math.sin(a) * r) / 2 - 12); }
     if (s.tipo === 'destello') this.e.cameras.main.flash(220, 255, 244, 190);
     if (s.tipo === 'fuego') this.e.cameras.main.shake(220, 0.004);
-    if (app.ajustes.vibrar) navigator.vibrate?.(30);
+    if (app.ajustes.vibrar) vibra(true);
     suena(`soplo_${s.tipo}`);
   }
 

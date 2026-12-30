@@ -16,7 +16,6 @@
     "@capacitor/haptics": "^9.0.0",
     "@capacitor/preferences": "^9.0.3",
     "@capacitor/splash-screen": "^9.0.3",
-    "@capacitor/status-bar": "^9.0.4",
     "@fontsource-variable/nunito-sans": "^6.0.1",
     "@fontsource/grandstander": "^6.0.1",
     "firebase": "^13.5.1",
@@ -24,6 +23,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^9.2.1",
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@types/node": "^26.6.12",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
