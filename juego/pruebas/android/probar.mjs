@@ -9,9 +9,7 @@
  * nube      versión armada con VITE_EMULADOR=127.0.0.1: cuenta y copia contra el emulador de Firebase de esta máquina
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { existsSync } from 'node:fs';
 
 const [, , apk, modo = 'completa'] = process.argv;
 const APP = 'com.barroybrasa.juego';
@@ -25,16 +23,7 @@ const paso = (texto, bien, dato = '') => { if (!bien) mal++; console.log(`${bien
 
 let sharp = null;
 try { ({ default: sharp } = await import('sharp')); } catch { /* sin sharp no hay fotos */ }
-function captura() {
-  try {
-    const p = execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] });
-    if (p.subarray(1, 4).toString() === 'PNG') return p;
-  } catch { /* se prueba de la otra forma */ }
-  // en los Android más nuevos, la captura del teléfono falla con el video por software: la saca el emulador
-  const d = mkdtempSync(join(tmpdir(), 'foto-'));
-  adb('emu', 'screenrecord', 'screenshot', d);
-  return readFileSync(join(d, readdirSync(d)[0]));
-}
+const captura = () => execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 28 });
 /** Parte de la pantalla, de 0 a 1, más verde o azul que roja: el pasto y el mar. La portada y la carga son todas de barro. */
 async function verdor() {
   const d = await sharp(captura()).resize(60, 120, { fit: 'fill' }).removeAlpha().raw().toBuffer();
@@ -52,8 +41,7 @@ async function seLeeElAviso() {
 /** Foto chica de la pantalla, escrita en el registro para poder verla desde ahí. */
 async function foto(nombre) {
   if (!sharp) return;
-  let png;
-  try { png = captura(); } catch { console.log(`  (sin foto «${nombre}»: la herramienta de capturas de este Android falló)`); return; }
+  const png = captura();
   const { width: w, height: h } = await sharp(png).metadata();
   const t = (await sharp(png).resize(w > h ? { height: 330 } : { width: 330 }).jpeg({ quality: 58 }).toBuffer()).toString('base64'), n = Math.ceil(t.length / 3000);
   for (let i = 0; i < n; i++) console.log(`FOTO|${nombre}|${i}|${n}|${t.slice(i * 3000, (i + 1) * 3000)}`);
@@ -142,7 +130,7 @@ async function probarNube() {
 
 function registro() {
   const t = adb('logcat', '-d', '-v', 'brief');
-  const serio = t.split('\n').filter((l) => !/\(screencap\)/.test(l)).filter((l) => /FATAL EXCEPTION|E\/AndroidRuntime|E\/Capacitor|ANR in com\.barroybrasa|Fatal signal/.test(l) || (/Capacitor\/Console/.test(l) && /^E\//.test(l)));
+  const serio = t.split('\n').filter((l) => /FATAL EXCEPTION|E\/AndroidRuntime|E\/Capacitor|ANR in com\.barroybrasa|Fatal signal/.test(l) || (/Capacitor\/Console/.test(l) && /^E\//.test(l)));
   paso('sin fallas en el registro del teléfono', serio.length === 0, serio.length);
   for (const l of serio.slice(0, 25)) console.log('     ', l.slice(0, 260));
 }
@@ -202,8 +190,8 @@ try {
       sh(`am force-stop ${APP}`); await espera(800); console.log(`  segundo arranque: ${abre()} ms`);
       v = await entrar(); await listo(v); const despues = await partida(v);
       paso('al volver a abrir sigue la misma aldea', JSON.stringify(despues?.nombre) === JSON.stringify(antes?.nombre) && despues?.piezas?.length === antes?.piezas?.length, JSON.stringify(despues?.nombre));
-      sh('cmd connectivity airplane-mode enable'); await espera(4000);
-      paso('se da cuenta de que no hay conexión', (await v.mira('navigator.onLine')) === false);
+      sh('cmd connectivity airplane-mode enable');
+      paso('se da cuenta de que no hay conexión', await hasta(v, 'navigator.onLine === false'));
       sh('cmd connectivity airplane-mode disable'); v.cierra();
     }
   }

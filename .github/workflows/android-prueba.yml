@@ -96,6 +96,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Encender el teléfono
         env:
+          API: ${{ matrix.api }}
           IMAGEN: system-images;android-${{ matrix.api }};google_apis;x86_64
         run: |
           export PATH=$PATH:$ANDROID_HOME/platform-tools ANDROID_AVD_HOME=$HOME/avd
@@ -107,7 +108,9 @@ jobs:
           # el disco que trae por defecto no alcanza para instalar nada en los Android más nuevos
           sed -i '/^disk.dataPartition.size/d' $ANDROID_AVD_HOME/prueba.avd/config.ini
           echo 'disk.dataPartition.size=6G' >> $ANDROID_AVD_HOME/prueba.avd/config.ini
-          nohup $ANDROID_HOME/emulator/emulator -avd prueba -no-window -no-audio -no-boot-anim -no-snapshot -memory 4096 -gpu swiftshader_indirect > emulador.log 2>&1 &
+          # los Android más nuevos leen la pantalla por memoria compartida; el emulador la trae apagada, y sin ella se les cae el sistema
+          case $API in 36.1|37*) extra="-feature GLDirectMem,HasSharedSlotsHostMemoryAllocator" ;; esac
+          nohup $ANDROID_HOME/emulator/emulator -avd prueba -no-window -no-audio -no-boot-anim -no-snapshot -memory 4096 -gpu swiftshader_indirect $extra > emulador.log 2>&1 &
           # listo es que responda diez segundos seguidos: algunos reinician el sistema apenas terminan de encender
           timeout 420 adb wait-for-device shell 'n=0; while [ $n -lt 5 ]; do if [ "$(getprop sys.boot_completed)" = 1 ] && [ "$(am get-started-user-state 0 2> /dev/null)" = RUNNING_UNLOCKED ] && service check window | grep -q ": found"; then n=$((n+1)); else n=0; fi; sleep 2; done; input keyevent 82'
       - run: npm install --no-save --prefix juego sharp@0.34 2>&1 | tail -2
