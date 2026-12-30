@@ -21,6 +21,23 @@ export class Terreno {
     if (c >= 0) this.celdas[c] = v;
   }
 
+  /** Las celdas que tapa un rectángulo; `w` y `h` son la mitad de sus lados. */
+  bajo(x: number, y: number, w: number, h: number): number[] {
+    const l: number[] = [], p = this.paso;
+    for (let b = y - h + p / 2; b < y + h; b += p) for (let a = x - w + p / 2; a < x + w; a += p) { const c = this.celda(a, b); if (c >= 0 && !this.celdas[c]) l.push(c); }
+    return l;
+  }
+
+  /** El lugar libre más cercano, si hay uno a esa distancia o menos. */
+  libreCerca(x: number, y: number, hasta: number): [number, number] | null {
+    if (!this.valor(x, y)) return [x, y];
+    for (let r = this.paso; r <= hasta; r += this.paso) for (let k = 0, n = Math.ceil((6.28 * r) / this.paso); k < n; k++) {
+      const a = (k / n) * Math.PI * 2, u = x + Math.cos(a) * r, v = y + Math.sin(a) * r;
+      if (!this.valor(u, v)) return [u, v];
+    }
+    return null;
+  }
+
   /** Marca como sólido lo que cubre un círculo. */
   circulo(x: number, y: number, r: number): void {
     for (let j = 0; j < this.alto; j++) for (let i = 0; i < this.ancho; i++) {

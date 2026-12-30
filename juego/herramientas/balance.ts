@@ -90,7 +90,7 @@ for (const { id, e, j, n: extra, p } of pruebas) {
       est += r.estrellas;
       toma += r.toma ?? 0;
     }
-    const marca = MISIONES.find((m) => m.id === id)?.marca ?? 90;
+    const marca = MISIONES.find((m) => m.id === id)?.marca ?? 100;
     const nombre = Object.entries(e.tropas).map(([k, n]) => `${n} ${k}`).join(', ') + ` nv${Object.values(e.niveles)[0]}` + [...e.dragones.map((d) => ` +${d.especie}${d.nivel}`), ...(e.heroes ?? []).map((h) => ` *${h.id}${h.nivel}`)].join('') + (p ? `  (toma ${Math.round((toma / VECES) * 100)}%)` : '');
     console.log((id + (extra ?? '')).padEnd(11), `${Math.round((gana / VECES) * 100)}%`.padStart(5), `${(t / VECES).toFixed(0)} s (${marca})`.padStart(13), `${Math.round((bajas / VECES) * 100)}%`.padStart(8), (est / VECES).toFixed(1).padStart(9), String(cupo(e)).padStart(6), ' ', nombre);
   }

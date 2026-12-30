@@ -22,6 +22,8 @@ export class Gestos {
   alMantener: ((x: number, y: number) => boolean) | null = null;
   /** si devuelve true al empezar, el dedo arrastra una cosa y no la cámara */
   alArrastrar: ((fase: 'empieza' | 'sigue' | 'termina', x: number, y: number) => boolean) | null = null;
+  /** el dedo movió o acercó la vista */
+  alMover: (() => void) | null = null;
   private vx = 0;
   private vy = 0;
   private abajo: { x: number; y: number; t: number; movido: boolean; captura: boolean; mantenido: boolean } | null = null;
@@ -56,6 +58,7 @@ export class Gestos {
     this.x = mx - (px - this.W / 2) / this.zoom;
     this.y = my - (py - this.H / 2) / this.zoom;
     this.viaje = null;
+    this.alMover?.();
   }
 
   irA(x: number, y: number, zoom = this.zoom, dura = 450) {
@@ -112,6 +115,7 @@ export class Gestos {
     q.x = p.x;
     q.y = p.y;
     q.t = performance.now();
+    this.alMover?.();
   }
 
   private sube(p: Phaser.Input.Pointer) {

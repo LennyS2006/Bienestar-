@@ -87,6 +87,15 @@ export interface Amigo {
 /** Dos posiciones en las listas de nombres. Así nadie puede escribir un nombre ofensivo. */
 export type NombreAldea = [number, number];
 
+/** Resecos que se instalaron al lado de la aldea. */
+export interface Campamento {
+  /** el medio del claro */
+  x: number;
+  y: number;
+  nivel: number;
+  desde: number;
+}
+
 export interface Estado {
   version: number;
   semilla: number;

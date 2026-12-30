@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { app, suena } from '../app';
+import { app } from '../app';
 import { EDIFICIOS } from '../datos/edificios';
 import { OBRAS } from '../datos/fortalezas';
 import { REGIONES } from '../datos/misiones';
@@ -11,13 +11,13 @@ import { Cielo, type Fuente } from './cielo';
 import { Combate } from './combate';
 import { fuenteCifras } from './fabricar';
 import { Gestos } from './gestos';
-import { DIBUJOS, ponPieza } from './hojas';
+import { ponPieza } from './hojas';
 import { Isla, dibujoDe } from './isla';
-import { aCasillaX, aCasillaY, aPantallaX, aPantallaY } from './iso';
+import { aCasillaX, aCasillaY, aPantallaX, aPantallaY, enPantalla } from './iso';
+import { Obras } from './obras';
 import { Piso } from './piso';
 import { Vivo } from './vivo';
 
-interface Obra extends Fuente { f: Figura; vivo: Vivo | null; x: number; golpe: number; humo: number; color: number }
 /** A quién se está por bajar. */
 export interface Chapa { t: string; dragon?: number }
 
@@ -37,16 +37,13 @@ export class Asalto extends Phaser.Scene {
   private aldea: Juego | null = null;
   private avisaLista!: () => void;
   private elegido: Chapa | null = null;
-  private obras = new Map<number, Obra>();
+  private obras!: Obras;
   private quietos: { img: Phaser.GameObjects.Image; dibujo: string; vivo: Vivo | null }[] = [];
   private piso!: Piso;
   private aire: Aire | null = null;
   private cielo!: Cielo;
   private zona!: Phaser.GameObjects.Graphics;
   private zonaVieja = '';
-  private nube!: Phaser.GameObjects.Particles.ParticleEmitter;
-  private monedas!: Phaser.GameObjects.Particles.ParticleEmitter;
-  private llamas!: Phaser.GameObjects.Particles.ParticleEmitter;
   private chorro = -1;
   private quejas = 0;
   private toque = 0;
@@ -58,7 +55,6 @@ export class Asalto extends Phaser.Scene {
   init(d: { b: Batalla; aldea?: Juego }) {
     this.b = d.b;
     this.aldea = d.aldea ?? null;
-    this.obras = new Map();
     this.quietos = [];
     this.elegido = null;
     this.zonaVieja = '';
@@ -73,18 +69,16 @@ export class Asalto extends Phaser.Scene {
     app.avisos.emitir('ambiente', {});
     const p = this.b.plano!, L = p.lado, liviano = app.ajustes.liviano;
     this.zona = this.add.graphics().setDepth(-857);
-    this.nube = this.add.particles(0, 0, 'bocanada', { emitting: false, lifespan: { min: 700, max: 1700 }, speed: { min: 20, max: 110 }, angle: { min: 190, max: 350 }, scale: { start: 0.4, end: 1.5 }, alpha: { start: 0.8, end: 0 }, rotate: { min: -40, max: 40 }, tint: 0xe6cfb0, gravityY: -14 }).setDepth(640);
-    this.monedas = this.add.particles(0, 0, 'iconos', { frame: 'i_moneda', emitting: false, lifespan: { min: 700, max: 1200 }, speed: { min: 180, max: 420 }, angle: { min: 230, max: 310 }, rotate: { start: 0, end: 360 }, scale: { start: 0.42, end: 0.26 }, alpha: { start: 1, end: 0, ease: 'Quint.easeIn' }, gravityY: 780 }).setDepth(736);
-    this.llamas = this.add.particles(0, 0, 'punto', { emitting: false, lifespan: { min: 380, max: 760 }, speedY: { min: -90, max: -40 }, speedX: { min: -14, max: 14 }, scale: { start: 0.62, end: 0 }, tint: [0xffd060, 0xff8a2a, 0xe0401c], blendMode: 'ADD' }).setDepth(601);
+    this.obras = new Obras(this, enPantalla);
     if (this.aldea) this.armarAldea(this.aldea, liviano);
     else this.armarFuerte(liviano);
     this.cielo = this.aldea ? new Cielo(this, { cielo: app.ajustes.cielo, clima: false, liviano }) : new Cielo(this, { cielo: false, clima: false, liviano, hora: HORA[p.region] });
     this.cielo.minimo = 0.52;
     this.combate = new Combate(this, this.b, {
-      punto: (x, y) => ({ sx: aPantallaX(x, y), sy: aPantallaY(x, y), prof: x - y }),
-      alCaer: (f) => this.derrumbar(f),
-      alGolpe: (f) => { const o = this.obras.get(f.id); if (o && o.golpe <= 0) o.golpe = 0.1; },
-      alto: (f) => { const o = this.obras.get(f.id); return o ? DIBUJOS[o.dibujo].ancla[1] * 0.9 : 70; },
+      punto: enPantalla,
+      alCaer: (f) => { this.obras.derrumbar(f); this.zonaVieja = ''; },
+      alGolpe: (f) => this.obras.golpe(f),
+      alto: (f) => this.obras.alto(f),
     });
 
     const m = L / 2, C = 1.5;
@@ -137,7 +131,7 @@ export class Asalto extends Phaser.Scene {
     };
     this.piso = new Piso(this, { x0: -16, y0: -16, w: L + 32, h: L + 32, mar: false, tipo, niebla: () => 0 }, { velo: 0.45, liviano, texturas: reg.texturas, brasa: reg.id === 'crater' ? 1 : reg.id === 'carbon' ? 0.4 : 0 });
     this.aire = new Aire(this, p.region, liviano);
-    for (const f of this.b.figuras) if (f.pieza !== undefined) this.poner(f, this.dibujoObra(f), reg.tinte);
+    for (const f of this.b.figuras) if (f.pieza !== undefined) this.obras.poner(f, this.dibujoObra(f), reg.tinte);
     // monte cerrado alrededor: por ahí no se entra
     const r = azar(n * 37), puestos: [number, number][] = [];
     for (let i = 0; i < 1500 && puestos.length < (liviano ? 80 : 150); i++) {
@@ -160,7 +154,7 @@ export class Asalto extends Phaser.Scene {
     for (const p of j.e.piezas) {
       if (p.obra === 'nueva') continue;
       const f = EDIFICIOS[p.t] && puesta.get(`${p.x},${p.y}`), d = dibujoDe(j, p);
-      if (f) { this.poner(f, d, 0xffffff); continue; }
+      if (f) { this.obras.poner(f, d); continue; }
       const [w, h] = j.tam(p), x = p.x + w / 2, y = p.y + h / 2, img = this.add.image(aPantallaX(x, y), aPantallaY(x, y), 'mundo', d).setDepth(x - y);
       ponPieza(img, d);
       this.quietos.push({ img, dibujo: d, vivo: Vivo.de(this, img, d) });
@@ -173,35 +167,6 @@ export class Asalto extends Phaser.Scene {
     const l = this.b.plano!.piezas, q = l[f.pieza!], hay = (dx: number, dy: number) => l.some((o) => o.t === q.t && o.x === q.x + dx && o.y === q.y + dy);
     const ex = hay(1, 0) || hay(-1, 0), ey = hay(0, 1) || hay(0, -1);
     return ex && !ey ? 'r_muro_x' : ey && !ex ? 'r_muro_y' : 'r_muro_torre';
-  }
-
-  private poner(f: Figura, dibujo: string, color: number) {
-    const x = aPantallaX(f.x, f.y), img = this.add.image(x, aPantallaY(f.x, f.y), 'mundo', 'barril').setDepth(f.x - f.y);
-    ponPieza(img, dibujo);
-    img.setTint(color);
-    this.obras.set(f.id, { f, img, dibujo, vivo: Vivo.de(this, img, dibujo), x, golpe: 0, humo: Math.random(), color });
-  }
-
-  private derrumbar(f: Figura) {
-    const o = this.obras.get(f.id);
-    if (!o) return;
-    this.obras.delete(f.id);
-    const { img } = o, y = img.y, ancho = (f.medio?.[0] ?? 0.5) * 2, lado = DIBUJOS.r_escombro?.casillas[0] ?? 2;
-    o.vivo?.destruir();
-    img.setTintMode(Phaser.TintModes.MULTIPLY).setTint(0xd8c0a8);
-    this.tweens.add({ targets: img, scaleY: 0.15, scaleX: 1.12, y: y + 12, alpha: 0, duration: 260, ease: 'Quad.easeIn', onComplete: () => img.destroy() });
-    if (this.textures.exists('fuerte')) {
-      const r = this.add.image(o.x, y, 'fuerte', 'r_escombro').setDepth(-846);
-      ponPieza(r, 'r_escombro');
-      r.setFlipX(f.id % 2 === 0).setAlpha(0).setScale((ancho / lado) * (f.clase === 'muralla' ? 0.9 : 1.02));
-      this.tweens.add({ targets: r, alpha: 1, delay: 140, duration: 200 });
-    }
-    const n = f.clase === 'muralla' ? 3 : 6 + Math.round(ancho * 4);
-    for (let i = 0; i < n; i++) this.nube.emitParticleAt(o.x + (Math.random() - 0.5) * ancho * 80, y - Math.random() * ancho * 26, 1);
-    const paga = OBRAS[f.tipo]?.botin ?? (['granero', 'mina', 'mercado', 'centro'].includes(f.tipo) ? 2 : 0);
-    if (paga >= 2) { this.monedas.explode(app.ajustes.liviano ? 8 : 16, o.x, y - 40); suena('moneda'); }
-    if (f.clase !== 'muralla') this.cameras.main.shake(180, 0.003 + ancho * 0.0008);
-    this.zonaVieja = '';
   }
 
   // ------------------------------------------------------------ bajar gente
@@ -218,7 +183,7 @@ export class Asalto extends Phaser.Scene {
 
   /** Marca dónde no se puede bajar. */
   private pintarZona() {
-    const ver = this.elegido !== null && !this.b.fin, firma = ver ? `si${this.obras.size}` : 'no';
+    const ver = this.elegido !== null && !this.b.fin, firma = ver ? `si${this.obras.cuantas}` : 'no';
     if (firma === this.zonaVieja) return;
     this.zonaVieja = firma;
     const g = this.zona.clear();
@@ -259,22 +224,8 @@ export class Asalto extends Phaser.Scene {
     this.combate.actualizar(dt);
     if (this.b.auto && this.b.empezo && !this.combate.pausa && t - this.toque > 3500) this.acompanar(t);
     this.pintarZona();
-    const s = dt / 1000, T = t / 1000;
-    for (const o of this.obras.values()) {
-      if (o.golpe > 0) {
-        o.golpe -= s;
-        const si = o.golpe > 0.045;
-        o.img.setTintMode(si ? Phaser.TintModes.FILL : Phaser.TintModes.MULTIPLY).setTint(si ? 0xffffff : o.color).setX(o.x + (o.golpe > 0 ? (Math.random() - 0.5) * 7 : 0));
-      }
-      o.vivo?.actualizar(T, dt);
-      const k = o.f.vida / o.f.max;
-      if (k < 0.5 && (o.humo -= s) <= 0) {
-        o.humo = 0.3 + Math.random() * 0.4;
-        const alto = DIBUJOS[o.dibujo].ancla[1], w = (o.f.medio?.[0] ?? 0.5) * 50;
-        this.nube.emitParticleAt(o.x + (Math.random() - 0.5) * w, o.img.y - alto * 0.55, 1);
-        if (k < 0.28 && o.f.clase !== 'muralla') this.llamas.explode(3, o.x + (Math.random() - 0.5) * w, o.img.y - alto * 0.35);
-      }
-    }
+    const T = t / 1000;
+    this.obras.actualizar(T, dt);
     for (const q of this.quietos) q.vivo?.actualizar(T, dt);
     this.gestos.actualizar(dt);
     this.aire?.actualizar();
@@ -283,7 +234,7 @@ export class Asalto extends Phaser.Scene {
   }
 
   private *fuentes(): Iterable<Fuente> {
-    yield* this.obras.values();
+    yield* this.obras.fuentes();
     yield* this.quietos;
   }
 

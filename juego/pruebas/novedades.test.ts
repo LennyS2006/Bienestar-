@@ -147,6 +147,7 @@ describe('enemigos nuevos', () => {
     const arma = () => {
       const b = new Batalla('salina-4', ej({ lancero: 8 }), 11), jefe = b.figuras.find((f) => f.tipo === 'tenaza')!;
       for (const f of b.figuras) if (f.bando === 1 && f !== jefe) f.vida = 0;
+      b.terreno.celdas.fill(0);
       b.figuras.filter((f) => f.bando === 0).forEach((f, i) => { f.x = jefe.x - 1.2 + Math.cos(i) * 0.6; f.y = jefe.y + Math.sin(i) * 0.8; f.vida = f.max = 1e5; });
       return b;
     };
@@ -159,14 +160,14 @@ describe('enemigos nuevos', () => {
       }
       throw new Error('el jefe nunca golpeó');
     };
-    const quietos = golpe(() => {}), vivos = golpe((b, x) => b.mover(x - 5, 0));
+    const quietos = golpe(() => {}), vivos = golpe((b, x, y) => b.mover(x - 4, y));
     expect(quietos.espera).toBeGreaterThan(1.4);
     expect(quietos.tocados).toBeGreaterThan(5);
     expect(vivos.tocados).toBeLessThan(quietos.tocados / 2);
   });
 
-  it('todas las misiones nuevas terminan sin romperse', () => {
-    for (const m of MISIONES.slice(12)) {
+  it.each([3, 4, 5])('las misiones nuevas terminan sin romperse: región %i', (region) => {
+    for (const m of MISIONES.filter((q) => q.region === region)) {
       const b = new Batalla(m.id, ej({ espadachina: 8, golem: 4, arquera: 14, curandera: 4, maga: 4 }, [dragon('estelaria', 6), dragon('morrena', 6, 2)], { niveles: { espadachina: 6, golem: 6, arquera: 6, maga: 6 }, heroes: [{ id: 'brisa', nivel: 9 }, { id: 'grumo', nivel: 9 }] }), 4);
       b.auto = true;
       while (!b.fin) { b.paso(); for (const f of b.figuras) if (!Number.isFinite(f.x + f.y + f.vida) || f.vida < 0) throw new Error(`${m.id}: ${f.tipo}`); }
@@ -180,7 +181,11 @@ describe('héroes', () => {
     for (const id of HEROE_IDS) {
       const b = new Batalla('cumbre-1', ej({ lancero: 12 }, [], { heroes: [{ id, nivel: 4 }] }), 5), h = b.heroes()[0];
       expect(b.poder(h), id).toBe(false);
-      for (let i = 0; i < 125; i++) b.paso();
+      const c = b.recorrido!.claros[1];
+      b.mover(c.x, c.y);
+      for (let i = 0; i < 600 && !b.paso().some((s) => s.q === 'dano'); i++);
+      for (let i = 0; i < 20; i++) b.paso();
+      h.recarga = 0;
       if (h.vida <= 0) h.vida = h.max;
       for (const f of b.figuras) if (f.bando === 0 && f.vida > 0) f.vida *= 0.5;
       const suma = (n: 0 | 1) => b.figuras.filter((f) => f.bando === n).reduce((s, f) => s + f.vida, 0), propia = suma(0), ajena = suma(1);

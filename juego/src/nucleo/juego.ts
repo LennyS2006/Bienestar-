@@ -35,6 +35,8 @@ export interface ResultadoBatalla {
   /** en un asalto: parte de la fortaleza que cayó, y parte del botín */
   toma?: number;
   botin?: number;
+  /** en una misión: encontraron la carreta perdida */
+  hallado?: boolean;
 }
 export interface Ganado { premio: Costo; xp: number; salvados: Partial<Record<TropaId, number>>; huevo?: Especie; primera: boolean; laureles?: number }
 
@@ -935,7 +937,7 @@ export class Juego {
         const antes = this.e.estrellas[r.mision] ?? 0;
         primera = antes === 0;
         this.e.estrellas[r.mision] = Math.max(antes, r.estrellas);
-        const k = primera ? 1 : 0.35;
+        const k = (primera ? 1 : 0.35) * (r.hallado ? 1.25 : 1);
         premio = Object.fromEntries(Object.entries(m.premio).filter(([q]) => primera || q !== 'brasa').map(([q, n]) => [q, Math.round(n * k)]));
         xp = Math.round(m.xp * (primera ? 1 : 0.3));
         if (primera && m.huevo) { huevo = m.huevo; this.e.huevos[huevo] = (this.e.huevos[huevo] ?? 0) + 1; }

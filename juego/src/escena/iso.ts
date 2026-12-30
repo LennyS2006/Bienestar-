@@ -23,3 +23,5 @@ export function rumbo(dx: number, dy: number, antes: number): number {
   if (Math.abs(dy) > 0.12 * l) abajo = dy > 0;
   return abajo ? (derecha ? SE : SO) : derecha ? NE : NO;
 }
+/** Un punto de la aldea en la pantalla, con el orden en que se dibuja. */
+export const enPantalla = (x: number, y: number) => ({ sx: aPantallaX(x, y), sy: aPantallaY(x, y), prof: x - y });

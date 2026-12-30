@@ -17,6 +17,7 @@ import { croquis } from './croquis';
 import { boton, cuenta, dib, estrellas, h, hoy, precio, retrato } from './dom';
 import type { Interfaz } from './interfaz';
 import { botinPosible, resumenEnemigos } from './mapa';
+import { Planito } from './planito';
 
 const PRONOSTICOS: [number, string, string][] = [[0.99, 'Van con ventaja', 'bien'], [0.7, 'Pelea favorable', 'bien'], [0.35, 'Pelea pareja', 'medio'], [0.01, 'Muy difícil', 'mal'], [-1, 'Así no alcanza', 'mal']];
 const reloj = (seg: number) => `${Math.floor(Math.max(0, seg) / 60)}:${String(Math.floor(Math.max(0, seg)) % 60).padStart(2, '0')}`;
@@ -43,6 +44,8 @@ export class BatallaUI {
   private plano: Plano | null = null;
   private rival: Rival | null = null;
   private firma = '';
+  private planito: Planito | null = null;
+  private vuelta = 0;
   private estrellasVistas = 0;
 
   constructor(private readonly ui: Interfaz) {}
@@ -163,7 +166,7 @@ export class BatallaUI {
     const s = app.motor.scene, k = 1 / app.motor.scale.zoom, ancha = innerWidth > innerHeight;
     try {
       soltarHojas(app.motor, b.tipos());
-      if (!defensa && !this.rival) await Promise.all([cargarSuelos(app.motor, Object.values(reg.texturas ?? {})), plano && cargarFuerte(app.motor)]);
+      if (!defensa && !this.rival) await Promise.all([cargarSuelos(app.motor, Object.values(reg.texturas ?? {})), cargarFuerte(app.motor)]);
       if (defensa) {
         await this.ui.aldea.defender(b);
         this.combate = this.ui.aldea.combate;
@@ -197,11 +200,14 @@ export class BatallaUI {
     q.alOleada = (n, de) => this.ui.aviso(`Oleada ${n} de ${de}`);
     q.alPoder = (f) => this.pasa(f);
     q.alJefe = (f, que) => { if (que === 'cae') this.ui.aviso(`¡Cayó ${nombreJefe(f)}!`, 'bien'); else for (const t of this.ui.unaVez('golpazo', [`¡Cuidado! ${nombreJefe(f)} va a golpear donde se pone rojo`])) this.ui.aviso(t, 'mal'); };
+    q.alDespertar = (ultimo) => this.ui.aviso(ultimo ? '¡Llegaste a su aldea! Derriba las chozas' : '¡Los vieron!', 'mal');
+    q.alHallar = () => this.ui.aviso('¡Una carreta perdida! El premio sube un cuarto', 'bien');
     if (plano) {
       this.ui.asalto.mostrarTodo();
       this.ui.asalto.alBajar = (bien) => { if (!bien) { this.ui.aviso('Ahí no se puede bajar: elige fuera de la zona roja', 'mal'); suena('no'); } else this.pintar(); };
       await this.ui.dialogo(this.ui.unaVez('asalto', ['Aquí mandas tú. Elige a alguien de abajo y toca el suelo, fuera de la zona roja: por ahí entra.', 'Si dejas el dedo apoyado, bajan uno detrás de otro. Con la mitad del lugar por el suelo ya ganas una estrella; hay otra por la Vasija y otra por tirarlo todo.']));
-    } else await this.ui.dialogo(this.ui.unaVez('batalla', ['Tu gente pelea por su cuenta. Toca el suelo para llevarla a otro lado, o toca a un Reseco para que todos vayan por él.', 'El humo de abajo se junta solo. Con él puedes animar a la tropa, lanzar un ollazo o pedirle un soplo a tu dragón.']));
+    } else if (b.recorrido) await this.ui.dialogo(this.ui.unaVez('camino', ['La aldea de los Resecos está en la otra punta de la isla. Toca un camino y tu gente va hasta ahí; si esperas un rato, siguen solos.', 'Arrastra el mapa para mirar qué hay más adelante. En los claros hay guardias, y a veces se puede dar la vuelta por otro lado.', 'Cuando se encuentran pelean por su cuenta: toca a un Reseco para que todos vayan por él, o el suelo para salir de ahí.', 'El humo de abajo se junta solo. Con él puedes animar a la tropa, lanzar un ollazo o pedirle un soplo a tu dragón.', 'Y fíjate en los desvíos: dicen que por esos bosques se perdió más de una carreta.']));
+    else await this.ui.dialogo(this.ui.unaVez('batalla', ['Tu gente pelea por su cuenta. Toca el suelo para llevarla a otro lado, o toca a un Reseco para que todos vayan por él.', 'El humo de abajo se junta solo. Con él puedes animar a la tropa, lanzar un ollazo o pedirle un soplo a tu dragón.']));
     if (b.heroes().length || b.reserva.some((x) => x.heroe)) await this.ui.dialogo(this.ui.unaVez('poder', ['Tu héroe tiene un poder propio. No gasta humo, pero después de usarlo hay que esperar un rato.']));
     q.pausa = false;
     if (plano) this.elegirChapa(this.barra!.querySelector<HTMLElement>('.chapa'));
@@ -212,11 +218,13 @@ export class BatallaUI {
 
   private armarBarra(): void {
     const b = this.b!;
+    this.planito = b.recorrido ? new Planito(b, (x, y) => this.ui.campo.mirar(x, y)) : null;
     this.barra = h('div', { class: `hud-batalla ${this.plano ? 'asalto' : ''}` },
       h('header', null, boton('Retirarse', () => this.salir(), { clase: 'chico claro' }),
         this.plano ? h('p', { class: 'marcador' }, h('span', { id: 'b-estrellas' }, estrellas(0, 20)), h('b', { id: 'b-parte' }, '0 %'), h('span', null, dib('i_reloj', 22), h('b', { id: 'b-tiempo' }, reloj(this.plano.tiempo))))
-          : h('p', { class: 'marcador' }, h('span', null, retrato('cardoncho', 30), h('b', { id: 'b-faltan' }, '0')), h('span', null, dib('i_reloj', 22), h('b', { id: 'b-tiempo' }, '0:00'))),
+          : h('p', { class: 'marcador' }, h('span', null, retrato('cardoncho', 30), h('b', { id: 'b-faltan' }, '0')), b.viaja && h('span', null, dib('r_choza', 26, 28), h('b', { id: 'b-chozas' }, '0')), h('span', null, dib('i_reloj', 22), h('b', { id: 'b-tiempo' }, '0:00'))),
         h('div', { class: 'junto' }, this.interruptor('Auto', () => this.auto, () => { this.auto = !this.auto; b.auto = this.auto; }), this.interruptor('×2', () => this.doble, () => { this.doble = !this.doble; this.combate!.velocidad = this.doble ? 2 : 1; })),
+        this.planito?.nodo,
         h('div', { class: 'jefe-barra oculta', id: 'b-jefe' }, h('b'), h('span', { class: 'barra' }, h('i')))),
       h('footer', null, this.plano ? h('div', { class: 'chapas', id: 'b-chapas' }) : null,
         h('div', { class: 'humo', role: 'img', 'aria-label': 'Humo' }, dib('i_humo', 30), h('span', { class: 'tubo' }, h('i', { id: 'b-humo' }), Array.from({ length: HUMO_MAX - 1 }, () => h('s'))), h('b', { id: 'b-humo-n' }, '0')),
@@ -285,13 +293,14 @@ export class BatallaUI {
       pon('b-parte', `${Math.floor(b.parteTomada() * 100)} %`);
       const n = b.contarTomas();
       if (n > this.estrellasVistas) { this.estrellasVistas = n; document.getElementById('b-estrellas')!.replaceChildren(estrellas(n, 20)); suena('estrella'); if (app.ajustes.vibrar) vibra(true); this.ui.aviso(n === 3 ? '¡Tres estrellas!' : n === 2 ? '¡Segunda estrella!' : '¡Primera estrella!', 'bien'); }
-    } else { pon('b-faltan', String(b.faltan())); pon('b-tiempo', reloj(b.t)); }
+    } else { pon('b-faltan', String(b.faltan())); pon('b-chozas', String(b.chozas())); pon('b-tiempo', reloj(b.t)); }
     document.getElementById('b-humo')!.style.transform = `scaleX(${(b.humo / HUMO_MAX).toFixed(3)})`;
     pon('b-humo-n', String(Math.floor(b.humo)));
     const firma = `${b.reserva.length}|${[...b.heroes(), ...b.dragones()].map((f) => f.id).join()}`;
     if (firma !== this.firma) { this.firma = firma; this.armarPoderes(); if (this.plano) this.armarChapas(); }
-    const jefe = b.figuras.find((f) => f.bando === 1 && f.c.jefe && f.vida > 0), caja = document.getElementById('b-jefe')!;
+    const jefe = b.figuras.find((f) => f.bando === 1 && f.c.jefe && f.vida > 0 && !b.duerme(f)), caja = document.getElementById('b-jefe')!;
     caja.classList.toggle('oculta', !jefe);
+    if (this.planito && ++this.vuelta % 3 === 0) this.planito.pintar();
     if (jefe) { caja.querySelector('b')!.textContent = nombreJefe(jefe); caja.querySelector('i')!.style.transform = `scaleX(${(jefe.vida / jefe.max).toFixed(3)})`; }
     for (const e of this.barra.querySelectorAll<HTMLElement>('.poder')) {
       const id = e.dataset.id!, quien = /^[dh]\d/.test(id) ? b.figuras.find((f) => f.id === Number(id.slice(1))) : null, heroe = id.startsWith('h');

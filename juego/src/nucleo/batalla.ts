@@ -1,18 +1,22 @@
 import { CRECE, EDIFICIOS } from '../datos/edificios';
 import { OBRAS, type Plano } from '../datos/fortalezas';
-import { REGIONES, grietaHonda, misionPorId, oleadas, type Mision } from '../datos/misiones';
+import { grietaHonda, misionPorId, oleadas, type Mision } from '../datos/misiones';
 import { AMABLES, DRAGONES, HEROES, RESECOS, TROPAS, type Combate, type DatosHeroe, type TipoSoplo } from '../datos/tropas';
 import { fuerzaDragon, fuerzaHeroe, fuerzaNivel, type Juego, type ResultadoBatalla } from './juego';
 import { LADO, casilla } from './mundo';
+import { girar, recorridoDe, type Recorrido } from './recorrido';
 import { Terreno } from './terreno';
-import type { Dragon, Especie, HeroeId, ResecoId, TropaId } from './tipos';
+import type { Campamento, Dragon, Especie, HeroeId, ResecoId, TropaId } from './tipos';
 import { azar, entre } from './util';
 
 /** La batalla avanza a paso fijo: con la misma semilla y las mismas órdenes siempre termina igual. */
 export const PASO = 0.05;
-/** Tamaño del campo de una misión: de la aldea (x = 0) hacia los Resecos (x = LARGO). */
-export const LARGO = 17;
-export const ANCHO = 8;
+/** Caminando todos juntos, sin nadie enfrente, van a este paso: así llegan al mismo tiempo. */
+const MARCHA = 3;
+/** a esta distancia un guardia dormido se despierta, y a esta otra la gente deja de caminar y se prepara */
+const OIDO = 5.3, VISTA = 6.4;
+/** hasta dónde se puede tirar una olla desde donde está la gente */
+const TIRO_OLLA = 8.5;
 /** El golpe cae en el cuarto cuadro de la animación (0,3 s) y todo el gesto dura 0,6 s. */
 const GOLPE = 0.3;
 const GESTO = 0.6;
@@ -21,6 +25,8 @@ export const CUESTA = { soplo: 5, animo: 3, ollazo: 4 };
 const VELOCIDAD = { flecha: 11, olla: 5.5, humo: 7, fuego: 8, sal: 9 };
 /** un héroe no puede usar su poder apenas empieza */
 const PRIMER_PODER = 6;
+/** segundos que espera la gente antes de seguir camino sola */
+const ESPERA = 5;
 /** lo que «cuesta» en casillas romper un tramo de muralla en lugar de rodearla */
 const ROMPER = 6;
 
@@ -53,7 +59,7 @@ export interface Figura {
   espera: number;
   /** cuánto corrió desde el último golpe */
   corrida: number;
-  orden: { x: number; y: number; hasta: number } | null;
+  orden: { x: number; y: number; hasta: number; marcha?: boolean } | null;
   escudo: number;
   hasta: { lento: number; hielo: number; ciego: number; animo: number; escudo: number; mareo: number; reto: number };
   ruta: [number, number][];
@@ -76,6 +82,10 @@ export interface Figura {
   medio?: [number, number];
   /** puesto que cuida un guardia */
   puesto?: [number, number];
+  /** con quiénes está: si uno se despierta, se despiertan todos */
+  grupo?: number;
+  /** celdas que tapa, para dejarlas libres cuando caiga */
+  ocupa?: number[];
   /** posición en la lista de piezas de un asalto */
   pieza?: number;
 }
@@ -114,9 +124,10 @@ export type Suceso =
   | { q: 'baja'; f: Figura }
   | { q: 'animo' }
   | { q: 'oleada'; n: number; de: number }
+  | { q: 'despierta'; grupo: number; ultimo: boolean }
+  | { q: 'hallazgo'; x: number; y: number }
   | { q: 'fin'; gana: boolean };
 
-export interface Estorbo { t: string; x: number; y: number; r: number }
 export interface Ejercito {
   tropas: Partial<Record<TropaId, number>>;
   dragones: Dragon[];
@@ -127,6 +138,9 @@ export interface Ejercito {
 interface Listo { t: string; radio: number; c: Combate; clase: Clase; fuerza: number; dragon?: number; heroe?: HeroeId }
 
 const fuerzaReseco = (nivel: number) => 1 + 0.2 * (nivel - 1);
+const NADA: Combate = { nombre: '', vida: 1, dano: 0, alcance: 0, cadencia: 9, vel: 0, radio: 0.5 };
+/** qué guardias quedan en cada claro del camino: el resto espera en la aldea */
+const REPARTO: Record<number, number>[] = [{}, { 2: 0, 6: 0 }, { 2: 0, 6: 0, 4: 1, 8: 1 }];
 
 export class Batalla {
   t = 0;
@@ -134,7 +148,6 @@ export class Batalla {
   readonly figuras: Figura[] = [];
   readonly tiros: Tiro[] = [];
   readonly golpes: Aviso[] = [];
-  readonly estorbos: Estorbo[] = [];
   /** por dónde salen los Resecos en una defensa */
   readonly grietas: [number, number][] = [];
   terreno: Terreno;
@@ -144,7 +157,23 @@ export class Batalla {
   foco: Figura | null = null;
   centro: Figura | null = null;
   readonly mision: Mision | null;
+  /** el camino de una misión */
+  readonly recorrido: Recorrido | null = null;
+  /** un campamento de Resecos cerca de la aldea */
+  readonly campamento: Campamento | null = null;
+  /** lugares a los que hay que llegar, en orden */
+  paradas: { x: number; y: number; r: number }[] = [];
+  /** cuál toca ahora */
+  parada = 0;
+  /** segundos que lleva la gente sin pelear ni caminar */
+  quietos = 0;
+  /** alguien pasó por la carreta perdida */
+  hallado = false;
   readonly id: string;
+  /** grupos de Resecos que todavía no vieron a nadie */
+  private readonly dormidos = new Set<number>();
+  /** momento en que se despertó la aldea enemiga */
+  private alarma = -1;
   private sucesos: Suceso[] = [];
   private pendientes: { seg: number; tipo: ResecoId; n: number; nivel: number; oleada?: number }[] = [];
   private r: () => number;
@@ -174,8 +203,9 @@ export class Batalla {
       this.terreno = new Terreno(plano.lado, plano.lado);
       this.armarAsalto(plano);
     } else if (this.mision) {
-      this.terreno = new Terreno(LARGO * 2, ANCHO * 2, 0.5, 0, -ANCHO / 2);
-      this.armarCampo(this.mision);
+      this.recorrido = recorridoDe(this.mision);
+      this.terreno = this.recorrido.terreno();
+      this.armarCampo(this.mision, this.recorrido);
     } else {
       this.terreno = new Terreno(LADO, LADO);
       this.armarAldea(juego!);
@@ -196,25 +226,53 @@ export class Batalla {
     return f;
   }
 
-  private armarCampo(m: Mision): void {
-    const r = this.r;
-    const tipos = REGIONES[m.region].estorbos;
-    const angosto = m.id === 'cumbre-2';
-    for (let k = 0, i = 0; k < m.estorbos && i < 300; i++) {
-      const x = angosto ? 7.6 + (k % 2) * 0.9 + r() * 0.3 : 5.6 + r() * 4.8;
-      const lado = k % 2 ? 1 : -1;
-      const y = angosto ? lado * (1.7 + Math.floor(k / 2) * 0.95 * 0.55 + r() * 0.2) : (r() - 0.5) * (ANCHO - 0.8);
-      if (Math.abs(y) > ANCHO / 2 - 0.2 || this.estorbos.some((e) => Math.hypot(e.x - x, e.y - y) < (angosto ? 0.7 : 1.5))) continue;
-      this.estorbos.push({ t: tipos[Math.floor(r() * tipos.length)], x, y, r: 0.42 });
-      k++;
+  /** La gente desembarca en una punta de la isla; en la otra está la aldea de los Resecos. */
+  private armarCampo(m: Mision, q: Recorrido): void {
+    const e = q.entrada;
+    this.enFilas(this.listaPropia().map((t) => ({ t, radio: t.radio })), 2.6, -1, (t, fx, fy) => {
+      const [u, v] = girar(fx, fy, q.salida), [x, y] = this.terreno.libreCerca(e.x + u, e.y + v, 6) ?? [e.x, e.y], f = this.propia(t, x, y);
+      [f.mx, f.my] = girar(1, 0, q.salida);
+    }, 6);
+    this.paradas = q.claros.slice(1);
+    const guardias = q.claros.slice(1, -1), ultimo = guardias.length + 1, a = q.aldea;
+    const enAldea: ResecoId[] = [], enClaro = guardias.map((): ResecoId[] => []);
+    let i = 0;
+    for (const [t, n] of m.enemigos) for (let k = 0; k < n; k++) {
+      const g = RESECOS[t].jefe ? undefined : REPARTO[guardias.length][i++ % 9];
+      (g === undefined ? enAldea : enClaro[g]).push(t);
     }
-    for (const e of this.estorbos) this.terreno.circulo(e.x, e.y, e.r + 0.12);
-
-    this.formar(3.9, 0, -1);
-    const puestos: [ResecoId, number][] = m.enemigos.flatMap(([t, n]) => Array.from({ length: n }, () => [t, 0] as [ResecoId, number]));
-    puestos.sort((a, b) => this.fila(RESECOS[a[0]]) - this.fila(RESECOS[b[0]]));
-    this.enFilas(puestos.map(([t]) => ({ t, radio: RESECOS[t].radio })), 11.6, 1, (t, x, y) => this.reseco(t, x, y, m.nivel));
+    for (const c of q.casas) this.levantar(c.t, c.x, c.y, [c.r, c.r], m.nivel, ultimo);
+    const orden = (l: ResecoId[]) => l.sort((x, y) => this.fila(RESECOS[x]) - this.fila(RESECOS[y]));
+    // alrededor de la fogata, los más duros del lado por donde se llega
+    enClaro.forEach((l, g) => {
+      const c = guardias[g], [px, py] = q.senda[Math.max(0, q.cerca(c.x, c.y) - 8)], desde = Math.atan2(py - c.y, px - c.x);
+      orden(l).forEach((t, k) => {
+        const giro = desde + (k % 2 ? 1 : -1) * Math.ceil((k % 8) / 2) * 0.76, d = 1.4 + Math.floor(k / 8) * 0.85;
+        this.apostar(t, c.x + Math.cos(giro) * d, c.y + Math.sin(giro) * d, m.nivel, g + 1, desde);
+      });
+    });
+    this.enFilas(orden(enAldea).map((t) => ({ t, radio: RESECOS[t].radio })), -2.5, 1, (t, x, y) => { const [u, v] = girar(x, y, q.rumbo); this.apostar(t, a.x + u, a.y + v, m.nivel, ultimo, q.rumbo + Math.PI); }, 7);
     for (const [seg, tipo, n] of m.refuerzos ?? []) this.pendientes.push({ seg, tipo, n, nivel: m.nivel });
+  }
+
+  /** Un Reseco que cuida un lugar, y no se mueve hasta que alguien se acerca. */
+  private apostar(t: ResecoId, x: number, y: number, nivel: number, grupo: number, mira: number): void {
+    const p = this.terreno.libreCerca(x, y, 4) ?? [x, y], f = this.reseco(t, p[0], p[1], nivel);
+    f.puesto = p;
+    [f.mx, f.my] = girar(1, 0, mira);
+    f.grupo = grupo;
+    this.dormidos.add(grupo);
+  }
+
+  /** Una construcción de los Resecos: no deja pasar hasta que la tiran abajo. */
+  private levantar(t: string, x: number, y: number, medio: [number, number], nivel: number, grupo: number): void {
+    const o = OBRAS[t], c: Combate = { ...NADA, nombre: o.nombre, vida: o.vida * 0.55, radio: medio[0] };
+    if (o.ataque) Object.assign(c, { dano: o.ataque.dano, alcance: o.ataque.alcance, cadencia: o.ataque.cadencia, proyectil: o.ataque.proyectil, area: o.ataque.radio, minimo: o.ataque.minimo });
+    const f = this.nueva(1, o.clase === 'muralla' ? 'muralla' : o.ataque ? 'torre' : 'obra', t, c, x, y, fuerzaReseco(nivel));
+    f.medio = medio;
+    f.grupo = grupo;
+    f.ocupa = this.terreno.bajo(x, y, medio[0], medio[1]);
+    for (const q of f.ocupa) this.terreno.celdas[q] = 1;
   }
 
   private reseco(tipo: ResecoId | TropaId, x: number, y: number, nivel: number): Figura {
@@ -226,12 +284,12 @@ export class Batalla {
     return c.cura ? 3 : c.alcance > 5 ? 4 : c.alcance > 2 ? 2 : c.vida > 400 ? 0 : 1;
   }
 
-  private enFilas<T>(lista: { t: T; radio: number }[], x0: number, sentido: number, poner: (t: T, x: number, y: number) => void): void {
+  private enFilas<T>(lista: { t: T; radio: number }[], x0: number, sentido: number, poner: (t: T, x: number, y: number) => void, ancho: number): void {
     let x = x0;
     for (let i = 0; i < lista.length;) {
       const fila: typeof lista = [];
       let largo = 0;
-      while (i < lista.length && largo + lista[i].radio * 2 + 0.25 <= ANCHO - 1 && fila.length < 7) { largo += lista[i].radio * 2 + 0.25; fila.push(lista[i++]); }
+      while (i < lista.length && largo + lista[i].radio * 2 + 0.25 <= ancho && fila.length < 7) { largo += lista[i].radio * 2 + 0.25; fila.push(lista[i++]); }
       let y = -largo / 2;
       const hondo = Math.max(...fila.map((f) => f.radio));
       for (const f of fila) {
@@ -254,10 +312,6 @@ export class Batalla {
     return l.sort((a, b) => this.fila(a.c) - this.fila(b.c));
   }
 
-  private formar(x: number, y: number, sentido: number): void {
-    this.enFilas(this.listaPropia().map((q) => ({ t: q, radio: q.radio })), x, sentido, (q, fx, fy) => { this.propia(q, Math.max(0.4, fx), y + fy); });
-  }
-
   private propia(q: Listo, x: number, y: number): Figura {
     const f = this.nueva(0, q.clase, q.t, q.c, x, y, q.fuerza);
     f.dragon = q.dragon;
@@ -270,7 +324,7 @@ export class Batalla {
   private armarAsalto(p: Plano): void {
     this.empezo = false;
     this.humo = 6;
-    const k = fuerzaReseco(p.nivel), nada: Combate = { nombre: '', vida: 1, dano: 0, alcance: 0, cadencia: 9, vel: 0, radio: 0.5 };
+    const k = fuerzaReseco(p.nivel);
     for (let y = 0; y < p.lado; y++) for (let x = 0; x < p.lado; x++) if (p.solido(x, y)) this.terreno.pon(x + 0.5, y + 0.5, 1);
     p.piezas.forEach((q, i) => {
       const o = OBRAS[q.t], ed = EDIFICIOS[q.t];
@@ -278,7 +332,7 @@ export class Batalla {
       const muro = o ? o.clase === 'muralla' : q.t === 'muralla';
       for (let b = 0; b < q.h; b++) for (let a = 0; a < q.w; a++) this.terreno.pon(q.x + a + 0.5, q.y + b + 0.5, muro ? 2 : 1);
       const ata = o ? o.ataque : ed.ataque, fd = o ? k : CRECE.dano[q.n - 1], salta = o ? undefined : ed.ataque?.salta;
-      const c: Combate = { ...nada, nombre: (o ?? ed).nombre, vida: o ? o.vida : ed.vida * CRECE.vida[q.n - 1], radio: q.w / 2 };
+      const c: Combate = { ...NADA, nombre: (o ?? ed).nombre, vida: o ? o.vida : ed.vida * CRECE.vida[q.n - 1], radio: q.w / 2 };
       if (ata) Object.assign(c, { dano: ata.dano * (o ? 1 : fd), alcance: ata.alcance, cadencia: ata.cadencia, proyectil: ata.proyectil, area: ata.radio, minimo: o?.ataque?.minimo, salta });
       const clase: Clase = muro ? 'muralla' : (o ? o.clase === 'nucleo' : q.t === 'centro') ? 'centro' : ata ? 'torre' : 'obra';
       const f = this.nueva(1, clase, q.t, c, q.x + q.w / 2, q.y + q.h / 2, o ? k : 1);
@@ -383,18 +437,17 @@ export class Batalla {
       const llano = p && ['flores_a', 'flores_b'].includes(p.t);
       if (!j.abierta(x, y) || j.suelo(x, y).startsWith('agua') || (p && !llano)) this.terreno.celdas[casilla(x, y)] = p?.t === 'muralla' && !p.obra ? 2 : 1;
     }
-    const nada: Combate = { nombre: '', vida: 1, dano: 0, alcance: 0, cadencia: 9, vel: 0, radio: 0.5 };
     for (const p of j.e.piezas) {
       if (p.obra === 'nueva') continue;
       const ed = EDIFICIOS[p.t];
       if (!ed) continue;
       const [w, h] = ed.casillas;
       const x = p.x + w / 2, y = p.y + h / 2, vida = ed.vida * CRECE.vida[p.n - 1];
-      if (p.t === 'centro') this.centro = this.nueva(0, 'centro', p.t, { ...nada, nombre: ed.nombre, vida, radio: 2 }, x, y, 1);
-      else if (p.t === 'muralla') this.nueva(0, 'muralla', p.t, { ...nada, nombre: ed.nombre, vida }, x, y, 1);
+      if (p.t === 'centro') this.centro = this.nueva(0, 'centro', p.t, { ...NADA, nombre: ed.nombre, vida, radio: 2 }, x, y, 1);
+      else if (p.t === 'muralla') this.nueva(0, 'muralla', p.t, { ...NADA, nombre: ed.nombre, vida }, x, y, 1);
       else if (ed.ataque) {
         const a = ed.ataque;
-        this.nueva(0, 'torre', p.t, { ...nada, nombre: ed.nombre, vida, dano: a.dano * CRECE.dano[p.n - 1], alcance: a.alcance, cadencia: a.cadencia, proyectil: a.proyectil, area: a.radio, salta: a.salta, radio: w / 2 }, x, y, 1);
+        this.nueva(0, 'torre', p.t, { ...NADA, nombre: ed.nombre, vida, dano: a.dano * CRECE.dano[p.n - 1], alcance: a.alcance, cadencia: a.cadencia, proyectil: a.proyectil, area: a.radio, salta: a.salta, radio: w / 2 }, x, y, 1);
       }
     }
     // la gente espera en la plaza, delante de la Gran Tinaja
@@ -432,22 +485,113 @@ export class Batalla {
 
   /** Resecos que faltan vencer, contando los que todavía no llegan. */
   faltan(): number {
-    return this.figuras.filter((f) => f.bando === 1 && f.vida > 0).length + this.pendientes.reduce((s, p) => s + p.n, 0);
+    return this.figuras.filter((f) => f.bando === 1 && f.vida > 0 && f.c.vel > 0).length + this.pendientes.reduce((s, p) => s + p.n, 0);
   }
+
+  /** Construcciones de los Resecos que siguen en pie. */
+  chozas(): number { return this.figuras.filter((f) => f.bando === 1 && f.vida > 0 && f.medio && f.clase !== 'muralla').length; }
 
   // ------------------------------------------------------------ órdenes
 
-  /** Toda la gente va a un punto y, al llegar, vuelve a pelear por su cuenta. */
-  mover(x: number, y: number): void {
+  /** Quienes pueden caminar de los nuestros. */
+  gente(): Figura[] { return this.figuras.filter((f) => f.bando === 0 && f.vida > 0 && f.c.vel > 0); }
+
+  /** El medio del grupo. */
+  medio(): { x: number; y: number } {
+    const g = this.gente(), n = Math.max(1, g.length);
+    return { x: g.reduce((s, f) => s + f.x, 0) / n, y: g.reduce((s, f) => s + f.y, 0) / n };
+  }
+
+  /**
+   * Toda la gente va a un punto y, al llegar, vuelve a pelear por su cuenta.
+   * Si nadie los molesta van caminando juntos, y se detienen al encontrarse con alguien.
+   */
+  mover(x: number, y: number): boolean {
     this.foco = null;
-    const gente = this.figuras.filter((f) => f.bando === 0 && f.vida > 0 && f.c.vel > 0);
-    if (!gente.length) return;
-    const cx = gente.reduce((s, f) => s + f.x, 0) / gente.length, cy = gente.reduce((s, f) => s + f.y, 0) / gente.length;
+    const p = this.recorrido || this.campamento ? this.terreno.libreCerca(x, y, 3) : [x, y];
+    if (!p) return false;
+    this.partir(p[0], p[1], this.viaja && !this.hayPelea());
+    return true;
+  }
+
+  private partir(x: number, y: number, marcha: boolean): void {
+    const gente = this.gente(), c = this.medio(), via = marcha ? this.camino(x, y) : [];
     for (const f of gente) {
-      const dx = entre(f.x - cx, -1.6, 1.6), dy = entre(f.y - cy, -1.6, 1.6);
-      f.orden = { x: x + dx * 0.8, y: y + dy * 0.8, hasta: this.t + 9 };
+      const dx = entre(f.x - c.x, -1.6, 1.6), dy = entre(f.y - c.y, -1.6, 1.6);
+      const [ox, oy] = marcha ? this.terreno.libreCerca(x + dx * 0.8, y + dy * 0.8, 1.2) ?? [x, y] : [x + dx * 0.8, y + dy * 0.8];
+      f.orden = { x: ox, y: oy, hasta: this.t + (marcha ? 45 : 9), marcha };
       f.meta = null;
+      f.rutaEn = -9;
+      // en una marcha el camino se busca una sola vez para todos: cada quien lo toma desde donde lo ve
+      let k = -1;
+      for (let i = Math.min(via.length - 1, 14); i >= 0 && k < 0; i--) if (this.terreno.recto(f.x, f.y, via[i][0], via[i][1], 1)) k = i;
+      if (k >= 0) { f.ruta = [...via.slice(k), [ox, oy]]; f.rutaA = [ox, oy]; f.rutaEn = this.t + 40; }
     }
+    this.quietos = 0;
+  }
+
+  /** Por dónde se llega caminando desde donde está la gente. */
+  private camino(x: number, y: number): [number, number][] {
+    const c = this.medio(), f = this.gente().reduce<Figura | null>((m, g) => (!m || Math.hypot(g.x - c.x, g.y - c.y) < Math.hypot(m.x - c.x, m.y - c.y) ? g : m), null);
+    return f ? this.terreno.ruta(f.x, f.y, x, y, 0) : [];
+  }
+
+  /** El camino que falta hasta el próximo lugar con Resecos. */
+  porDonde(): [number, number][] {
+    const p = this.destino();
+    return p ? this.camino(p.x, p.y) : [];
+  }
+
+  /** El primer grupo que siga en pie: dormido, se va a su lugar; despierto, a quien esté más cerca. */
+  private destino(): { x: number; y: number } | null {
+    const quedan = this.figuras.filter((f) => f.bando === 1 && f.vida > 0 && f.clase !== 'muralla'), c = this.medio();
+    while (this.parada < this.paradas.length - 1 && !quedan.some((f) => f.grupo === this.parada + 1)) this.parada++;
+    if (!this.paradas.length) return null;
+    if (this.dormidos.has(this.parada + 1)) return this.paradas[this.parada];
+    return quedan.reduce<Figura | null>((m, g) => (!m || Math.hypot(g.x - c.x, g.y - c.y) < Math.hypot(m.x - c.x, m.y - c.y) ? g : m), null) ?? this.paradas[this.parada];
+  }
+
+  /** ¿Es de las peleas en las que hay que caminar hasta el enemigo? */
+  get viaja(): boolean { return this.recorrido !== null || this.campamento !== null; }
+
+  /** Hay un Reseco despierto cerca, o uno dormido al que ya se le ve la cara. */
+  private hayPelea(): boolean {
+    const g = this.gente();
+    return this.figuras.some((m) => m.bando === 1 && m.vida > 0 && m.c.vel > 0 && g.some((f) => (this.duerme(m) ? this.ve(f, m, VISTA) : Math.hypot(m.x - f.x, m.y - f.y) < 11)));
+  }
+
+  /** ¿Están cerca y sin árboles en el medio? */
+  private ve(a: Figura, b: Figura, hasta: number): boolean { return this.distancia(a, b) < hasta && this.terreno.recto(a.x, a.y, b.x, b.y, 1); }
+
+  /** ¿Todavía no se dio cuenta de que llegó alguien? */
+  duerme(f: Figura): boolean { return f.grupo !== undefined && this.dormidos.has(f.grupo); }
+
+  private despertar(grupo: number): void {
+    if (!this.dormidos.delete(grupo)) return;
+    for (const f of this.figuras) if (f.grupo === grupo) { f.puesto = undefined; f.piensa = this.r() * 0.35; }
+    const ultimo = !this.figuras.some((f) => f.grupo !== undefined && f.grupo > grupo);
+    if (ultimo) this.alarma = this.t;
+    this.sucesos.push({ q: 'despierta', grupo, ultimo });
+  }
+
+  /** Cuando no hay con quién pelear se sigue camino: enseguida en automático, y si no, después de esperar un rato. */
+  private guiar(): void {
+    const gente = this.gente();
+    if (!gente.length) return;
+    const q = this.recorrido?.carreta;
+    if (q && !this.hallado && gente.some((f) => Math.hypot(f.x - q[0], f.y - q[1]) < 1.7)) { this.hallado = true; this.sucesos.push({ q: 'hallazgo', x: q[0], y: q[1] }); }
+    if (this.hayPelea()) {
+      for (const f of gente) if (f.orden?.marcha) { f.orden = null; f.piensa = 0; }
+      this.quietos = 0;
+      return;
+    }
+    const yendo = gente.filter((f) => f.orden?.marcha);
+    if (yendo.length && yendo.length < gente.length * 0.35) for (const f of yendo) f.orden!.hasta = Math.min(f.orden!.hasta, this.t + 2.5);
+    if (gente.some((f) => f.orden || (f.meta && !f.c.cura))) { this.quietos = 0; return; }
+    this.quietos += PASO * 5;
+    if (this.quietos < (this.auto ? 0.3 : ESPERA)) return;
+    const p = this.destino();
+    if (p) this.partir(p.x, p.y, true);
   }
 
   /** Todos contra uno. */
@@ -482,8 +626,8 @@ export class Batalla {
     return mejor;
   }
 
-  /** En un asalto, los golpes en grupo también rompen edificios y murallas. */
-  private alcanzaArea(g: Figura): boolean { return this.plano !== null && g.bando === 1 && g.clase !== 'muralla'; }
+  /** Los golpes en grupo también rompen lo que levantaron los Resecos. */
+  private alcanzaArea(g: Figura): boolean { return g.medio !== undefined && g.bando === 1 && g.clase !== 'muralla'; }
 
   soplar(f: Figura): boolean {
     const p = this.puedeSoplar(f) ? this.puntoSoplo(f) : null;
@@ -498,7 +642,7 @@ export class Batalla {
     f.espera = f.c.cadencia;
     this.sucesos.push({ q: 'soplo', f, tipo: s.tipo, x: p.x, y: p.y, radio: s.radio }, { q: 'ataca', f });
     for (const g of [...this.figuras]) {
-      if (g.vida <= 0 || (g.c.vel <= 0 && !(this.plano && g.bando === 1)) || Math.hypot(g.x - p.x, g.y - p.y) > s.radio + g.c.radio) continue;
+      if (g.vida <= 0 || (g.c.vel <= 0 && !(g.medio && g.bando === 1)) || Math.hypot(g.x - p.x, g.y - p.y) > s.radio + g.c.radio) continue;
       if (g.bando === 0) {
         if (s.tipo === 'cura' || s.tipo === 'molde') this.curar(g, fuerza);
         if (s.tipo === 'corteza') this.escudar(g, fuerza, s.dura!);
@@ -569,7 +713,7 @@ export class Batalla {
     this.sucesos.push({ q: 'poder', f, tipo: p.tipo, x: q.x, y: q.y, radio: p.radio });
     if (p.tipo === 'llamarada') {
       this.gesticular(f, q.x, q.y);
-      for (const g of [...this.figuras]) if (g.bando === 1 && g.vida > 0 && (g.c.vel > 0 || this.plano) && Math.hypot(g.x - q.x, g.y - q.y) <= p.radio + g.c.radio) this.herir(g, fuerza, f);
+      for (const g of [...this.figuras]) if (g.bando === 1 && g.vida > 0 && (g.c.vel > 0 || g.medio) && Math.hypot(g.x - q.x, g.y - q.y) <= p.radio + g.c.radio) this.herir(g, fuerza, f);
     } else if (p.tipo === 'muralla') {
       for (const g of this.figuras) {
         if (g.vida <= 0 || g.c.vel <= 0 || Math.hypot(g.x - f.x, g.y - f.y) > p.radio) continue;
@@ -608,8 +752,11 @@ export class Batalla {
     return true;
   }
 
+  /** En un viaje la olla se tira desde donde está la gente. */
+  alcanzaOlla(x: number, y: number): boolean { return !this.viaja || this.gente().some((f) => Math.hypot(f.x - x, f.y - y) < TIRO_OLLA); }
+
   ollazo(x: number, y: number): boolean {
-    if (this.fin || this.humo < CUESTA.ollazo) return false;
+    if (this.fin || this.humo < CUESTA.ollazo || !this.alcanzaOlla(x, y)) return false;
     this.humo -= CUESTA.ollazo;
     const t: Tiro = { clase: 'olla', x0: x - 3, y0: y, x, y, t: 0, dura: 0.7, blanco: null, bando: 0, dano: this.poderOllazo, area: 1.7, frena: 0, de: null };
     this.tiros.push(t);
@@ -632,6 +779,7 @@ export class Batalla {
     this.t += PASO;
     this.humo = Math.min(HUMO_MAX, this.humo + PASO / 5);
     this.llegadas();
+    if (this.viaja && Math.round(this.t / PASO) % 5 === 0) this.guiar();
     if (this.auto) this.decidirSolo();
     for (const f of this.figuras) { f.ax = f.x; f.ay = f.y; }
     for (const f of [...this.figuras]) if (f.vida > 0) this.actuar(f);
@@ -692,14 +840,27 @@ export class Batalla {
       }
       return;
     }
+    if (this.viaja) {
+      // los refuerzos salen de las chozas que sigan en pie, después de la alarma
+      const casas = this.figuras.filter((f) => f.vida > 0 && f.clase === 'obra' && f.bando === 1), a = this.paradas[this.paradas.length - 1];
+      if (!casas.length) this.pendientes = [];
+      if (this.alarma < 0) return;
+      for (const p of this.pendientes.filter((q) => q.seg <= this.t - this.alarma)) {
+        this.pendientes.splice(this.pendientes.indexOf(p), 1);
+        for (let i = 0; i < p.n; i++) {
+          const c = casas[i % casas.length], d = Math.hypot(a.x - c.x, a.y - c.y) || 1, k = (c.medio![0] + 0.7) / d;
+          const f = this.reseco(p.tipo, c.x + (a.x - c.x) * k + (this.r() - 0.5) * 0.9, c.y + (a.y - c.y) * k + (this.r() - 0.5) * 0.9, p.nivel);
+          this.sucesos.push({ q: 'llega', f });
+        }
+      }
+      return;
+    }
     for (const p of this.pendientes.filter((q) => q.seg <= this.t)) {
       this.pendientes.splice(this.pendientes.indexOf(p), 1);
       if (p.oleada) this.sucesos.push({ q: 'oleada', n: p.oleada, de: this.totalOleadas });
       for (let i = 0; i < p.n; i++) {
-        const [gx, gy] = this.grietas.length ? this.grietas[(i + (p.oleada ?? 0)) % this.grietas.length] : [LARGO - 0.6, 0];
-        const f = this.grietas.length
-          ? this.reseco(p.tipo, gx + (this.r() - 0.5) * 0.8, gy + (this.r() - 0.5) * 0.8, p.nivel)
-          : this.reseco(p.tipo, gx - this.r() * 0.8, (this.r() - 0.5) * (ANCHO - 2), p.nivel);
+        const [gx, gy] = this.grietas[(i + (p.oleada ?? 0)) % this.grietas.length];
+        const f = this.reseco(p.tipo, gx + (this.r() - 0.5) * 0.8, gy + (this.r() - 0.5) * 0.8, p.nivel);
         this.sucesos.push({ q: 'llega', f });
       }
     }
@@ -720,7 +881,7 @@ export class Batalla {
       if (s.tipo === 'cura' || s.tipo === 'molde' ? cerca.some((g) => g.vida < g.max * 0.6) : cerca.length > 1 || p.vida > 300) { this.soplar(d); return; }
     }
     if (!this.dragones().some((d) => d.vida > 0) && this.humo >= CUESTA.ollazo) {
-      const e = this.figuras.filter((g) => g.bando === 1 && g.vida > 0 && g.clase !== 'muralla');
+      const e = this.figuras.filter((g) => g.bando === 1 && g.vida > 0 && g.clase !== 'muralla' && !this.duerme(g) && this.alcanzaOlla(g.x, g.y));
       const b = e.map((g) => ({ g, n: e.filter((o) => Math.hypot(o.x - g.x, o.y - g.y) < 1.5).length })).sort((a, c) => c.n - a.n)[0];
       if (b && (b.n > 1 || b.g.vida > 200)) this.ollazo(b.g.x, b.g.y);
     }
@@ -741,6 +902,13 @@ export class Batalla {
 
   private actuar(f: Figura): void {
     const h = f.hasta;
+    if (this.duerme(f)) {
+      f.piensa -= PASO;
+      if (f.piensa > 0) return;
+      f.piensa = 0.25;
+      if (this.figuras.some((g) => g.bando === 0 && g.vida > 0 && g.c.vel > 0 && this.ve(g, f, OIDO))) this.despertar(f.grupo!);
+      return;
+    }
     if (h.escudo <= this.t) f.escudo = 0;
     if (f.heroe) f.recarga = Math.max(0, f.recarga - PASO);
     if (h.hielo > this.t || h.mareo > this.t) { f.estado = 'quieto'; f.gesto = -1; return; }
@@ -777,8 +945,8 @@ export class Batalla {
 
     if (f.orden) {
       const o = f.orden;
-      if (Math.hypot(o.x - f.x, o.y - f.y) < 0.45 || o.hasta < this.t) f.orden = null;
-      else { this.avanzar(f, o.x, o.y, ritmo * lento); return; }
+      if (Math.hypot(o.x - f.x, o.y - f.y) < (o.marcha ? 0.7 : 0.45) || o.hasta < this.t) f.orden = null;
+      else { this.avanzar(f, o.x, o.y, ritmo * lento, o.marcha); return; }
     }
 
     f.piensa -= PASO;
@@ -853,7 +1021,8 @@ export class Batalla {
     const enemigos = this.figuras.filter((g) => g.bando !== f.bando && g.vida > 0 && (g.c.vel > 0 || f.clase === 'reseco'));
     if (f.bando === 0 && this.foco && this.foco.vida > 0 && f.c.vel > 0) return this.foco;
     if (this.plano && f.c.vel > 0) return f.bando ? this.guardia(f, enemigos) : this.asaltante(f);
-    if (this.centro && f.bando === 1) {
+    if (this.viaja && f.bando === 0 && f.c.vel > 0) return this.viajero(f, enemigos);
+    if (this.centro && f.bando === 1 && !this.viaja) {
       // en la aldea: primero quien moleste, después las torres cercanas, y si no, la Gran Tinaja
       const cerca = enemigos.filter((g) => (g.c.vel > 0 && this.distancia(f, g) < 3) || (g.clase === 'torre' && this.distancia(f, g) < 2.2));
       if (cerca.length) return this.masConveniente(f, cerca);
@@ -862,6 +1031,20 @@ export class Batalla {
     }
     const alcanzables = f.c.vel > 0 ? (this.centro ? enemigos.filter((g) => Math.hypot(g.x - this.centro!.x, g.y - this.centro!.y) < 9 || this.distancia(f, g) < 4) : enemigos) : enemigos.filter((g) => { const d = this.distancia(f, g); return d <= f.c.alcance && d >= (f.c.minimo ?? 0); });
     return this.masConveniente(f, alcanzables);
+  }
+
+  /** Quien va de camino pelea con lo que tenga a la vista, y si no queda nadie, contra las chozas. */
+  private viajero(f: Figura, enemigos: Figura[]): Figura | null {
+    const cerca = enemigos.filter((g) => (this.duerme(g) ? this.ve(f, g, VISTA + 0.8) : this.distancia(f, g) < 12));
+    if (cerca.length) return this.masConveniente(f, cerca);
+    if (f.meta?.medio && f.meta.vida > 0) return f.meta;
+    let mejor: Figura | null = null, valor = 9;
+    for (const g of this.figuras) {
+      if (g.bando !== 1 || g.vida <= 0 || !g.medio || g.clase === 'muralla') continue;
+      const v = this.distancia(f, g) - (g.clase === 'torre' ? 2 : 0) + ((f.id * 7 + g.id * 13) % 10) * 0.1;
+      if (v < valor) { valor = v; mejor = g; }
+    }
+    return mejor;
   }
 
   /** Quien defiende una fortaleza se queda en su puesto hasta que alguien se acerca. */
@@ -913,11 +1096,12 @@ export class Batalla {
   }
 
   /** Camina hacia un punto y esquiva lo que haya en medio. */
-  private avanzar(f: Figura, x: number, y: number, ritmo: number): void {
-    const vuela = f.c.vuela ?? false;
+  private avanzar(f: Figura, x: number, y: number, ritmo: number, marcha = false): void {
+    // de camino, hasta los dragones van por el sendero
+    const vuela = (f.c.vuela ?? false) && !marcha;
     let dx = x, dy = y;
     if (!vuela && !this.terreno.recto(f.x, f.y, x, y, f.bando ? 1 : 1)) {
-      const viejo = this.t - f.rutaEn > 0.9 || Math.hypot(f.rutaA[0] - x, f.rutaA[1] - y) > 1;
+      const viejo = this.t - f.rutaEn > (marcha ? 4 : 0.9) || Math.hypot(f.rutaA[0] - x, f.rutaA[1] - y) > 1;
       if (viejo) {
         f.ruta = this.terreno.ruta(f.x, f.y, x, y, this.rompe(f) ? (this.plano ? ROMPER : 5) : 0);
         f.rutaEn = this.t + this.r() * 0.2;
@@ -929,7 +1113,7 @@ export class Batalla {
     }
     const d = Math.hypot(dx - f.x, dy - f.y);
     if (d < 0.02) { f.estado = 'quieto'; return; }
-    const v = Math.min(d, f.c.vel * ritmo * PASO);
+    const v = Math.min(d, (marcha ? MARCHA : f.c.vel) * ritmo * PASO);
     f.mx = (dx - f.x) / d;
     f.my = (dy - f.y) / d;
     f.estado = 'anda';
@@ -947,14 +1131,15 @@ export class Batalla {
       if (!choca(nx, ny)) { f.x = nx; f.y = ny; }
       else if (!choca(nx, f.y)) f.x = nx;
       else if (!choca(f.x, ny)) f.y = ny;
+      else if (marcha) f.rutaEn = -9;
     }
     this.dentro(f);
   }
 
   private dentro(f: Figura): void {
-    const L = this.plano?.lado ?? (this.centro ? LADO : 0);
-    if (L) { f.x = entre(f.x, 0.3, L - 0.3); f.y = entre(f.y, 0.3, L - 0.3); }
-    else { f.x = entre(f.x, 0.3, LARGO - 0.3); f.y = entre(f.y, -ANCHO / 2 + 0.3, ANCHO / 2 - 0.3); }
+    const L = this.recorrido?.lado ?? this.plano?.lado ?? LADO;
+    f.x = entre(f.x, 0.3, L - 0.3);
+    f.y = entre(f.y, 0.3, L - 0.3);
   }
 
   private empujar(f: Figura, dx: number, dy: number): void {
@@ -1061,6 +1246,7 @@ export class Batalla {
 
   private herir(f: Figura, n: number, de: Figura | null, cuerpo = false): void {
     if (f.vida <= 0) return;
+    if (this.duerme(f)) this.despertar(f.grupo!);
     if (f.c.coraza) n = Math.max(n * 0.3, n - f.c.coraza);
     if (f.hasta.ciego > this.t) n *= 1.4;
     if (cuerpo && f.c.espinas && de && de.vida > 0) this.herir(de, n * f.c.espinas, null);
@@ -1105,8 +1291,11 @@ export class Batalla {
   /** Cae un edificio: el lugar queda libre para pasar y para bajar. */
   private despejar(f: Figura): void {
     const [w, h] = f.medio!;
-    for (let y = f.y - h + 0.5; y < f.y + h; y++) for (let x = f.x - w + 0.5; x < f.x + w; x++) this.terreno.pon(x, y, 0);
-    this.vedar();
+    if (f.ocupa) for (const c of f.ocupa) this.terreno.celdas[c] = 0;
+    else {
+      for (let y = f.y - h + 0.5; y < f.y + h; y++) for (let x = f.x - w + 0.5; x < f.x + w; x++) this.terreno.pon(x, y, 0);
+      this.vedar();
+    }
     for (const g of this.figuras) if (g.meta === f) { g.meta = null; g.rutaEn = -9; }
     if (f.clase !== 'muralla') this.humo = Math.min(HUMO_MAX, this.humo + 0.5);
   }
@@ -1119,10 +1308,10 @@ export class Batalla {
       return;
     }
     if (this.centro && this.centro.vida <= 0) { this.terminar(false); return; }
-    const quedan = this.figuras.some((f) => f.bando === 1 && f.vida > 0) || this.pendientes.length > 0;
+    const quedan = this.figuras.some((f) => f.bando === 1 && f.vida > 0 && f.clase !== 'muralla') || this.pendientes.length > 0;
     if (!quedan) this.terminar(true);
-    else if (!this.centro && !this.figuras.some((f) => f.bando === 0 && f.vida > 0 && f.c.vel > 0 && !f.c.cura)) this.terminar(false);
-    else if (this.t > 300) this.terminar(false);
+    else if (this.viaja && !this.figuras.some((f) => f.bando === 0 && f.vida > 0 && f.c.vel > 0 && !f.c.cura)) this.terminar(false);
+    else if (this.t > (this.viaja ? 480 : 300)) this.terminar(false);
   }
 
   private terminar(gana: boolean): void {
@@ -1166,7 +1355,7 @@ export class Batalla {
       mision: this.id, gana: this.fin?.gana ?? false, estrellas: this.estrellas(), caidos: this.caidos(),
       dragones: this.dragones().map((f) => ({ id: f.dragon!, cae: f.vida <= 0 })),
       heroes: this.heroes().map((f) => ({ id: f.heroe!, cae: f.vida <= 0 })),
-      toma: this.plano ? this.parteTomada() : undefined, botin: this.plano ? this.parteBotin() : undefined,
+      toma: this.plano ? this.parteTomada() : undefined, botin: this.plano ? this.parteBotin() : undefined, hallado: this.hallado || undefined,
     };
   }
 }

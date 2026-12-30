@@ -16,6 +16,8 @@ export interface Proyeccion {
   alGolpe?(f: Figura): void;
   /** a qué altura termina algo fijo, para poner su barra y para saber de dónde salen sus tiros */
   alto?(f: Figura): number;
+  /** encontraron la carreta perdida */
+  alHallar?(): void;
 }
 
 interface Cuerpo {
@@ -33,6 +35,8 @@ interface Cuerpo {
   baja: number;
   tinte: number;
   cuenta: Cifra | null;
+  /** segundos que le quedan del salto de sorpresa */
+  salta: number;
 }
 interface Cifra { t: Phaser.GameObjects.BitmapText; v: number; n: number; de: number }
 interface Vuelo { t: Tiro; s: Phaser.GameObjects.Image; desde: number; humo: number }
@@ -62,6 +66,9 @@ export class Combate {
   alPoder: ((f: Figura) => void) | null = null;
   /** un jefe anuncia un golpe, o cae */
   alJefe: ((f: Figura, que: 'avisa' | 'cae') => void) | null = null;
+  /** un grupo se dio cuenta de que llegó gente; `ultimo` si es el de su aldea */
+  alDespertar: ((ultimo: boolean) => void) | null = null;
+  alHallar: (() => void) | null = null;
   private acum = 0;
   private cuerpos = new Map<number, Cuerpo>();
   private vuelos: Vuelo[] = [];
@@ -120,7 +127,7 @@ export class Combate {
     if (f.c.vel <= 0) return null;
     const q = this.p.punto(f.x, f.y), talla = (TALLA[f.tipo] ?? 1) * f.talla;
     const c: Cuerpo = {
-      f, fila: f.bando ? SO : NE, col: 0, t: Math.random(), destello: 0, cae: -1, baja: 0, tinte: 0xffffff, cuenta: null, talla,
+      f, fila: f.bando ? SO : NE, col: 0, t: Math.random(), destello: 0, cae: -1, baja: 0, tinte: 0xffffff, cuenta: null, talla, salta: 0,
       alto: (DIBUJOS[f.tipo].ancla[1] - 6) * talla * (f.c.vuela && f.clase === 'dragon' ? 1.2 : 1),
       piso: this.e.add.image(q.sx, q.sy, 'anillo').setScale(f.c.radio * 0.86 * (f.c.jefe ? 1.35 : 1)).setTint(f.bando ? 0xe0412f : f.clase === 'heroe' ? 0xffc93a : 0x35c9b5).setAlpha(f.clase === 'heroe' ? 0.95 : 0.6).setDepth(-860),
       s: this.e.add.image(q.sx, q.sy, 'mundo', 'barril').setScale(talla).setDepth(q.prof),
@@ -136,7 +143,7 @@ export class Combate {
     if (this.pausa || this.b.fin) return;
     if (this.apuntando) {
       this.apuntando = false;
-      this.b.ollazo(x, y);
+      if (!this.b.ollazo(x, y)) suena('no');
       return;
     }
     // a lo cuadrado se le mide hasta el borde, no hasta el centro
@@ -148,10 +155,12 @@ export class Combate {
       const c = this.p.punto(cerca.f.x, cerca.f.y);
       this.aro(c.sx, c.sy, (cerca.f.medio?.[0] ?? 0.6) * 1.6, 0xff5a3c);
       suena('foco');
-    } else {
-      this.b.mover(x, y);
+    } else if (this.b.mover(x, y)) {
       this.aro(q.sx, q.sy, 1.1, 0x35c9b5);
       suena('marcha');
+    } else {
+      this.aro(q.sx, q.sy, 0.7, 0xd8301c, 260);
+      suena('no');
     }
   }
 
@@ -212,7 +221,7 @@ export class Combate {
       if (f.gesto >= 0) { a = 'ataca'; col = entre(Math.floor((f.gesto + k * PASO) * 10), 0, 5); }
       else if (vuela) col = Math.floor(c.t * (f.clase === 'dragon' ? 8 : 12)) % 6;
       else if (f.estado === 'anda') {
-        col = Math.floor(c.t * (6 + f.c.vel * 2.6)) % 6;
+        col = Math.floor(c.t * (6 + (f.orden?.marcha ? 2.6 : f.c.vel) * 2.6)) % 6;
         // los pesados levantan polvo al pisar
         if (col !== c.col && col % 3 === 0 && f.c.radio >= 0.42) this.polvo.emitParticleAt(q.sx + (Math.random() - 0.5) * 30, q.sy, f.c.jefe ? 4 : 1);
       }
@@ -221,6 +230,7 @@ export class Combate {
       let alza = 0;
       if (c.baja > 0) { c.baja -= seg; alza = (Math.max(0, c.baja) / BAJADA) ** 2 * 240; if (c.baja <= 0) { this.polvo.explode(9, q.sx, q.sy); this.aro(q.sx, q.sy, f.c.radio * 3, 0xffffff, 260); } }
       else if (this.final > 0 && this.b.fin?.gana && !f.bando && !vuela) alza = Math.abs(Math.sin(ahora * 7 + id)) * 16;
+      if (c.salta > 0) { c.salta -= seg; alza += Math.sin(entre(1 - c.salta / 0.36, 0, 1) * Math.PI) * 30; }
       s.setPosition(q.sx, q.sy - alza).setDepth(q.prof + (vuela ? 0.6 : 0));
       c.piso.setPosition(q.sx, q.sy);
       const t = f.hasta.hielo > t0 ? 0x86ccff : f.hasta.ciego > t0 ? 0xfff0a0 : f.hasta.lento > t0 ? 0xcaa6ff : 0xffffff;
@@ -353,15 +363,14 @@ export class Combate {
     c.t.setText(String(Math.round(c.n))).setScale(entre(0.55 + c.n / 260, 0.55, 1.05));
   }
 
-  /** Caja que ocupan quienes siguen en pie, para la cámara. */
-  encuadre(): { x0: number; y0: number; x1: number; y1: number } | null {
-    let v: { x0: number; y0: number; x1: number; y1: number } | null = null;
-    for (const { f, s } of this.cuerpos.values()) {
-      if (f.vida <= 0) continue;
-      if (!v) v = { x0: s.x, y0: s.y, x1: s.x, y1: s.y };
-      v.x0 = Math.min(v.x0, s.x); v.x1 = Math.max(v.x1, s.x); v.y0 = Math.min(v.y0, s.y); v.y1 = Math.max(v.y1, s.y);
-    }
-    return v;
+  /** Un grupo se dio cuenta de que llegó gente: pegan un salto y asoma una señal. */
+  private sorpresa(grupo: number): void {
+    let x = 0, y = 0, n = 0;
+    for (const c of this.cuerpos.values()) if (c.f.grupo === grupo && c.f.vida > 0) { c.salta = 0.36 + Math.random() * 0.12; const q = this.p.punto(c.f.x, c.f.y); x += q.sx; y += q.sy - c.alto; n++; }
+    if (!n) return;
+    const s = this.e.add.image(x / n, y / n - 40, 'burbujas', 'i_ataque').setOrigin(0.5, 0.92).setDepth(790).setScale(0);
+    this.e.tweens.add({ targets: s, scale: 1.05, duration: 260, ease: 'Back.easeOut', hold: 700, yoyo: true, onComplete: () => s.destroy() });
+    suena('foco');
   }
 
   // ------------------------------------------------------------ lo que pasa
@@ -378,6 +387,8 @@ export class Combate {
         break;
       }
       case 'cae': this.cae(s.f); break;
+      case 'despierta': this.sorpresa(s.grupo); this.alDespertar?.(s.ultimo); break;
+      case 'hallazgo': this.p.alHallar?.(); this.alHallar?.(); break;
       case 'quiebra': {
         const c = this.cuerpos.get(s.f.id);
         if (c) { this.astillas.setParticleTint(0xb8f0ff); this.astillas.explode(16, c.s.x, c.s.y - c.alto * 0.5); this.brillo.setParticleTint(0xffffff); this.brillo.explode(8, c.s.x, c.s.y - c.alto * 0.5); }
