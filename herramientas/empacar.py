@@ -7,7 +7,7 @@ import sys, os, json, glob, shutil
 from concurrent.futures import ProcessPoolExecutor
 from PIL import Image
 import imagequant, oxipng
-from limpieza import sin_motas
+from limpieza import limpio, sin_motas
 
 SRC, DST = sys.argv[1], sys.argv[2]
 HUELLA = {'muralla_puerta': [3, 1]}
@@ -20,7 +20,9 @@ def guarda(im, path, paleta=False):
 def mitad(im): return im.resize((im.width//2, im.height//2), Image.LANCZOS)
 
 def pieza(f):
-    M = json.load(open(f)); c, i = M['categoria'], M['id']; im = sin_motas(Image.open(f'{SRC}/hd/{c}/{i}.png')); assert im.size == (M['w'], M['h']), i
+    M = json.load(open(f)); c, i = M['categoria'], M['id']; im = Image.open(f'{SRC}/hd/{c}/{i}.png'); assert im.size == (M['w'], M['h']), i
+    if c not in ('terreno', 'iconos'): im, (x, y), (M['w'], M['h']) = limpio(im); M['ax'] -= x; M['ay'] -= y
+    else: im = sin_motas(im)
     guarda(im, f'{DST}/sprites/hd/{c}/{i}.png'); guarda(mitad(im), f'{DST}/sprites/sd/{c}/{i}.png')
     h = HUELLA.get(i, [M['casillas']]*2)
     R = dict(id=i, nombre=M['nombre'], categoria=c, casillas=h, sprite=dict(archivo=f'{c}/{i}.png', ancho=M['w'], alto=M['h'], ancla=[M['ax'], M['ay']]), animaciones={})
@@ -30,7 +32,8 @@ def pieza(f):
     if os.path.exists(r): guarda(sin_motas(Image.open(r)), f'{DST}/retratos/{c}/{i}.png', True); R['retrato'] = f'{c}/{i}.png'
     return R
 def hoja(f):
-    M = json.load(open(f)); c, n = M['categoria'], f"{M['id']}_{M['anim']}"; im = sin_motas(Image.open(f'{SRC}/hojas/{c}/{n}.png')); assert im.size == (M['w']*M['cuadros'], M['h']*4), n
+    M = json.load(open(f)); c, n = M['categoria'], f"{M['id']}_{M['anim']}"; im = Image.open(f'{SRC}/hojas/{c}/{n}.png'); assert im.size == (M['w']*M['cuadros'], M['h']*4), n
+    im, (x, y), (M['w'], M['h']) = limpio(im, M['cuadros'], 4); M['ax'] -= x; M['ay'] -= y
     guarda(im, f'{DST}/animaciones/hd/{c}/{n}.png', True); guarda(mitad(im), f'{DST}/animaciones/sd/{c}/{n}.png', True)
     return M['id'], M['anim'], dict(archivo=f'{c}/{n}.png', cuadro=[M['w'], M['h']], cuadros=M['cuadros'], fps=M['fps'], filas=list(M['filas']), ancla=[M['ax'], M['ay']])
 

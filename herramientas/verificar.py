@@ -5,6 +5,15 @@ from PIL import Image
 D = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'arte')
 C = json.load(open(f'{D}/catalogo.json')); mal = []; n = dict(sprites=0, hojas=0, modelos=0, atlas=0)
 def alfa(p): return np.asarray(Image.open(p).convert('RGBA'))[..., 3]
+def suelo(j, b):
+    """Altura del punto más bajo del modelo en su pose de reposo."""
+    def verts(k): a = j['accessors'][k]; v = j['bufferViews'][a['bufferView']]; return np.ndarray((a['count'], 3), '<f4', b, v.get('byteOffset', 0)+a.get('byteOffset', 0), (v.get('byteStride', 12), 4))
+    def baja(i, M):
+        d = j['nodes'][i]; x, y, z, w = d.get('rotation', (0, 0, 0, 1)); T = np.eye(4); T[:3, 3] = d.get('translation', (0, 0, 0))
+        T[:3, :3] = np.array([[1-2*(y*y+z*z), 2*(x*y-z*w), 2*(x*z+y*w)], [2*(x*y+z*w), 1-2*(x*x+z*z), 2*(y*z-x*w)], [2*(x*z-y*w), 2*(y*z+x*w), 1-2*(x*x+y*y)]])*d.get('scale', (1, 1, 1)); M = M @ T
+        L = [(verts(q['attributes']['POSITION']) @ M[1, :3]).min()+M[1, 3] for q in j['meshes'][d['mesh']]['primitives']] if 'mesh' in d else []
+        return min(L+[baja(h, M) for h in d.get('children', [])], default=9)
+    return min(baja(i, np.eye(4)) for i in j['scenes'][0]['nodes'])
 def nota(ok, *t):
     if not ok: mal.append(' '.join(map(str, t)))
 for p in C['piezas']:
@@ -14,7 +23,8 @@ for p in C['piezas']:
     if p['categoria'] == 'terreno' and not i.startswith('bloque'):      # el rombo debe quedar lleno para que no haya costuras
         yy, xx = np.mgrid[:a.shape[0], :a.shape[1]]; nota(a[abs(xx+.5-x)/128+abs(yy+.5-y)/64 <= .995].min() == 255, i, 'rombo con huecos')
     if 'modelo' in p:
-        g = open(f"{D}/modelos/{p['modelo']['archivo']}", 'rb').read(); n['modelos'] += 1; nota(g[:4] == b'glTF' and struct.unpack('<I', g[8:12])[0] == len(g), i, 'GLB roto'); j = json.loads(g[20:20+struct.unpack('<I', g[12:16])[0]]); nota({q['name'] for q in j.get('animations', [])} == set(p['animaciones']), i, 'animaciones del GLB', [q['name'] for q in j.get('animations', [])])
+        g = open(f"{D}/modelos/{p['modelo']['archivo']}", 'rb').read(); n['modelos'] += 1; nota(g[:4] == b'glTF' and struct.unpack('<I', g[8:12])[0] == len(g), i, 'GLB roto'); t = struct.unpack('<I', g[12:16])[0]; j = json.loads(g[20:20+t]); A = j.get('animations', []); nota({q['name'] for q in j.get('animations', [])} == set(p['animaciones']), i, 'animaciones del GLB', [q['name'] for q in j.get('animations', [])])
+        nota(len({tuple(sorted((c['target']['node'], c['target']['path']) for c in q['channels'])) for q in A}) < 2, i, 'las animaciones no mueven las mismas articulaciones'); y = suelo(j, g[28+t:]); nota(not A or abs(y) < .06, i, f'reposa a {y:.2f} del suelo')
         nota(all(abs(sum(j['accessors'][m['attributes']['POSITION']]['max'])) < 50 for q in j['meshes'] for m in q['primitives']), i, 'GLB con medidas raras')
     for k, h in p['animaciones'].items():
         w, t = h['cuadro']; a = alfa(f"{D}/animaciones/hd/{h['archivo']}"); n['hojas'] += 1; nota(a.shape == (t*4, w*h['cuadros']), i, k, 'medida de hoja'); nota(max(a.shape) <= 4096, i, k, 'hoja mayor que 4096', a.shape)

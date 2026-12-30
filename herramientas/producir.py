@@ -2,6 +2,7 @@
 
   python producir.py fijo  SALIDA id...     sprite HD + GLB (+ retrato si es figura)
   python producir.py anim  SALIDA id:anim   hoja 6 columnas x 4 filas (SO, SE, NE, NO)
+  python producir.py modelo SALIDA id...    solo el GLB
 Con «todo» en lugar de ids lista lo que hay.
 """
 import sys, json, os
@@ -20,19 +21,24 @@ def anims(id):
     return {'gente': ['camina', 'ataca'], 'resecos': ['camina', 'ataca'], 'animales': ['camina']}.get(c, [])
 
 def grabar_anims(lista):
-    """Una pista NLA por animación en cada articulación; el exportador las une por nombre."""
-    s = bpy.context.scene; s.render.fps = 24; reposo(); E = [o for o in bpy.data.objects if o.type == 'EMPTY' and o is not root()]
+    """Una pista NLA por animación en cada articulación; el exportador las une por nombre.
+
+    Todas las animaciones graban las mismas articulaciones, para que al pasar de una a otra nada quede a medio mover."""
+    s = bpy.context.scene; s.render.fps = 40; bpy.context.preferences.edit.keyframe_new_interpolation_type = 'LINEAR'; reposo(); G = {}
+    pose = lambda o: (tuple(o.rotation_euler), tuple(o.location)); E = [o for o in bpy.data.objects if o.type == 'EMPTY' and o is not root()]; quieto = {o: pose(o) for o in E}
     for a in lista:
-        n = 6 if a == 'ataca' else 12; paso = 24/FPS[a]*N/n; usados = {}
+        n = dict(camina=12, vuelo=15, ataca=6)[a]; paso = 40/FPS[a]*N/n      # pasos enteros: el ciclo cierra sin tirones
         for i in range(n+1):
-            posar(a, (i % n)/n)
-            for o in E: usados.setdefault(o, []).append((1+i*paso, tuple(o.rotation_euler), tuple(o.location)))
-        for o, K in usados.items():
-            if all(k[1:] == K[0][1:] for k in K): continue
-            o.animation_data_create(); o.animation_data.action = bpy.data.actions.new(f'{a}_{o.name}')
+            posar(a, i/n)
+            for o in E: G.setdefault(o, {}).setdefault(a, []).append((1+i*paso, *pose(o)))
+    for o, A in G.items():
+        if all(k[1:] == quieto[o] for K in A.values() for k in K): continue
+        o.animation_data_create()
+        for a, K in A.items():
+            ac = o.animation_data.action = bpy.data.actions.new(f'{a}_{o.name}')
             for f, r, l in K: o.rotation_euler, o.location = r, l; o.keyframe_insert('rotation_euler', frame=f); o.keyframe_insert('location', frame=f)
-            ac, sl = o.animation_data.action, o.animation_data.action_slot; t = o.animation_data.nla_tracks.new(); t.name = a; st = t.strips.new(a, 1, ac); st.action_slot = sl; o.animation_data.action = None; t.mute = False
-    posar('nada', 0)
+            sl = o.animation_data.action_slot; t = o.animation_data.nla_tracks.new(); t.name = a; st = t.strips.new(a, 1, ac); st.action_slot = sl; st.extrapolation = 'HOLD' if a == 'camina' else 'NOTHING'; o.animation_data.action = None
+    posar('nada', 0); s.frame_set(0)      # en el cuadro 0 solo manda «camina», que empieza en la pose quieta: es la de reposo del modelo
 
 def glb(path, lista):
     if lista: grabar_anims(lista)
@@ -50,7 +56,7 @@ def glb(path, lista):
         if o.type == 'MESH': e = o.evaluated_get(dg); e.data.calc_loop_triangles(); tris += len(e.data.loop_triangles)
         for c in o.children: sel(c)
     sel(root())
-    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_apply=True, export_yup=True, export_animations=bool(lista), export_animation_mode='NLA_TRACKS', export_force_sampling=False, export_optimize_animation_size=True)
+    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_apply=True, export_yup=True, export_animations=bool(lista), export_animation_mode='NLA_TRACKS', export_force_sampling=False, export_optimize_animation_size=True, export_optimize_animation_keep_anim_object=True, export_anim_slide_to_zero=True)
     return tris
 
 def fijo(out, id):
@@ -61,6 +67,10 @@ def fijo(out, id):
         render(f'{out}/retratos/{c}/{id}.png', k=1.4 if id.endswith('adulto') else 2.2)
     if c != 'terreno': M['triangulos'] = glb(f'{out}/modelos/{c}/{id}.glb', anims(id))
     M['animaciones'] = anims(id); json.dump(M, open(f'{out}/meta/{c}/{id}.json', 'w'), ensure_ascii=False); print('OK', id, M.get('triangulos'), flush=True)
+
+def modelo(out, id):
+    """Solo vuelve a exportar el GLB."""
+    c, _, _, fn = TODO[id]; new_scene(); setup_render(1, threads=1, shadow=False); fn(); fusionar(); os.makedirs(f'{out}/modelos/{c}', exist_ok=True); print('OK', id, glb(f'{out}/modelos/{c}/{id}.glb', anims(id)), flush=True)
 
 def anim(out, spec):
     """Las 24 poses se colocan en cuadrícula y salen en un solo render."""
@@ -81,7 +91,7 @@ def anim(out, spec):
 
 if __name__ == '__main__':
     modo, out, ids = sys.argv[1], sys.argv[2], sys.argv[3:]
-    if ids == ['todo']: print('\n'.join(TODO if modo == 'fijo' else [f'{k}:{a}' for k in TODO for a in anims(k)])); sys.exit()
+    if ids == ['todo']: print('\n'.join(TODO if modo != 'anim' else [f'{k}:{a}' for k in TODO for a in anims(k)])); sys.exit()
     for i in ids:
-        try: (fijo if modo == 'fijo' else anim)(out, i)
+        try: dict(fijo=fijo, anim=anim, modelo=modelo)[modo](out, i)
         except Exception as e: import traceback; print('FALLO', i, repr(e), traceback.format_exc().splitlines()[-4:], flush=True)
