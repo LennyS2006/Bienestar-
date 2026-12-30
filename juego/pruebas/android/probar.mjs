@@ -9,7 +9,9 @@
  * nube      versión armada con VITE_EMULADOR=127.0.0.1: cuenta y copia contra el emulador de Firebase de esta máquina
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const [, , apk, modo = 'completa'] = process.argv;
 const APP = 'com.barroybrasa.juego';
@@ -23,7 +25,16 @@ const paso = (texto, bien, dato = '') => { if (!bien) mal++; console.log(`${bien
 
 let sharp = null;
 try { ({ default: sharp } = await import('sharp')); } catch { /* sin sharp no hay fotos */ }
-const captura = () => execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 28 });
+function captura() {
+  try {
+    const p = execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] });
+    if (p.subarray(1, 4).toString() === 'PNG') return p;
+  } catch { /* se prueba de la otra forma */ }
+  // en los Android más nuevos, la captura del teléfono falla con el video por software: la saca el emulador
+  const d = mkdtempSync(join(tmpdir(), 'foto-'));
+  adb('emu', 'screenrecord', 'screenshot', d);
+  return readFileSync(join(d, readdirSync(d)[0]));
+}
 /** Parte de la pantalla, de 0 a 1, más verde o azul que roja: el pasto y el mar. La portada y la carga son todas de barro. */
 async function verdor() {
   const d = await sharp(captura()).resize(60, 120, { fit: 'fill' }).removeAlpha().raw().toBuffer();
