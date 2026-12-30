@@ -331,6 +331,7 @@ export class BatallaUI {
     const b = this.b, j = app.juego;
     if (!b) return;
     const r = b.resultado(), plano = this.plano, rival = this.rival, defensa = b.id === 'defensa', liga = ligaDe(j.e.laureles);
+    this.ui.callar(true);
     const f: Ganado = rival ? j.terminarDesafio(r, rival.clave, rival.nivel, hoy()) : plano ? j.terminarAsalto(r) : j.terminarBatalla(r);
     this.quitarBarra();
     const lista = (q: Partial<Record<TropaId, number>>) => h('span', { class: 'junto' }, (Object.entries(q) as [TropaId, number][]).map(([t, n]) => h('span', { class: 'cuanto' }, retrato(t, 34), h('b', null, `×${n}`))));
@@ -349,6 +350,7 @@ export class BatallaUI {
       Object.keys(f.salvados).length ? h('div', { class: 'renglon' }, h('small', null, 'La curandería salvó a'), lista(f.salvados)) : '',
     ], [{ texto: defensa ? 'Seguir' : 'Volver a la aldea', clase: 'verde' }], gana || r.estrellas ? 'gana' : 'pierde');
     await this.volver(defensa);
+    this.ui.callar(false);
     const cuento = CUENTOS[b.id];
     if ((gana || r.estrellas) && f.primera && cuento) await this.ui.dialogo(cuento);
     else if (!gana && !defensa) this.ui.guiar();

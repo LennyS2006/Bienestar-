@@ -270,6 +270,7 @@ export class Interfaz {
   // ------------------------------------------------------------ avisos y diálogos
 
   aviso(texto: string, tipo?: 'bien' | 'mal'): void {
+    if (this.esperan) { this.esperan.push([texto, tipo]); return; }
     if ([...this.avisos.children].some((e) => e.textContent === texto)) return;
     const e = h('p', { class: `aviso ${tipo ?? ''}` }, texto);
     this.avisos.append(e);
@@ -312,6 +313,15 @@ export class Interfaz {
       const velo = h('div', { class: 'velo', al: { click: (e) => { if (e.target === velo) fin(-1); } } }, h('section', { class: `ventana ${clase}`, role: 'alertdialog', 'aria-label': titulo }, h('div', { class: 'greca' }), h('h2', null, titulo), cuerpo, h('div', { class: 'acciones' }, botones.map((b, i) => boton(b.texto, () => fin(i), { clase: b.clase })))));
       this.raiz.append(velo);
     });
+  }
+
+  private esperan: [string, ('bien' | 'mal')?][] | null = null;
+
+  /** Guarda los avisos mientras se ve el resultado de una pelea, para que no lo tapen. */
+  callar(si: boolean): void {
+    const l = this.esperan ?? [];
+    this.esperan = si ? l : null;
+    if (!si) for (const [t, q] of l) this.aviso(t, q);
   }
 
   async premio(titulo: string, c: Costo, extra: Node[] = []): Promise<void> {

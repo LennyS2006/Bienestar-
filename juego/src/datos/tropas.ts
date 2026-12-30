@@ -121,10 +121,10 @@ export const AMABLES: TipoSoplo[] = ['cura', 'corteza', 'molde'];
 
 const vuelo = { vuela: true, radio: 0.55, proyectil: 'fuego' as const, area: 0.9, alcance: 2.6 };
 export const DRAGONES: Record<Especie, DatosDragon> = {
-  hornalla: { ...vuelo, nombre: 'Hornalla', vida: 1195, dano: 40, cadencia: 1.6, vel: 1.6, incuba: 45, lena: 40, texto: 'Nació de un horno que nadie apagó. Siempre tiene hambre.', soplo: { nombre: 'Bocanada', texto: 'Una llamarada que quema a todo un grupo.', tipo: 'fuego', radio: 2, fuerza: 210 } },
+  hornalla: { ...vuelo, nombre: 'Hornalla', vida: 1195, dano: 40, cadencia: 1.6, vel: 1.6, incuba: 45, lena: 40, texto: 'Nació de un horno que nadie apagó. Siempre tiene hambre.', soplo: { nombre: 'Bocanada', corto: 'Fuego', texto: 'Una llamarada que quema a todo un grupo.', tipo: 'fuego', radio: 2, fuerza: 210 } },
   nenufaria: { ...vuelo, nombre: 'Nenufaria', vida: 1105, dano: 30, cadencia: 1.6, vel: 1.6, incuba: 300, lena: 120, texto: 'Donde duerme una siesta aparece un estanque.', soplo: { nombre: 'Rocío', texto: 'Cura a tu gente alrededor.', tipo: 'cura', radio: 3, fuerza: 260 } },
   cerroverde: { ...vuelo, nombre: 'Cerroverde', vida: 1885, dano: 36, cadencia: 1.9, vel: 1.2, coraza: 3, incuba: 900, lena: 200, texto: 'Se queda tan quieto que le crecen plantas en el lomo.', soplo: { nombre: 'Corteza', texto: 'Un escudo de piedra para tu gente.', tipo: 'corteza', radio: 3, fuerza: 220, dura: 10 } },
-  papalote: { ...vuelo, nombre: 'Papalote', vida: 920, dano: 34, cadencia: 1.3, vel: 2.2, incuba: 1800, lena: 260, texto: 'Hecho de papel y caña. Le teme a la lluvia, pero no lo admite.', soplo: { nombre: 'Ventarrón', texto: 'Empuja a los enemigos y los marea.', tipo: 'viento', radio: 2.6, fuerza: 90, dura: 1.6 } },
+  papalote: { ...vuelo, nombre: 'Papalote', vida: 920, dano: 34, cadencia: 1.3, vel: 2.2, incuba: 1800, lena: 260, texto: 'Hecho de papel y caña. Le teme a la lluvia, pero no lo admite.', soplo: { nombre: 'Ventarrón', corto: 'Viento', texto: 'Empuja a los enemigos y los marea.', tipo: 'viento', radio: 2.6, fuerza: 90, dura: 1.6 } },
   carambara: { ...vuelo, nombre: 'Carámbara', vida: 1060, dano: 37, cadencia: 1.6, vel: 1.6, incuba: 3600, lena: 340, texto: 'Estornuda escarcha. Pide disculpas cada vez.', soplo: { nombre: 'Escarcha', texto: 'Congela a los enemigos unos segundos.', tipo: 'hielo', radio: 2.4, fuerza: 70, dura: 3.5 } },
   candil: { ...vuelo, nombre: 'Candil', vida: 990, dano: 42, cadencia: 1.6, vel: 1.7, incuba: 5400, lena: 420, texto: 'Sale de noche y las polillas lo siguen en fila.', soplo: { nombre: 'Destello', texto: 'Encandila: los enemigos no pegan y reciben más daño.', tipo: 'destello', radio: 2.8, fuerza: 50, dura: 3.5 } },
 
@@ -150,7 +150,7 @@ export const HEROES: Record<HeroeId, DatosHeroe> = {
   yesca: {
     nombre: 'Yesca', lema: 'Aprendiz del horno', vida: 820, dano: 46, area: 0.8, alcance: 3, cadencia: 1.3, vel: 1.7, radio: 0.32, coraza: 2, proyectil: 'fuego',
     texto: 'Un delantal quemado, las cejas a medias y muchas ganas.', llega: { texto: 'Construye el Salón de los Héroes', casa: 1 },
-    poder: { nombre: 'Llamarada', texto: 'Quema a todo un grupo.', tipo: 'llamarada', radio: 2, fuerza: 220, cada: 18 },
+    poder: { nombre: 'Llamarada', corto: 'Llama', texto: 'Quema a todo un grupo.', tipo: 'llamarada', radio: 2, fuerza: 220, cada: 18 },
   },
   cantaro: {
     nombre: 'Don Cántaro', lema: 'Guardián de la plaza', vida: 1900, dano: 40, area: 0.8, alcance: 1.1, cadencia: 1.5, vel: 1.15, radio: 0.44, coraza: 6, prefiere: 'torres',

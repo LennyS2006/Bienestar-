@@ -57,10 +57,10 @@ function fortalezas(ui: Interfaz): HTMLElement[] {
     ...FORTALEZAS.map((f, i) => {
       const abierta = j.fortalezaAbierta(f), n = j.e.asaltos[f.id] ?? 0, antes = i > 0 && !j.fortalezaAbierta(FORTALEZAS[i - 1]);
       return h('article', { class: `fuerte region-${f.region} ${abierta ? '' : 'cerrada'}` }, dib(i % 3 === 1 ? 'r_torre' : i % 3 === 2 ? 'r_escupidor' : 'r_corazon', 66, 84), h('div', { class: 'medio' },
-        h('strong', null, antes ? '???' : f.nombre), abierta && estrellas(n, 16),
+        h('span', { class: 'junto' }, h('strong', null, antes ? '???' : f.nombre), abierta && estrellas(n, 16)),
         h('small', null, abierta ? f.texto : `Se abre al ganar «${misionPorId(f.pide)!.nombre}», en ${REGIONES[misionPorId(f.pide)!.region].nombre}.`),
-        abierta && h('span', { class: 'junto' }, precio(botinPosible(f), true, 16), n < 3 && laureles(Math.round((f.laureles * (3 - n)) / 3), 17))),
-      abierta && boton(n === 3 ? 'Repetir' : 'Asaltar', () => ui.prepararBatalla(f.id), { clase: `chico ${n === 3 ? 'claro' : ''}` }));
+        abierta && h('div', { class: 'renglon' }, h('span', { class: 'junto' }, precio(botinPosible(f), true, 16), n < 3 && laureles(Math.round((f.laureles * (3 - n)) / 3), 17)),
+          boton(n === 3 ? 'Repetir' : 'Asaltar', () => ui.prepararBatalla(f.id), { clase: `chico ${n === 3 ? 'claro' : ''}` }))));
     })];
 }
 
