@@ -13,6 +13,7 @@ import { Juego, sanear } from './nucleo/juego';
 import { estadoInicial } from './nucleo/mundo';
 import type { Estado } from './nucleo/tipos';
 import { nube } from './nube/nube';
+import { sonido } from './sonido';
 
 const PARTIDA = 'barro-y-brasa', AJUSTES = 'barro-y-brasa:ajustes';
 
@@ -82,10 +83,11 @@ async function arrancar(): Promise<void> {
   setInterval(guardar, 8000);
   await engancharAndroid({
     atras: () => ui.atras(),
-    activa: (si) => { if (si === despierto) return; despierto = si; if (si) app.juego.revisar(); else { guardar(); nube.despedida(); } },
+    activa: (si) => { if (si === despierto) return; despierto = si; sonido.activa(si); if (si) app.juego.revisar(); else { guardar(); nube.despedida(); } },
   });
   if (import.meta.env.DEV || import.meta.env.VITE_EMULADOR) Object.assign(window, { app, ui, nube });
 
+  void sonido.iniciar();
   carga.classList.add('sale');
   setTimeout(() => carga.remove(), 400);
   void ui.bienvenida();
