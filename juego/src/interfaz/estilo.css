@@ -437,11 +437,13 @@ input[type=text], input[type=email], input[type=password] { width: 100%; min-wid
 .arriba { display: flex; align-items: center; gap: 6px; }
 .quien { display: contents; }
 .nombre { flex: 0 1 160px; }
-.recursos { order: 1; flex: 1; min-width: 0; justify-content: flex-end; }
-.recursos .ficha-rec { flex: 0 1 92px; }
+/* los números no se cortan nunca: en un teléfono angosto lo que se achica es el nombre */
+.recursos { order: 1; flex: 1 1 0; min-width: max-content; gap: 4px; justify-content: flex-end; }
+.recursos .ficha-rec { flex: 0 1 92px; min-width: max-content; padding: 0 7px 0 3px; }
 .recursos .ficha-rec b { font-size: 14px; }
 .ficha-rec.brasa { order: 2; margin-left: 0; }
 .ajustes { order: 3; }
+.nivel-aldea, .ficha-rec.brasa, .ajustes { flex: none; }
 .costado.izq { top: calc(var(--arriba) + 60px); max-width: 290px; }
 .costado.der { inset: auto auto calc(var(--abajo) + 10px) calc(var(--izq) + 10px); display: flex; flex-wrap: wrap-reverse; gap: 7px; max-width: calc(100% - 370px - var(--izq) - var(--der)); }
 .suelto.cosecha { order: -1; }
