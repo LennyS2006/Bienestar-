@@ -475,8 +475,9 @@ input[type=text], input[type=email], input[type=password] { width: 100%; min-wid
 .hoja.preparar { top: 0; width: min(780px, calc(100% - 44px - var(--izq))); border-radius: 22px 0 0 22px; box-shadow: -4px 0 0 var(--barro), -12px 0 30px rgba(43, 26, 20, .4); }
 .preparar .cuerpo { flex: 1; min-height: 0; grid-template-columns: 47fr 53fr; grid-template-rows: minmax(0, 1fr); gap: 0; padding: 0; overflow: hidden; }
 .preparar .columna { overflow-y: auto; overscroll-behavior: contain; touch-action: var(--baja); padding: 2px 12px calc(var(--abajo) + 12px) 16px; }
-.preparar .columna + .columna { padding-left: 4px; }
-.pie { bottom: calc(-12px - var(--abajo)); margin: auto -12px calc(-12px - var(--abajo)) -4px; padding: 7px 12px calc(7px + var(--abajo)) 4px; align-self: end; }
+.preparar .columna + .columna { display: flex; flex-direction: column; padding-left: 4px; }
+.preparar .columna + .columna > * { flex: none; }
+.pie { bottom: calc(-12px - var(--abajo)); margin: auto -12px calc(-12px - var(--abajo)) -4px; padding: 7px 12px calc(7px + var(--abajo)) 4px; }
 
 .modo { left: 50%; right: auto; transform: translateX(-50%); width: min(620px, calc(94 * var(--vw))); padding-block: 10px calc(var(--abajo) + 10px); border-radius: 18px 18px 0 0; }
 .hud-batalla footer { grid-auto-flow: column; grid-template-columns: none; justify-content: space-between; align-items: end; padding-top: 12px; }

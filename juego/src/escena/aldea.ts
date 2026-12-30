@@ -149,8 +149,9 @@ export class Aldea extends Phaser.Scene {
     this.medir();
     const c = aPantallaX(MITAD, MITAD - 0.6);
     this.gestos.x = c;
-    // la barra de arriba no tiene que tapar la huerta, que es lo primero que hay que tocar
-    this.gestos.y = aPantallaY(MITAD + 0.4, MITAD - 0.6) - 90;
+    // lo primero que hay que tocar es la huerta: la barra de arriba no tiene que tapar su flecha
+    const empieza = !this.visita && this.j.encargosActivos()[0]?.id === 'cosecha';
+    this.gestos.y = aPantallaY(MITAD + 0.4, MITAD - 0.6) - (empieza ? 215 : 90);
     this.gestos.zoom = this.zoomBase();
     this.gestos.actualizar(0);
     this.scale.on('resize', this.medir, this);
