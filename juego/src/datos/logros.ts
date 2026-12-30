@@ -29,6 +29,7 @@ export const LOGROS: Logro[] = [
   { id: 'jefes', nombre: 'Mirar a los ojos', texto: 'Vence a # jefes', icono: 'i_corona', cuenta: 'jefe', metas: [1, 4, 15] },
   { id: 'honda', nombre: 'Más abajo', texto: 'Llega a la grieta honda #', icono: 'i_fuego', cuenta: '#hondura', metas: [3, 10, 25] },
   { id: 'defiende', nombre: 'Que no pasen', texto: 'Defiende la aldea # veces', icono: 'i_defensa', cuenta: 'defiende', metas: [3, 12, 40] },
+  { id: 'campamento', nombre: 'Patio despejado', texto: 'Saca a # campamentos', icono: 'i_ataque', cuenta: 'campamento', metas: [3, 15, 50] },
   { id: 'fortaleza', nombre: 'Puertas abiertas', texto: 'Toma # fortalezas', icono: 'i_fortaleza', cuenta: 'fortaleza', metas: [1, 6, 12] },
   { id: 'asaltos', nombre: 'Pared por pared', texto: 'Junta # estrellas en fortalezas', icono: 'i_fortaleza', cuenta: '#asaltos', metas: [3, 18, 36] },
   { id: 'desafio', nombre: 'Buen rival', texto: 'Gana # desafíos', icono: 'i_laurel', cuenta: 'desafio', metas: [3, 20, 80] },
@@ -61,6 +62,7 @@ export const TAREAS: Tarea[] = [
   { id: 'bote', texto: 'Abre el cofre del bote', icono: 'i_cofre', cuenta: 'bote', meta: 1, pide: 'embarcadero' },
   { id: 'vuelo', texto: 'Recibe a un dragón que salió a volar', icono: 'i_vuelo', cuenta: 'vuelo', meta: 1, pide: 'nidal' },
   { id: 'desafio', texto: 'Gana un desafío', icono: 'i_laurel', cuenta: 'desafio', meta: 1, pide: '#fortaleza' },
+  { id: 'campamento', texto: 'Saca a los Resecos que acampan cerca', icono: 'i_ataque', cuenta: 'campamento', meta: 1, pide: '#campamento' },
   { id: 'adorno', texto: 'Pon un adorno nuevo', icono: 'i_corazon', cuenta: 'adorno', meta: 1 },
 ];
 export const tareaPorId = (id: string): Tarea | undefined => TAREAS.find((t) => t.id === id);

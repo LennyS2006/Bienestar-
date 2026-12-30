@@ -11,7 +11,7 @@ export interface Encargo {
   xp: number;
   huevo?: Especie;
   /** a dónde lleva el botón «Ir» */
-  ir: { pieza?: string; construir?: string; abrir?: 'mapa' | 'dragones' | 'ampliar' | 'defensa' | 'fortalezas' | 'tareas' | 'nidal' };
+  ir: { pieza?: string; construir?: string; abrir?: 'mapa' | 'dragones' | 'ampliar' | 'defensa' | 'fortalezas' | 'tareas' | 'nidal' | 'campamento' };
 }
 
 export const ENCARGOS: Encargo[] = [
@@ -26,6 +26,7 @@ export const ENCARGOS: Encargo[] = [
   { id: 'cuartel', titulo: 'Se oyen crujidos', texto: 'Los Resecos andan cerca. Construye un cuartel.', cuenta: 'hecho:cuartel', meta: 1, premio: { comida: 100, oro: 50 }, xp: 25, ir: { construir: 'cuartel' } },
   { id: 'lanceros', titulo: 'Lanza en mano', texto: 'Entrena cuatro lanceros.', cuenta: 'entrena:lancero', meta: 4, premio: { comida: 60, oro: 60 }, xp: 20, ir: { pieza: 'cuartel' } },
   { id: 'batalla', titulo: 'La primera grieta', texto: 'Gana tu primera batalla en el mapa.', cuenta: 'gana', meta: 1, premio: { oro: 120, brasa: 5 }, xp: 40, ir: { abrir: 'mapa' } },
+  { id: 'campamento', titulo: 'Visitas sin invitación', texto: 'Unos Resecos acampan cerca de la aldea. Toca su campamento y lleva a tu gente a sacarlos.', cuenta: 'campamento', meta: 1, premio: { oro: 120, madera: 120 }, xp: 40, ir: { abrir: 'campamento' } },
   { id: 'granero', titulo: 'Guardar para después', texto: 'Construye un granero para almacenar más.', cuenta: 'hecho:granero', meta: 1, premio: { madera: 150, barro: 150 }, xp: 25, ir: { construir: 'granero' } },
   { id: 'adulto', titulo: 'Le quedó chico el nido', texto: 'Alimenta a tu cría hasta que crezca.', cuenta: 'crece', meta: 1, premio: { oro: 150, brasa: 5 }, xp: 50, ir: { abrir: 'dragones' } },
   { id: 'tinaja2', titulo: 'Una tinaja más grande', texto: 'Mejora la Gran Tinaja a nivel 2.', cuenta: 'tinaja', meta: 2, premio: { piedra: 200, brasa: 10 }, xp: 80, ir: { pieza: 'centro' } },

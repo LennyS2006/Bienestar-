@@ -16,6 +16,7 @@ export type AvisosApp = {
   tocaParcela: number;
   tocaDragon: Dragon;
   tocaHeroe: HeroeId;
+  tocaCampamento: undefined;
   colocando: Colocando | null;
   pincel: string | null;
   aviso: { texto: string; tipo?: 'bien' | 'mal' };

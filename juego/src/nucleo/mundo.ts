@@ -130,7 +130,7 @@ export function estadoInicial(ahora: number, semilla = (ahora ^ (ahora / 4096)) 
     piezas, suelo: suelo.join(''), parcelas: PRIMERAS.reduce(sumaParcela, 0), siguiente: id, albaniles: 2,
     tropas: {}, niveles: {}, huevos: {}, dragones: [], estrellas: {}, hondura: 0, defensas: 0, proximaGrieta: 0, bote: 0,
     cuenta: {}, encargos: [], regaloDia: '', racha: 0, amigos: [], visitas: {},
-    heroes: {}, lider: '', cria: null, vuelos: [], asaltos: {}, laureles: 0, logros: {}, dia: null, desafios: {},
+    heroes: {}, lider: '', cria: null, vuelos: [], asaltos: {}, laureles: 0, logros: {}, dia: null, desafios: {}, campamento: null, proximoCampamento: 0,
   };
 }
 

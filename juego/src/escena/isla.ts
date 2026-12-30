@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
+import { CLARO, enClaro } from '../nucleo/campamento';
 import type { Juego } from '../nucleo/juego';
-import { LADO, enMapa, mar, zonaDe } from '../nucleo/mundo';
-import type { Pieza } from '../nucleo/tipos';
+import { LADO, casilla, enMapa, mar, zonaDe } from '../nucleo/mundo';
+import type { Campamento, Pieza } from '../nucleo/tipos';
 import { azar } from '../nucleo/util';
 import { DIBUJOS, ponPieza } from './hojas';
 import { aPantallaX, aPantallaY } from './iso';
@@ -28,13 +29,15 @@ export function dibujoDe(j: Juego, p: Pieza): string {
 export class Isla {
   readonly piso: Piso;
   readonly ribera: { img: Phaser.GameObjects.Image; dibujo: string }[] = [];
+  /** casillas sin niebla por un campamento; en `true`, además con el suelo pisado */
+  private pisadas = new Map<number, boolean>();
 
   /** `abierta`: mirando la aldea de otra persona no hay niebla. */
   constructor(e: Phaser.Scene, private readonly j: Juego, abierta: boolean, liviano: boolean) {
     this.piso = new Piso(e, {
       x0: 0, y0: 0, w: LADO, h: LADO, mar: true,
-      tipo: (x, y) => j.suelo(x, y),
-      niebla: (x, y) => (abierta || j.abierta(x, y) ? 0 : 1),
+      tipo: (x, y) => (this.pisadas.get(casilla(x, y)) ? 'tierra' : j.suelo(x, y)),
+      niebla: (x, y) => (abierta || j.abierta(x, y) || this.pisadas.has(casilla(x, y)) ? 0 : 1),
       orilla: (x, y) => this.orilla(x, y),
     }, { tinte: NIEBLA, liviano });
     // lo que crece en esa franja solo se mira
@@ -47,6 +50,18 @@ export class Isla {
       this.ribera.push({ img: i, dibujo: id });
       if (!abierta && !j.abierta(Phaser.Math.Clamp(x, 0, LADO - 1), Phaser.Math.Clamp(y, 0, LADO - 1))) i.setTint(NIEBLA);
     }
+  }
+
+  /** El claro de un campamento y el caminito que hicieron. Con null, la tierra vuelve a verse como antes. */
+  acampar(c: Campamento | null): void {
+    const viejas = this.pisadas, m = this.pisadas = new Map<number, boolean>();
+    if (c) {
+      for (let y = c.y - 6; y < c.y + 6; y++) for (let x = c.x - 6; x < c.x + 6; x++) {
+        if (enMapa(x, y) && Math.hypot(x + 0.5 - c.x, y + 0.5 - c.y) < CLARO + 1 && !this.j.suelo(x, y).startsWith('agua')) m.set(casilla(x, y), enClaro(c, x, y));
+      }
+      for (const q of c.senda) m.set(q, true);
+    }
+    for (const q of new Set([...viejas.keys(), ...m.keys()])) this.piso.cambia(q % LADO, Math.floor(q / LADO));
   }
 
   /** La isla sobresale un poco de la rejilla, con una costa irregular. */

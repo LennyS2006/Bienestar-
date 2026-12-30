@@ -36,6 +36,7 @@ function grietas(ui: Interfaz): HTMLElement[] {
         })) : null);
     }),
   ];
+  if (j.e.campamento) partes.unshift(h('section', { class: 'defensa acampan' }, dib('r_choza', 46, 48), h('div', { class: 'medio' }, h('strong', null, 'Resecos acampando'), h('small', null, 'Están al lado de la aldea y se llevan una parte de cada cosecha.')), boton('Sacarlos', () => { ui.cerrar(); ui.aldea.irACampamento(); ui.prepararBatalla('campamento'); }, { clase: 'chico' })));
   if (j.e.estrellas['cumbre-4']) {
     const m = grietaHonda(j.e.hondura);
     partes.unshift(h('section', { class: 'defensa honda' }, retrato('rey_reseco', 48), h('div', { class: 'medio' }, h('strong', null, m.nombre), h('small', null, 'Las grietas hondas no tienen final. Cada una es más dura que la anterior.')), boton('Bajar', () => ui.prepararBatalla(m.id), { clase: 'chico' })));

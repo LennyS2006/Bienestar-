@@ -2,6 +2,7 @@ import { CRECE, EDIFICIOS } from '../datos/edificios';
 import { OBRAS, type Plano } from '../datos/fortalezas';
 import { grietaHonda, misionPorId, oleadas, type Mision } from '../datos/misiones';
 import { AMABLES, DRAGONES, HEROES, RESECOS, TROPAS, type Combate, type DatosHeroe, type TipoSoplo } from '../datos/tropas';
+import { bandaDe, plaza, tiendas } from './campamento';
 import { fuerzaDragon, fuerzaHeroe, fuerzaNivel, type Juego, type ResultadoBatalla } from './juego';
 import { LADO, casilla } from './mundo';
 import { girar, recorridoDe, type Recorrido } from './recorrido';
@@ -27,6 +28,8 @@ const VELOCIDAD = { flecha: 11, olla: 5.5, humo: 7, fuego: 8, sal: 9 };
 const PRIMER_PODER = 6;
 /** segundos que espera la gente antes de seguir camino sola */
 const ESPERA = 5;
+/** cerca de la aldea se espera más: a esa gente la lleva quien juega */
+const ESPERA_CERCA = 20;
 /** lo que «cuesta» en casillas romper un tramo de muralla en lugar de rodearla */
 const ROMPER = 6;
 
@@ -197,7 +200,7 @@ export class Batalla {
     this.id = id;
     this.r = azar(semilla);
     this.inicial = { ...ejercito.tropas };
-    this.mision = id === 'defensa' || plano ? null : misionPorId(id) ?? grietaHonda(0);
+    this.mision = id === 'defensa' || id === 'campamento' || plano ? null : misionPorId(id) ?? grietaHonda(0);
     this.poderOllazo = 110 + 45 * ((juego?.tinaja ?? 1) - 1);
     if (plano) {
       this.terreno = new Terreno(plano.lado, plano.lado);
@@ -208,7 +211,9 @@ export class Batalla {
       this.armarCampo(this.mision, this.recorrido);
     } else {
       this.terreno = new Terreno(LADO, LADO);
-      this.armarAldea(juego!);
+      this.campamento = id === 'campamento' ? juego!.e.campamento : null;
+      if (this.campamento) this.armarCampamento(juego!, this.campamento);
+      else this.armarAldea(juego!);
     }
   }
 
@@ -245,14 +250,57 @@ export class Batalla {
     const orden = (l: ResecoId[]) => l.sort((x, y) => this.fila(RESECOS[x]) - this.fila(RESECOS[y]));
     // alrededor de la fogata, los más duros del lado por donde se llega
     enClaro.forEach((l, g) => {
-      const c = guardias[g], [px, py] = q.senda[Math.max(0, q.cerca(c.x, c.y) - 8)], desde = Math.atan2(py - c.y, px - c.x);
-      orden(l).forEach((t, k) => {
-        const giro = desde + (k % 2 ? 1 : -1) * Math.ceil((k % 8) / 2) * 0.76, d = 1.4 + Math.floor(k / 8) * 0.85;
-        this.apostar(t, c.x + Math.cos(giro) * d, c.y + Math.sin(giro) * d, m.nivel, g + 1, desde);
-      });
+      const c = guardias[g], [px, py] = q.senda[Math.max(0, q.cerca(c.x, c.y) - 8)];
+      this.rodear(orden(l), c.x, c.y, Math.atan2(py - c.y, px - c.x), m.nivel, g + 1);
     });
     this.enFilas(orden(enAldea).map((t) => ({ t, radio: RESECOS[t].radio })), -2.5, 1, (t, x, y) => { const [u, v] = girar(x, y, q.rumbo); this.apostar(t, a.x + u, a.y + v, m.nivel, ultimo, q.rumbo + Math.PI); }, 7);
     for (const [seg, tipo, n] of m.refuerzos ?? []) this.pendientes.push({ seg, tipo, n, nivel: m.nivel });
+  }
+
+  /** Un campamento en la tierra de al lado: la gente sale de la plaza y tiene que caminar hasta ahí. */
+  private armarCampamento(j: Juego, c: Campamento): void {
+    this.tapar(j, true);
+    const b = bandaDe(c.grado, c.semilla), p = plaza(j), x = c.x + 0.5, y = c.y + 0.5, desde = Math.atan2(p.y - y, p.x - x);
+    for (const q of tiendas(c, b.casas, p)) this.levantar(q.t, q.x, q.y, [1, 1], b.nivel, 1);
+    this.terreno.pon(x, y, 1);
+    this.paradas = [{ x, y, r: 3 }];
+    this.rodear(b.guardias.flatMap(([t, n]) => Array<ResecoId>(n).fill(t)).sort((u, v) => this.fila(RESECOS[u]) - this.fila(RESECOS[v])), x, y, desde, b.nivel, 1);
+    // si la plaza quedó encerrada entre edificios, salen del lugar más cercano que tenga camino
+    const llega = this.terreno.alcance(c.x + 0.5, c.y - 0.5), lugares = this.huecos(p).filter(([a, d]) => llega[casilla(Math.floor(a), Math.floor(d))] && Math.hypot(a - x, d - y) > 9.4);
+    this.formar(lugares, p);
+    for (const f of this.figuras) if (!f.bando) this.mirar(f, x, y);
+  }
+
+  /** Lo que no se puede pisar de la aldea. `afuera`: la tierra que todavía no es de nadie también se camina. */
+  private tapar(j: Juego, afuera: boolean): void {
+    const g = j.ocupacion();
+    for (let y = 0; y < LADO; y++) for (let x = 0; x < LADO; x++) {
+      const p = g[casilla(x, y)] ? j.pieza(g[casilla(x, y)]) : undefined, llano = p && ['flores_a', 'flores_b'].includes(p.t);
+      if ((!afuera && !j.abierta(x, y)) || j.suelo(x, y).startsWith('agua') || (p && !llano)) this.terreno.celdas[casilla(x, y)] = p?.t === 'muralla' && !p.obra ? 2 : 1;
+    }
+  }
+
+  /** Las casillas libres, de la más cercana a la más lejana. */
+  private huecos(c: { x: number; y: number }): [number, number][] {
+    const l: [number, number][] = [];
+    for (let y = 0; y < LADO; y++) for (let x = 0; x < LADO; x++) if (!this.terreno.celdas[casilla(x, y)]) l.push([x + 0.5, y + 0.5]);
+    return l.sort((a, b) => Math.hypot(a[0] - c.x, a[1] - c.y) - Math.hypot(b[0] - c.x, b[1] - c.y));
+  }
+
+  /** La gente espera en la plaza, delante de la Gran Tinaja. */
+  private formar(lugares: [number, number][], c: { x: number; y: number }): void {
+    this.listaPropia().forEach((q, i) => {
+      const [x, y] = lugares[Math.floor(i / 2) % Math.max(1, lugares.length)] ?? [c.x, c.y + 3];
+      this.propia(q, x + (i % 2 ? 0.22 : -0.22), y + (i % 2 ? -0.2 : 0.2));
+    });
+  }
+
+  /** Guardias alrededor de una fogata: los primeros de la lista, del lado por donde se llega. */
+  private rodear(l: ResecoId[], x: number, y: number, desde: number, nivel: number, grupo: number): void {
+    l.forEach((t, k) => {
+      const giro = desde + (k % 2 ? 1 : -1) * Math.ceil((k % 8) / 2) * 0.76, d = 1.4 + Math.floor(k / 8) * 0.85;
+      this.apostar(t, x + Math.cos(giro) * d, y + Math.sin(giro) * d, nivel, grupo, desde);
+    });
   }
 
   /** Un Reseco que cuida un lugar, y no se mueve hasta que alguien se acerca. */
@@ -431,12 +479,7 @@ export class Batalla {
   }
 
   private armarAldea(j: Juego): void {
-    const g = j.ocupacion();
-    for (let y = 0; y < LADO; y++) for (let x = 0; x < LADO; x++) {
-      const p = g[casilla(x, y)] ? j.pieza(g[casilla(x, y)]) : undefined;
-      const llano = p && ['flores_a', 'flores_b'].includes(p.t);
-      if (!j.abierta(x, y) || j.suelo(x, y).startsWith('agua') || (p && !llano)) this.terreno.celdas[casilla(x, y)] = p?.t === 'muralla' && !p.obra ? 2 : 1;
-    }
+    this.tapar(j, false);
     for (const p of j.e.piezas) {
       if (p.obra === 'nueva') continue;
       const ed = EDIFICIOS[p.t];
@@ -450,15 +493,8 @@ export class Batalla {
         this.nueva(0, 'torre', p.t, { ...NADA, nombre: ed.nombre, vida, dano: a.dano * CRECE.dano[p.n - 1], alcance: a.alcance, cadencia: a.cadencia, proyectil: a.proyectil, area: a.radio, salta: a.salta, radio: w / 2 }, x, y, 1);
       }
     }
-    // la gente espera en la plaza, delante de la Gran Tinaja
-    const c = this.centro!;
-    const lugares: [number, number][] = [];
-    for (let y = 0; y < LADO; y++) for (let x = 0; x < LADO; x++) if (!this.terreno.celdas[casilla(x, y)]) lugares.push([x + 0.5, y + 0.5]);
-    lugares.sort((a, b) => Math.hypot(a[0] - c.x, a[1] - c.y) - Math.hypot(b[0] - c.x, b[1] - c.y));
-    this.listaPropia().forEach((q, i) => {
-      const [x, y] = lugares[Math.floor(i / 2) % Math.max(1, lugares.length)] ?? [c.x, c.y + 3];
-      this.propia(q, x + (i % 2 ? 0.22 : -0.22), y + (i % 2 ? -0.2 : 0.2));
-    });
+    const c = this.centro!, lugares = this.huecos(c);
+    this.formar(lugares, c);
     // grietas lejos del centro y con camino
     const lejos = lugares.filter(([x, y]) => Math.hypot(x - c.x, y - c.y) > 6.5).reverse();
     for (let k = 0; k < 60 && this.grietas.length < 2 + (j.e.defensas > 2 ? 1 : 0) && lejos.length; k++) {
@@ -554,10 +590,10 @@ export class Batalla {
   /** ¿Es de las peleas en las que hay que caminar hasta el enemigo? */
   get viaja(): boolean { return this.recorrido !== null || this.campamento !== null; }
 
-  /** Hay un Reseco despierto cerca, o uno dormido al que ya se le ve la cara. */
+  /** Hay un Reseco despierto cerca, o uno dormido al que ya le ve la cara alguien que pelee: quien cura nunca va primero. */
   private hayPelea(): boolean {
     const g = this.gente();
-    return this.figuras.some((m) => m.bando === 1 && m.vida > 0 && m.c.vel > 0 && g.some((f) => (this.duerme(m) ? this.ve(f, m, VISTA) : Math.hypot(m.x - f.x, m.y - f.y) < 11)));
+    return this.figuras.some((m) => m.bando === 1 && m.vida > 0 && m.c.vel > 0 && g.some((f) => (this.duerme(m) ? !f.c.cura && this.ve(f, m, VISTA) : Math.hypot(m.x - f.x, m.y - f.y) < 11)));
   }
 
   /** ¿Están cerca y sin árboles en el medio? */
@@ -589,7 +625,7 @@ export class Batalla {
     if (yendo.length && yendo.length < gente.length * 0.35) for (const f of yendo) f.orden!.hasta = Math.min(f.orden!.hasta, this.t + 2.5);
     if (gente.some((f) => f.orden || (f.meta && !f.c.cura))) { this.quietos = 0; return; }
     this.quietos += PASO * 5;
-    if (this.quietos < (this.auto ? 0.3 : ESPERA)) return;
+    if (this.quietos < (this.auto ? 0.3 : this.campamento ? ESPERA_CERCA : ESPERA)) return;
     const p = this.destino();
     if (p) this.partir(p.x, p.y, true);
   }

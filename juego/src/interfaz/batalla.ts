@@ -8,6 +8,7 @@ import type { Combate } from '../escena/combate';
 import { cargarFuerte, cargarSuelos } from '../escena/fabricar';
 import { soltarHojas } from '../escena/hojas';
 import { Batalla, CUESTA, HUMO_MAX, type Ejercito, type Figura } from '../nucleo/batalla';
+import { bandaDe } from '../nucleo/campamento';
 import type { Ganado } from '../nucleo/juego';
 import { pedido, pelear } from '../nucleo/pronostico';
 import { planoDeAldea, type Rival } from '../nucleo/rivales';
@@ -58,33 +59,34 @@ export class BatallaUI {
     };
   }
 
-  /** Elegir quiénes van. `id` es una misión, 'defensa', una fortaleza o 'desafio' (con su rival). */
+  /** Elegir quiénes van. `id` es una misión, 'defensa', 'campamento', una fortaleza o 'desafio' (con su rival). */
   preparar(id: string, rival: Rival | null = null): void {
-    const j = app.juego, f = fortalezaPorId(id), m = id === 'defensa' || f || rival ? null : misionPorId(id)!;
+    const j = app.juego, f = fortalezaPorId(id), k = id === 'campamento' ? j.e.campamento : null, banda = k && bandaDe(k.grado, k.semilla), m = id === 'defensa' || k || f || rival ? null : misionPorId(id)!;
     this.rival = rival;
     this.plano = f ? planoDe(f) : rival ? planoDeAldea(rival) : null;
     const plano = this.plano;
     this.tropas = { ...j.e.tropas };
     this.dragones = j.dragonesListos().sort((a, b) => b.nivel - a.nivel).slice(0, j.maxDragones()).map((d) => d.id);
     this.heroes = j.heroesListos().sort((a, b) => Number(b === j.e.lider) - Number(a === j.e.lider) || j.e.heroes[b]!.nivel - j.e.heroes[a]!.nivel).slice(0, j.maxHeroes());
-    const enemigos: [ResecoId | TropaId, number][] = plano ? plano.guardias : m ? [...m.enemigos, ...(m.refuerzos ?? []).map(([, t, n]) => [t, n] as [ResecoId, number])] : oleadas(j.e.defensas).lista.flatMap((o) => o.grupo);
+    const enemigos: [ResecoId | TropaId, number][] = plano ? plano.guardias : banda ? banda.guardias : m ? [...m.enemigos, ...(m.refuerzos ?? []).map(([, t, n]) => [t, n] as [ResecoId, number])] : oleadas(j.e.defensas).lista.flatMap((o) => o.grupo);
     const veces = j.e.estrellas[id] ?? 0, tomas = f ? j.e.asaltos[f.id] ?? 0 : 0, repite = rival !== null && j.desafiada(rival.clave, hoy());
     const vista = plano && croquis(plano, rival?.j);
     this.ui.abrir({
-      titulo: plano?.nombre ?? m?.nombre ?? 'Defender la aldea', icono: f ? 'i_fortaleza' : rival ? 'i_laurel' : m ? 'i_ataque' : 'i_defensa', clase: 'alto preparar', alCerrar: () => { this.turno++; this.hilo?.postMessage(null); },
+      titulo: plano?.nombre ?? m?.nombre ?? (banda ? 'Resecos acampando' : 'Defender la aldea'), icono: f ? 'i_fortaleza' : rival ? 'i_laurel' : m || banda ? 'i_ataque' : 'i_defensa', clase: 'alto preparar', alCerrar: () => { this.turno++; this.hilo?.postMessage(null); },
       cuerpo: () => {
         const hay = TROPA_IDS.filter((t) => (j.e.tropas[t] ?? 0) > 0), listos = j.dragonesListos(), cansados = j.e.dragones.filter((d) => d.fase === 'adulto' && !listos.includes(d));
         const nadie = !Object.values(this.tropas).some(Boolean) && !this.dragones.length && !this.heroes.length;
         const quien = (Object.keys(j.e.heroes) as HeroeId[]);
         this.pronosticar(id);
         return [
-          h('p', { class: 'lema' }, f ? f.texto : rival ? 'Un desafío es amistoso: la otra aldea no pierde nada. Se gana más cuanto más llegue tu gente.' : m ? m.texto : 'La grieta se abre en la aldea. Tus torres y murallas también pelean. Si cae la Gran Tinaja, los Resecos se llevan una parte de lo guardado.'),
+          h('p', { class: 'lema' }, f ? f.texto : rival ? 'Un desafío es amistoso: la otra aldea no pierde nada. Se gana más cuanto más llegue tu gente.' : m ? m.texto : banda ? 'Se instalaron al lado de la aldea y se llevan una parte de cada cosecha. Tu gente sale de la plaza y tú la llevas hasta ahí. Derriba también sus tiendas.' : 'La grieta se abre en la aldea. Tus torres y murallas también pelean. Si cae la Gran Tinaja, los Resecos se llevan una parte de lo guardado.'),
           vista,
           f ? h('div', { class: 'renglon' }, h('span', { class: 'junto' }, estrellas(tomas, 20), h('small', null, tomas ? 'Cada estrella nueva paga' : 'Hasta')), h('span', { class: 'junto' }, precio(botinPosible(f), true, 18), tomas < 3 && laureles(Math.round((f.laureles * (3 - tomas)) / 3), 18))) : null,
           rival ? h('p', { class: 'nota' }, repite ? 'Ya la desafiaste hoy. Puedes volver a jugar, pero sin premio.' : `Nivel ${rival.nivel}. Una vez por día da recursos y laureles.`) : null,
           m ? h('div', { class: 'renglon' }, h('span', { class: 'junto' }, veces ? estrellas(veces, 20) : null, h('small', null, veces ? 'Ya la ganaste: el premio es menor' : 'Premio')), h('span', { class: 'junto' }, precio(m.premio, true, 18), m.huevo && !veces ? h('span', { class: 'cuanto' }, dib(`${m.huevo}_huevo`, 26), h('b', null, 'un huevo')) : null)) : null,
+          banda ? h('div', { class: 'renglon' }, h('small', null, 'Lo que tienen guardado'), precio(banda.premio, true, 18)) : null,
           f ? h('div', { class: 'fila-fotos' }, this.resumenObras(plano!)) : null,
-          h('h3', null, rival ? 'Quiénes la cuidan' : f ? 'Guardias' : m ? `Enemigos en ${REGIONES[m.region].nombre}` : 'Vienen en oleadas'), resumenEnemigos(enemigos),
+          h('h3', null, rival ? 'Quiénes la cuidan' : f ? 'Guardias' : m ? `Enemigos en ${REGIONES[m.region].nombre}` : banda ? 'Quiénes son' : 'Vienen en oleadas'), resumenEnemigos(enemigos),
           h('h3', null, 'Quiénes van'),
           !hay.length && !listos.length && !quien.length ? h('p', { class: 'nota' }, 'No hay nadie listo. Entrena tropas en el cuartel.') : null,
           h('ul', { class: 'van' }, quien.map((q) => {
@@ -152,29 +154,31 @@ export class BatallaUI {
   async empezar(id: string): Promise<void> {
     if (this.enCurso) return;
     this.enCurso = true;
-    const b = this.nueva(id, this.ejercito(), Date.now() >>> 0), plano = this.plano, defensa = id === 'defensa';
-    const reg = REGIONES[plano ? plano.region : b.mision?.region ?? 0], titulo = plano?.nombre ?? b.mision?.nombre ?? 'Se abre una grieta';
+    const b = this.nueva(id, this.ejercito(), Date.now() >>> 0), plano = this.plano, defensa = id === 'defensa', cerca = defensa || id === 'campamento';
+    const reg = REGIONES[plano ? plano.region : b.mision?.region ?? 0], titulo = plano?.nombre ?? b.mision?.nombre ?? (defensa ? 'Se abre una grieta' : 'Resecos acampando');
     this.b = b;
     this.estrellasVistas = 0;
     this.firma = '';
     this.ui.cerrar();
     this.ui.mostrarHud(false);
-    const cortina = h('div', { class: 'cortina' }, h('strong', null, titulo), h('small', null, this.rival ? 'Desafío amistoso' : defensa ? 'Defiende la Gran Tinaja' : reg.nombre));
+    const cortina = h('div', { class: 'cortina' }, h('strong', null, titulo), h('small', null, this.rival ? 'Desafío amistoso' : defensa ? 'Defiende la Gran Tinaja' : cerca ? 'Al lado de la aldea' : reg.nombre));
     this.ui.raiz.append(cortina);
     suena(plano ? 'musica:asalto' : 'musica:batalla');
     await new Promise((r) => setTimeout(r, 260));
     const s = app.motor.scene, k = 1 / app.motor.scale.zoom, ancha = innerWidth > innerHeight;
     try {
       soltarHojas(app.motor, b.tipos());
-      if (!defensa && !this.rival) await Promise.all([cargarSuelos(app.motor, Object.values(reg.texturas ?? {})), cargarFuerte(app.motor)]);
-      if (defensa) {
+      if (!defensa && !this.rival) await Promise.all([cerca ? null : cargarSuelos(app.motor, Object.values(reg.texturas ?? {})), cargarFuerte(app.motor)]);
+      const margen = { arriba: 74 * k, abajo: (ancha ? 92 : plano ? 190 : 150) * k };
+      if (cerca) {
+        this.ui.aldea.gestos.margen = margen;
         await this.ui.aldea.defender(b);
         this.combate = this.ui.aldea.combate;
       } else {
         s.sleep('Aldea');
         const c = plano ? this.ui.asalto : this.ui.campo;
         const creada = new Promise<void>((r) => c.events.once('create', () => r()));
-        c.margen = { arriba: 74 * k, abajo: (ancha ? 92 : plano ? 190 : 150) * k };
+        c.margen = margen;
         s.start(plano ? 'Asalto' : 'Campo', { b, aldea: this.rival?.j });
         await creada;
         await c.lista;
@@ -184,7 +188,7 @@ export class BatallaUI {
       // sin red no se puede traer el dibujo que falta: se vuelve a la aldea sin perder nada
       console.error(e);
       this.b = null;
-      await this.volver(defensa);
+      await this.volver(cerca);
       cortina.remove();
       this.ui.aviso('No se pudo cargar el lugar. Revisa la conexión y prueba otra vez.', 'mal');
       return;
@@ -200,13 +204,14 @@ export class BatallaUI {
     q.alOleada = (n, de) => this.ui.aviso(`Oleada ${n} de ${de}`);
     q.alPoder = (f) => this.pasa(f);
     q.alJefe = (f, que) => { if (que === 'cae') this.ui.aviso(`¡Cayó ${nombreJefe(f)}!`, 'bien'); else for (const t of this.ui.unaVez('golpazo', [`¡Cuidado! ${nombreJefe(f)} va a golpear donde se pone rojo`])) this.ui.aviso(t, 'mal'); };
-    q.alDespertar = (ultimo) => this.ui.aviso(ultimo ? '¡Llegaste a su aldea! Derriba las chozas' : '¡Los vieron!', 'mal');
+    q.alDespertar = (ultimo) => this.ui.aviso(b.campamento ? '¡Los vieron! Derriba también las tiendas' : ultimo ? '¡Llegaste a su aldea! Derriba las chozas' : '¡Los vieron!', 'mal');
     q.alHallar = () => this.ui.aviso('¡Una carreta perdida! El premio sube un cuarto', 'bien');
     if (plano) {
       this.ui.asalto.mostrarTodo();
       this.ui.asalto.alBajar = (bien) => { if (!bien) { this.ui.aviso('Ahí no se puede bajar: elige fuera de la zona roja', 'mal'); suena('no'); } else this.pintar(); };
       await this.ui.dialogo(this.ui.unaVez('asalto', ['Aquí mandas tú. Elige a alguien de abajo y toca el suelo, fuera de la zona roja: por ahí entra.', 'Si dejas el dedo apoyado, bajan uno detrás de otro. Con la mitad del lugar por el suelo ya ganas una estrella; hay otra por la Vasija y otra por tirarlo todo.']));
     } else if (b.recorrido) await this.ui.dialogo(this.ui.unaVez('camino', ['La aldea de los Resecos está en la otra punta de la isla. Toca un camino y tu gente va hasta ahí; si esperas un rato, siguen solos.', 'Arrastra el mapa para mirar qué hay más adelante. En los claros hay guardias, y a veces se puede dar la vuelta por otro lado.', 'Cuando se encuentran pelean por su cuenta: toca a un Reseco para que todos vayan por él, o el suelo para salir de ahí.', 'El humo de abajo se junta solo. Con él puedes animar a la tropa, lanzar un ollazo o pedirle un soplo a tu dragón.', 'Y fíjate en los desvíos: dicen que por esos bosques se perdió más de una carreta.']));
+    else if (b.campamento) await this.ui.dialogo(this.ui.unaVez('sacarlos', ['Ahí están. Tu gente sale de la plaza: toca el suelo y va caminando hasta donde le digas.', 'Las flechas muestran por dónde ir. También puedes tocar directamente una tienda o a un Reseco.']));
     else await this.ui.dialogo(this.ui.unaVez('batalla', ['Tu gente pelea por su cuenta. Toca el suelo para llevarla a otro lado, o toca a un Reseco para que todos vayan por él.', 'El humo de abajo se junta solo. Con él puedes animar a la tropa, lanzar un ollazo o pedirle un soplo a tu dragón.']));
     if (b.heroes().length || b.reserva.some((x) => x.heroe)) await this.ui.dialogo(this.ui.unaVez('poder', ['Tu héroe tiene un poder propio. No gasta humo, pero después de usarlo hay que esperar un rato.']));
     q.pausa = false;
@@ -339,41 +344,45 @@ export class BatallaUI {
   private async terminar(gana: boolean): Promise<void> {
     const b = this.b, j = app.juego;
     if (!b) return;
-    const r = b.resultado(), plano = this.plano, rival = this.rival, defensa = b.id === 'defensa', liga = ligaDe(j.e.laureles);
+    const r = b.resultado(), plano = this.plano, rival = this.rival, defensa = b.id === 'defensa', acampan = b.id === 'campamento', liga = ligaDe(j.e.laureles);
     this.ui.callar(true);
-    const f: Ganado = rival ? j.terminarDesafio(r, rival.clave, rival.nivel, hoy()) : plano ? j.terminarAsalto(r) : j.terminarBatalla(r);
+    const f: Ganado = rival ? j.terminarDesafio(r, rival.clave, rival.nivel, hoy()) : plano ? j.terminarAsalto(r) : acampan ? j.terminarCampamento(r) : j.terminarBatalla(r);
     this.quitarBarra();
     const lista = (q: Partial<Record<TropaId, number>>) => h('span', { class: 'junto' }, (Object.entries(q) as [TropaId, number][]).map(([t, n]) => h('span', { class: 'cuanto' }, retrato(t, 34), h('b', null, `×${n}`))));
     const caidos = Object.keys(r.caidos).length > 0, premio = Object.keys(f.premio).length > 0 || Boolean(f.laureles), sube = ligaDe(j.e.laureles) > liga;
-    const titulo = plano ? (r.estrellas === 3 ? '¡No quedó nada en pie!' : r.estrellas ? (rival ? '¡Buen desafío!' : '¡Fortaleza tomada!') : 'Resistieron esta vez') : gana ? (defensa ? '¡La aldea resistió!' : '¡Victoria!') : defensa ? 'La grieta ganó esta vez' : 'Hoy no alcanzó';
+    const titulo = plano ? (r.estrellas === 3 ? '¡No quedó nada en pie!' : r.estrellas ? (rival ? '¡Buen desafío!' : '¡Fortaleza tomada!') : 'Resistieron esta vez') : gana ? (defensa ? '¡La aldea resistió!' : acampan ? '¡Afuera!' : '¡Victoria!') : acampan ? 'Ahí siguen' : defensa ? 'La grieta ganó esta vez' : 'Hoy no alcanzó';
     const consejo = plano ? (r.estrellas === 0 ? 'Entra por donde haya menos torres y rompe primero las que disparan a los grupos.' : r.estrellas < 3 ? `Derribaste el ${Math.floor((r.toma ?? 0) * 100)} %. Para las tres estrellas hay que tirarlo todo.` : '')
+      : acampan ? (gana ? 'Los Resecos se fueron y dejaron lo que tenían. Las cosechas vuelven a llegar enteras.' : 'Junta más gente y vuelve cuando quieras: el campamento no se va a mover.')
       : !gana ? (defensa ? 'Se llevaron una parte de lo guardado, pero la aldea sigue en pie.' : 'Entrena más gente, mejora sus armas en la fragua o lleva a un dragón más fuerte.')
         : defensa || r.estrellas === 3 ? '' : r.estrellas === 1 ? 'Más estrellas: pierde menos gente y gana antes.' : b.t > b.mision!.marca ? `Tercera estrella: gana en menos de ${b.mision!.marca} segundos.` : 'Tercera estrella: pierde menos de un tercio de tu gente.';
     await this.ui.ventana(titulo, [
-      (gana || r.estrellas > 0) && !defensa ? h('div', { class: 'gran-estrellas' }, estrellas(r.estrellas, 58)) : '',
+      (gana || r.estrellas > 0) && !defensa && !acampan ? h('div', { class: 'gran-estrellas' }, estrellas(r.estrellas, 58)) : '',
       consejo ? h('p', { class: gana || r.estrellas ? 'nota' : '' }, consejo) : '',
       premio ? h('div', { class: 'botin' }, Object.keys(f.premio).length > 0 && precio(f.premio, true, 34), f.laureles ? laureles(f.laureles, 34) : null) : '',
       sube ? h('p', { class: 'liga-nueva' }, dib('i_laurel', 30), `¡Subiste a la liga ${LIGAS[ligaDe(j.e.laureles)].nombre}!`) : '',
       f.huevo ? h('div', { class: 'botin-huevo' }, dib(`${f.huevo}_huevo`, 120), h('p', null, `¡Encontraste un huevo de ${DRAGONES[f.huevo].nombre}!`)) : '',
       caidos ? h('div', { class: 'renglon' }, h('small', null, 'Cayeron'), lista(r.caidos)) : gana ? h('p', { class: 'nota' }, 'Volvieron todos.') : '',
       Object.keys(f.salvados).length ? h('div', { class: 'renglon' }, h('small', null, 'La curandería salvó a'), lista(f.salvados)) : '',
-    ], [{ texto: defensa ? 'Seguir' : 'Volver a la aldea', clase: 'verde' }], gana || r.estrellas ? 'gana' : 'pierde');
-    await this.volver(defensa);
+    ], [{ texto: defensa || acampan ? 'Seguir' : 'Volver a la aldea', clase: 'verde' }], gana || r.estrellas ? 'gana' : 'pierde');
+    await this.volver(defensa || acampan);
     this.ui.callar(false);
     const cuento = CUENTOS[b.id];
     if ((gana || r.estrellas) && f.primera && cuento) await this.ui.dialogo(cuento);
+    else if (acampan && f.primera) await this.ui.dialogo(['¡Bien hecho! Van a volver a intentarlo, siempre por otro lado.', 'Cuando los veas cerca, no hace falta esperar: mientras más rápido se vayan, más entero llega lo que cosechas.']);
     else if (!gana && !defensa) this.ui.guiar();
   }
 
-  private async volver(defensa: boolean): Promise<void> {
+  /** `cerca`: la pelea fue en la propia aldea. */
+  private async volver(cerca: boolean): Promise<void> {
     const cortina = h('div', { class: 'cortina' });
     this.ui.raiz.append(cortina);
     await new Promise((r) => setTimeout(r, 240));
-    if (defensa) this.ui.aldea.terminarDefensa();
+    if (cerca) this.ui.aldea.terminarDefensa();
     else { for (const e of ['Campo', 'Asalto']) app.motor.scene.stop(e); app.motor.scene.wake('Aldea'); }
     this.combate = null;
     this.enCurso = false;
     this.ui.mostrarHud(true);
+    this.ui.margenes();
     this.ui.pintarHud();
     suena('musica:aldea');
     cortina.classList.add('sale');

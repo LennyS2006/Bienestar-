@@ -4,8 +4,9 @@ import { FORTALEZAS, fortalezaPorId, type Fortaleza } from '../datos/fortalezas'
 import { LOGROS, PREMIO_LOGRO, RUTAS, TAREAS, ligaDe, tareaPorId, type Logro, type Tarea } from '../datos/logros';
 import { ORDEN_MISIONES, misionPorId } from '../datos/misiones';
 import { DRAGONES, ESPECIES, HEROES, HEROE_IDS, RESECOS, TROPAS, TROPA_IDS } from '../datos/tropas';
-import { FILAS, LADO, LADO_VIEJO, PARCELAS, PRIMERAS, VERSION, agrandar, casilla, centroParcela, enMapa, parcelaDe, sumaParcela, tieneParcela, zonaDe } from './mundo';
-import { type Amigo, Impedimento, NOMBRE_RECURSO, RECURSOS, type Costo, type Dragon, type Especie, type Estado, type HeroeId, type Pieza, type Recurso, type TropaId } from './tipos';
+import { ESPERAS, ROBO, bandaDe, buscarClaro, enClaro, sanearCampamento } from './campamento';
+import { FILAS, LADO, LADO_VIEJO, PARCELA, PARCELAS, PRIMERAS, VERSION, agrandar, casilla, centroParcela, enMapa, parcelaDe, sumaParcela, tieneParcela, zonaDe } from './mundo';
+import { type Amigo, type Campamento, Impedimento, NOMBRE_RECURSO, RECURSOS, type Costo, type Dragon, type Especie, type Estado, type HeroeId, type Pieza, type Recurso, type TropaId } from './tipos';
 import { Emisor, azar, entre } from './util';
 
 export type Avisos = {
@@ -23,6 +24,7 @@ export type Avisos = {
   tarea: Tarea;
   parcela: number;
   suelo: number[];
+  campamento: Campamento;
 };
 
 export interface ResultadoBatalla {
@@ -145,11 +147,12 @@ export class Juego {
   estorba(t: string, x: number, y: number, salvo = 0): string | null {
     const [w, h] = this.tam({ t });
     const agua = EDIFICIOS[t]?.agua ?? ADORNOS[t]?.agua ?? false;
-    const g = this.ocupacion();
+    const g = this.ocupacion(), c = this.e.campamento;
     for (let j = y; j < y + h; j++) {
       for (let i = x; i < x + w; i++) {
         if (!enMapa(i, j)) return 'Eso queda fuera de la isla';
         if (!this.abierta(i, j)) return 'Esa parcela todavía no es tuya';
+        if (c && enClaro(c, i, j)) return 'Ahí hay Resecos acampando: sácalos primero';
         const mojada = this.suelo(i, j).startsWith('agua');
         if (agua && !mojada) return 'Tiene que ir sobre el agua';
         if (!agua && mojada) return 'No se puede construir sobre el agua';
@@ -463,14 +466,16 @@ export class Juego {
     if (hay < 1) throw new Impedimento('Todavía no hay nada para cosechar');
     const n = Math.min(hay, Math.floor(this.espacio(rec)));
     if (n < 1) throw new Impedimento(`No te cabe más ${NOMBRE_RECURSO[rec]}: mejora el granero o gasta un poco`);
-    this.e.rec[rec] += n;
+    // con Resecos acampando cerca, una parte se pierde en el camino al granero
+    const llega = this.e.campamento ? Math.max(1, Math.round(n * (1 - ROBO))) : n;
+    this.e.rec[rec] += llega;
     p.desde = this.ahora() - ((hay - n) / this.tasa(p)) * 60000;
     this.contar('cosecha');
     this.contar(`cosecha:${rec}`);
     this.sumarXp(1);
-    this.avisos.emitir('cosecha', { p, rec, n });
+    this.avisos.emitir('cosecha', { p, rec, n: llega });
     this.cambio();
-    return n;
+    return llega;
   }
 
   // ---- parcelas y suelo
@@ -501,6 +506,7 @@ export class Juego {
   porQueNoAmpliar(i: number): string | null {
     if (this.parcelaAbierta(i)) return 'Ya es tuya';
     if (!this.parcelaVecina(i)) return 'Primero abre una parcela vecina';
+    if (this.acampan(i)) return 'Hay Resecos acampando ahí: sácalos primero';
     const { costo, tinaja } = this.costoParcela();
     return this.tinaja < tinaja ? `Necesitas la Gran Tinaja en nivel ${tinaja}` : this.falta(costo);
   }
@@ -954,6 +960,54 @@ export class Juego {
     return { premio: dado, xp, salvados, huevo, primera };
   }
 
+  // ---- campamentos
+
+  /** Misiones ganadas; las grietas hondas cuentan la mitad. */
+  private grado(): number { return ORDEN_MISIONES.filter((id) => this.e.estrellas[id]).length + Math.floor(this.e.hondura / 2); }
+
+  /** ¿Tocan parte de esa parcela? */
+  acampan(i: number): boolean {
+    const c = this.e.campamento, x0 = (i % FILAS) * PARCELA, y0 = Math.floor(i / FILAS) * PARCELA;
+    if (c) for (let y = y0; y < y0 + PARCELA; y++) for (let x = x0; x < x0 + PARCELA; x++) if (enClaro(c, x, y)) return true;
+    return false;
+  }
+
+  /** ¿Ya es hora de que se instale alguien cerca? */
+  tocaCampamento(): boolean {
+    return !this.e.campamento && this.e.proximoCampamento <= this.ahora() && Boolean(this.e.estrellas[ORDEN_MISIONES[0]]) && this.tiene('cuartel');
+  }
+
+  /** Unos Resecos se instalan al lado de la aldea, si encuentran lugar. */
+  acampar(): Campamento | null {
+    if (!this.tocaCampamento()) return null;
+    const semilla = (this.e.semilla + (this.e.cuenta.campamento ?? 0) * 7919 + Math.floor(this.ahora() / 60000)) >>> 0, l = buscarClaro(this, azar(semilla));
+    if (!l) { this.e.proximoCampamento = this.ahora() + 3600000; return null; }
+    for (const id of l.quita) { const p = this.pieza(id); if (p) this.borrar(p); }
+    const c: Campamento = { x: l.x, y: l.y, grado: this.grado(), semilla, desde: this.ahora(), senda: l.senda };
+    this.e.campamento = c;
+    this.avisos.emitir('campamento', c);
+    this.cambio();
+    return c;
+  }
+
+  /** Si los sacaron, se van y dejan lo que tenían. Si no, ahí siguen. */
+  terminarCampamento(r: ResultadoBatalla): Ganado {
+    const c = this.e.campamento, salvados = this.bajas(r), n = this.e.cuenta.campamento ?? 0;
+    let premio: Costo = {}, xp = 5;
+    if (r.gana && c) {
+      const b = bandaDe(c.grado, c.semilla);
+      xp = b.xp;
+      this.e.campamento = null;
+      this.e.proximoCampamento = this.ahora() + (ESPERAS[n] ?? 180 + (c.semilla % 120)) * 60000;
+      this.contar('campamento');
+      this.contar('gana');
+      premio = this.ganar(b.premio, undefined, 1.5);
+    }
+    this.sumarXp(xp);
+    this.cambio();
+    return { premio, xp, salvados, primera: r.gana && !n };
+  }
+
   porQueNoDefender(): string | null {
     if (this.tinaja < 2) return 'Llega con la Gran Tinaja en nivel 2';
     if (this.e.proximaGrieta > this.ahora()) return 'La grieta está cerrada por ahora';
@@ -1130,6 +1184,7 @@ export class Juego {
 
   private sirve(t: Tarea): boolean {
     if (!t.pide) return true;
+    if (t.pide === '#campamento') return this.tiene('cuartel') && (this.e.campamento !== null || (Boolean(this.e.estrellas[ORDEN_MISIONES[0]]) && this.e.proximoCampamento < this.ahora() + 2 * 3600000));
     if (t.pide === '#fortaleza') return Boolean(this.e.estrellas['llano-4']);
     if (t.pide === '#dragon') return this.e.dragones.some((d) => d.fase !== 'huevo' && !(d.fase === 'adulto' && d.nivel >= this.maxNivelDragon()));
     if (t.pide === '#obstaculo') return this.e.piezas.filter((p) => this.esObstaculo(p) && this.abierta(p.x, p.y)).length >= t.meta;
@@ -1266,6 +1321,8 @@ export function sanear(bruto: unknown): Estado | null {
   for (const id of Object.keys(e.heroes)) if (!(id in HEROES)) delete e.heroes[id as HeroeId]; else e.heroes[id as HeroeId]!.nivel = entre(Math.floor(num(e.heroes[id as HeroeId]!.nivel, 1)), 1, 15);
   if (!(e.lider in HEROES)) e.lider = '';
   e.laureles = Math.max(0, num(e.laureles));
+  e.campamento = sanearCampamento(e.campamento);
+  e.proximoCampamento = num(e.proximoCampamento);
   if (!e.dia || !Array.isArray(e.dia.tareas) || !Array.isArray(e.dia.hechas) || !e.dia.base) e.dia = null;
   return e;
 }

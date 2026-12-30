@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { vibra } from '../android';
 import { app, avisar, intentar, suena } from '../app';
 import { ADORNOS, EDIFICIOS, OBSTACULOS, TERRENOS } from '../datos/edificios';
+import { REGIONES } from '../datos/misiones';
 import { HEROES, TROPA_IDS } from '../datos/tropas';
 import type { Batalla } from '../nucleo/batalla';
 import type { Juego } from '../nucleo/juego';
@@ -9,14 +10,17 @@ import { FILAS, LADO, MITAD, PARCELA, PARCELAS, casilla, centroParcela, enMapa, 
 import { Terreno } from '../nucleo/terreno';
 import type { Dragon, HeroeId, Pieza, Recurso } from '../nucleo/tipos';
 import { corto, duracion } from '../nucleo/util';
-import { Cielo } from './cielo';
+import { Acampe } from './acampe';
+import { Cielo, type Fuente } from './cielo';
 import { Combate } from './combate';
+import { Compania } from './compania';
 import { fuenteCifras, PALETA } from './fabricar';
 import { Fauna } from './fauna';
 import { Gestos } from './gestos';
 import { DIBUJOS, ponPieza } from './hojas';
 import { Isla, NIEBLA, dibujoDe } from './isla';
-import { aCasillaX, aCasillaY, aPantallaX, aPantallaY } from './iso';
+import { aCasillaX, aCasillaY, aPantallaX, aPantallaY, enPantalla } from './iso';
+import { Obras } from './obras';
 import { Paseante } from './paseantes';
 import { Vivo } from './vivo';
 
@@ -65,6 +69,11 @@ export class Aldea extends Phaser.Scene {
   gestos!: Gestos;
   combate: Combate | null = null;
   private isla!: Isla;
+  /** los Resecos instalados cerca, si hay */
+  private acampe: Acampe | null = null;
+  /** cuando se pelea en su campamento: sus tiendas, y la cámara que va con la gente */
+  private obras: Obras | null = null;
+  private compania: Compania | null = null;
   private cielo!: Cielo;
   private fauna!: Fauna;
   private vistas = new Map<number, Vista>();
@@ -109,6 +118,9 @@ export class Aldea extends Phaser.Scene {
     this.fantasma = null;
     this.brocha = null;
     this.combate = null;
+    this.acampe = null;
+    this.obras = null;
+    this.compania = null;
     this.elegida = null;
     this.guia = null;
     this.guiaId = null;
@@ -154,8 +166,10 @@ export class Aldea extends Phaser.Scene {
       a.en('dragon', ({ que, d }) => { this.sucio = true; const b = this.bichos.get(d.id); if (b && que !== 'nace') this.chispas.explode(que === 'come' ? 6 : 40, b.p.s.x, b.p.s.y - 50); if (que === 'nace') { const h = this.j.hechos('horno')[0]; const v = h && this.vistas.get(h.id); if (v) this.chispas.explode(60, v.img.x, v.img.y - 80); } }),
       a.en('entrena', () => { this.sucio = true; }),
       a.en('cambio', () => this.carteleria()),
+      a.en('campamento', () => this.ponerCampamento()),
     ];
     this.events.once('shutdown', () => { this.isla.piso.destruir(); this.cielo.destruir(); this.fauna.destruir(); for (const b of this.bajas) b(); this.scale.off('resize', this.medir, this); });
+    this.ponerCampamento();
     this.carteleria();
     this.pulso();
   }
@@ -171,6 +185,22 @@ export class Aldea extends Phaser.Scene {
     this.gestos.irA(aPantallaX(c.x, c.y), aPantallaY(c.x, c.y));
     this.sucio = true;
     this.carteleria();
+  }
+
+  /** Pone o saca el campamento, según diga la partida. */
+  private ponerCampamento() {
+    const c = this.visita ? null : this.j.e.campamento;
+    if ((this.acampe?.c ?? null) === c) return;
+    this.acampe?.destruir();
+    this.acampe = c && new Acampe(this, this.j, c);
+    this.isla.acampar(c);
+    this.carteleria();
+  }
+
+  /** Lleva la vista al campamento. */
+  irACampamento(dura = 700) {
+    const c = this.j.e.campamento, p = c && enPantalla(c.x, c.y);
+    if (p) this.gestos.irA(p.sx, p.sy - 20, this.zoomBase(), dura);
   }
 
   /** Línea del borde de la aldea y carteles de parcelas en venta. */
@@ -195,9 +225,8 @@ export class Aldea extends Phaser.Scene {
       if (cerrada(px, py + 1)) raya(x, y + PARCELA, x + PARCELA, y + PARCELA);
       if (cerrada(px, py - 1)) raya(x, y, x + PARCELA, y);
     }
-    const lejos = (i: number) => { const c = centroParcela(i); return Math.hypot(c.x - MITAD, c.y - MITAD) + (this.j.suelo(c.x, c.y).startsWith('agua') ? 9 : 0); };
     // con las más cercanas alcanza: en una isla tan grande serían demasiados carteles
-    const abiertas = [...Array(PARCELAS).keys()].filter((i) => this.j.parcelaVecina(i)).sort((a, b) => lejos(a) - lejos(b)).slice(0, 5);
+    const abiertas = this.enVenta().slice(0, 5);
     const { costo, tinaja } = this.j.costoParcela();
     // solo cuando alcanza: antes serían ruido
     const vende = tinaja <= this.j.tinaja && !this.j.falta(costo) && this.j.e.encargos.length >= 3;
@@ -214,6 +243,14 @@ export class Aldea extends Phaser.Scene {
       this.carteles.push(fondo, t);
     }
   }
+
+  /** Las parcelas que se pueden comprar ahora, de la más cercana a la más lejana. */
+  private enVenta(): number[] {
+    const lejos = (i: number) => { const c = centroParcela(i); return Math.hypot(c.x - MITAD, c.y - MITAD) + (this.j.suelo(c.x, c.y).startsWith('agua') ? 9 : 0); };
+    return [...Array(PARCELAS).keys()].filter((i) => this.j.parcelaVecina(i) && !this.j.acampan(i)).sort((a, b) => lejos(a) - lejos(b));
+  }
+
+  parcelaCercana(): number | undefined { return this.enVenta()[0]; }
 
   // ------------------------------------------------------------ piezas
 
@@ -388,7 +425,7 @@ export class Aldea extends Phaser.Scene {
   }
 
   private tocar(sx: number, sy: number) {
-    if (this.combate) { this.combate.tocar(aCasillaX(sx, sy), aCasillaY(sx, sy)); return; }
+    if (this.combate) { this.combate.tocar(aCasillaX(sx, sy), aCasillaY(sx, sy)); this.compania?.toca(); return; }
     if (this.visita) return;
     if (this.fantasma) { const [w, h] = this.j.tam(this.fantasma); this.ponerFantasma(Math.round(aCasillaX(sx, sy) - w / 2), Math.round(aCasillaY(sx, sy) - h / 2)); return; }
     const x = Math.floor(aCasillaX(sx, sy)), y = Math.floor(aCasillaY(sx, sy));
@@ -409,6 +446,7 @@ export class Aldea extends Phaser.Scene {
     if (heroe) { suena('toque'); app.avisos.emitir('tocaHeroe', heroe.id as HeroeId); return; }
     const animal = this.gente.find((p) => p.id in VOCES && Math.abs(sx - p.s.x) < 34 && sy < p.s.y + 14 && sy > p.s.y - 52);
     if (animal) { animal.brinca(); this.corazon(animal.s.x, animal.s.y - 46); suena(VOCES[animal.id]); return; }
+    if (this.acampe?.toca(sx, sy)) { this.elegir(null); suena('foco'); app.avisos.emitir('tocaCampamento', undefined); return; }
     if (enMapa(x, y) && !this.j.abierta(x, y)) { this.elegir(null); suena('toque'); app.avisos.emitir('tocaParcela', parcelaDe(x, y)); return; }
     const v = this.toque(sx, sy);
     if (!v || !this.j.abierta(v.p.x, v.p.y)) { this.elegir(null); app.avisos.emitir('tocaPieza', null); return; }
@@ -699,7 +737,7 @@ export class Aldea extends Phaser.Scene {
 
   // ------------------------------------------------------------ defensa
 
-  /** La pelea ocurre en la propia aldea. */
+  /** La pelea ocurre en la propia aldea, o en el campamento de al lado. */
   async defender(b: Batalla): Promise<void> {
     this.cancelar();
     this.elegir(null);
@@ -707,14 +745,28 @@ export class Aldea extends Phaser.Scene {
     for (const p of this.gente) p.s.setVisible(false);
     for (const q of this.bichos.values()) { q.p.s.setVisible(false); q.hambre?.setVisible(false); }
     for (const c of this.carteles) (c as Phaser.GameObjects.Image).setVisible(false);
-    this.combate = new Combate(this, b, {
-      punto: (x, y) => ({ sx: aPantallaX(x, y), sy: aPantallaY(x, y), prof: x - y }),
+    if (b.campamento) {
+      this.acampe?.pelear(true);
+      this.obras = new Obras(this, enPantalla);
+      for (const f of b.figuras) if (f.medio) this.obras.poner(f, f.tipo, REGIONES[0].tinte);
+    }
+    const obras = this.obras;
+    this.combate = new Combate(this, b, obras ? { punto: enPantalla, alCaer: (f) => obras.derrumbar(f), alGolpe: (f) => obras.golpe(f), alto: (f) => obras.alto(f) } : {
+      punto: enPantalla,
       alCaer: (f) => { const v = this.piezaDeFigura(f.x, f.y); if (v) { this.polvo.explode(24, v.img.x, v.img.y - 20); this.cameras.main.shake(180, 0.004); this.tweens.add({ targets: v.img, alpha: 0.18, scaleY: 0.35, duration: 260 }); } },
       alGolpe: (f) => { const v = this.piezaDeFigura(f.x, f.y); if (v && !this.tweens.isTweening(v.img)) { const x = v.img.x; this.tweens.add({ targets: v.img, x: x + 5, duration: 45, yoyo: true, onComplete: () => v.img.setX(x) }); } },
       alto: (f) => { const v = this.piezaDeFigura(f.x, f.y); return v ? DIBUJOS[v.dibujo].ancla[1] * 0.9 : 70; },
     });
     for (const v of this.vistas.values()) this.burbuja(v);
     await this.combate.preparar();
+    if (b.campamento) {
+      // primero se mira a dónde hay que ir, y después la cámara va a buscar a la gente
+      const q = this.compania = new Compania(this, b, this.gestos, 1300);
+      this.gestos.alMover = () => q.arrastra();
+      const p = enPantalla(b.campamento.x, b.campamento.y);
+      this.gestos.irA(p.sx, p.sy, q.cerca, 0);
+      return;
+    }
     const c = b.centro!;
     this.gestos.irA(aPantallaX(c.x, c.y), aPantallaY(c.x, c.y), this.zoomBase() * 0.82, 700);
   }
@@ -726,7 +778,12 @@ export class Aldea extends Phaser.Scene {
 
   terminarDefensa() {
     this.combate?.destruir();
-    this.combate = null;
+    this.obras?.destruir();
+    this.compania?.destruir();
+    this.gestos.alMover = null;
+    this.combate = this.obras = this.compania = null;
+    this.acampe?.pelear(false);
+    this.ponerCampamento();
     for (const v of this.vistas.values()) { v.img.setAlpha(1); if (v.p.obra !== 'nueva') v.img.setScale(1); }
     for (const p of this.gente) p.s.setVisible(true);
     for (const q of this.bichos.values()) { q.p.s.setVisible(true); q.hambre?.setVisible(true); }
@@ -753,6 +810,7 @@ export class Aldea extends Phaser.Scene {
     const t = this.j.ahora(), vueltos = this.j.e.vuelos.filter((v) => v.fin <= t).length;
     if (vueltos !== this.vueltos) { this.vueltos = vueltos; this.sucio = true; }
     if (this.sucio) this.rehacer();
+    if (!this.combate) this.ponerCampamento();
     for (const v of this.vistas.values()) if (EDIFICIOS[v.p.t]?.produce || v.burbuja || DAN.has(v.p.t)) this.burbuja(v);
     const nido = this.j.e.cria && this.j.e.cria.fin > t && !this.combate && this.vistas.get(this.j.hechos('nidal')[0]?.id);
     if (nido && Math.random() < 0.6) this.corazon(nido.img.x + (Math.random() - 0.5) * 120, nido.img.y - 60);
@@ -785,7 +843,7 @@ export class Aldea extends Phaser.Scene {
     if (this.seg > 500) { this.seg = 0; this.pulso(); }
     if (this.sucio) this.rehacer();
     const t = this.time.now / 1000, esc = Phaser.Math.Clamp(0.6 / this.gestos.zoom, 0.62, 1.5);
-    if (this.combate) this.combate.actualizar(dt);
+    if (this.combate) { this.combate.actualizar(dt); this.obras?.actualizar(t, dt); this.compania?.actualizar(dt, this.combate.pausa); }
     else {
       const una = (l: [number, number][]) => (l.length ? l[Math.floor(Math.random() * l.length)] : null);
       const libre = () => una(this.libres), orilla = () => una(this.orillas), hondo = () => una(this.hondos);
@@ -814,7 +872,8 @@ export class Aldea extends Phaser.Scene {
       if (v.reloj) this.relojes(v);
     }
     this.cielo.minimo = this.combate ? 0.62 : 0;
-    this.cielo.actualizar(dt, this.vistas.values());
+    this.acampe?.actualizar(t, dt, esc);
+    this.cielo.actualizar(dt, this.luces());
     if (!app.ajustes.liviano) this.fauna.actualizar(dt, vista);
     for (const n of this.nubes) { n.setAlpha(0.5 * (1 - this.cielo.noche)); n.x += dt * 0.018; if (n.x > LADO * 128 + 900) n.x = -900; }
     if (this.elegida !== null) this.marca.setAlpha(0.65 + Math.sin(t * 5) * 0.3);
@@ -823,6 +882,13 @@ export class Aldea extends Phaser.Scene {
       if (v) this.guia.setPosition(v.img.x, Math.max(this.alto(v), v.img.y - 230) - (v.burbuja ? 100 * esc : 0) - Math.abs(Math.sin(t * 3.6)) * 26).setScale(esc * 1.05);
     }
     if (this.fantasma) { this.fantasma.img.setAlpha(0.8 + Math.sin(t * 6) * 0.14); this.fantasma.vivo?.actualizar(t, dt); }
+  }
+
+  /** Todo lo que puede dar luz o humo. */
+  private *luces(): Iterable<Fuente> {
+    yield* this.vistas.values();
+    if (this.acampe) yield* this.acampe.fuentes();
+    if (this.obras) yield* this.obras.fuentes();
   }
 
   /** Obstáculo despejable más cercano a la Gran Tinaja. */

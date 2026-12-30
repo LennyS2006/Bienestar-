@@ -6,7 +6,6 @@ import { DRAGONES, HEROES } from '../datos/tropas';
 import type { Aldea } from '../escena/aldea';
 import type { Asalto } from '../escena/asalto';
 import type { Campo } from '../escena/campo';
-import { PARCELAS } from '../nucleo/mundo';
 import type { Rival } from '../nucleo/rivales';
 import { RECURSOS, type Costo, type Pieza } from '../nucleo/tipos';
 import { corto } from '../nucleo/util';
@@ -58,6 +57,7 @@ export class Interfaz {
     const a = app.avisos;
     a.en('aviso', ({ texto, tipo }) => this.aviso(texto, tipo));
     a.en('tocaPieza', (p) => { if (p?.t === 'nidal' && esperanEnNidal()) this.abrir(panelDragones(this, undefined, 'nidal')); else if (p) this.abrir(panelPieza(this, p.id)); else this.cerrar(); });
+    a.en('tocaCampamento', () => this.prepararBatalla('campamento'));
     a.en('tocaHeroe', (id) => this.abrir(panelTropas(this, 'heroes', id)));
     a.en('tocaParcela', (i) => { const no = app.juego.porQueNoAmpliar(i); if (app.juego.parcelaVecina(i)) this.abrir(panelParcela(this, i)); else if (no) avisar(no); });
     a.en('tocaDragon', (d) => { if ((d.hambre ?? 0) <= app.juego.ahora() && !app.juego.porQueNoAlimentar(d)) { intentar(() => app.juego.alimentar(d.id)); suena('come'); } else this.abrir(panelDragones(this, d.id, app.juego.ocupado(d) ? 'nidal' : 'mios')); });
@@ -68,7 +68,7 @@ export class Interfaz {
     a.en('pincel', (t) => { if (t) this.modo([h('p', null, h('strong', null, t === 'goma' ? 'Quitar' : nombreDe(t)), h('small', null, t === 'goma' ? 'Toca adornos, cercas o murallas' : 'Arrastra el dedo para ponerlo. Con dos dedos mueves el mapa')), h('div', { class: 'acciones' }, boton('Listo', () => this.aldea.cancelar(), { clase: 'verde' }))]); else this.modo(null); });
 
     nube.avisos.en('cambio', () => { this.pintarHud(); if (this.panel?.titulo === 'Vecinos' || (this.panel?.titulo === 'Ajustes' && !this.hoja?.contains(document.activeElement))) this.refrescar(); });
-    setInterval(() => { latido(this.raiz); this.pintarHud(); }, 500);
+    setInterval(() => { latido(this.raiz); this.pintarHud(); this.vigilar(); }, 500);
   }
 
   /** Escucha a la partida actual. Se llama de nuevo si se carga otra. */
@@ -107,6 +107,21 @@ export class Interfaz {
   private async alVolver(fn: () => Promise<void>): Promise<void> {
     while (this.batalla.enCurso || this.visita) await new Promise((r) => setTimeout(r, 400));
     await fn();
+  }
+
+  /** Cada tanto unos Resecos acampan cerca. Llegan mientras se mira la aldea, con calma y sin nada entre manos. */
+  private vigilar(): void {
+    const j = app.juego;
+    const libre = j?.tocaCampamento() && !this.batalla.enCurso && !this.visita && !this.panel && !this.dialogando && !this.raiz.querySelector('.velo, .cortina') && this.barraModo.classList.contains('oculta') && app.motor?.scene?.isActive('Aldea') && performance.now() - this.aldea.gestos.ultimo > 2500;
+    this.calma = libre ? this.calma + 1 : 0;
+    if (this.calma < 9) return;
+    this.calma = 0;
+    if (!j.acampar()) return;
+    suena('grieta');
+    this.aldea.irACampamento();
+    const l = this.unaVez('campamento', ['¿Escuchaste? Unos Resecos acaban de acampar al lado de la aldea.', 'Mientras estén ahí se llevan una parte de cada cosecha. Toca su campamento y lleva a tu gente a sacarlos.']);
+    if (l.length) void this.dialogo(l);
+    else this.aviso('Unos Resecos acamparon cerca de la aldea', 'mal');
   }
 
   // ------------------------------------------------------------ barras
@@ -180,6 +195,7 @@ export class Interfaz {
     const j = app.juego, caja = document.getElementById('h-lado')!;
     const quiero: [string, string, string, () => void][] = [];
     if (j.regaloPendiente(hoy()) && j.e.encargos.length >= 3) quiero.push(['regalo', 'i_cofre', 'Regalo', () => this.regalo()]);
+    if (j.e.campamento) quiero.push(['campamento', 'i_ataque', 'Sacarlos', () => { this.aldea.irACampamento(); this.prepararBatalla('campamento'); }]);
     if (!j.porQueNoDefender()) quiero.push(['grieta', 'i_defensa', 'Defender', () => this.prepararBatalla('defensa')]);
     if (esperanEnNidal()) quiero.push(['nidal', 'i_cria', 'Nidal', () => this.abrir(panelDragones(this, undefined, 'nidal'))]);
     if (j.boteListo()) quiero.push(['bote', 'i_cofre', 'Bote', () => { const p = j.hechos('embarcadero')[0]; this.aldea.irA(p.id); this.abrir(panelPieza(this, p.id)); }]);
@@ -317,6 +333,8 @@ export class Interfaz {
   }
 
   private esperan: [string, ('bien' | 'mal')?][] | null = null;
+  /** medios segundos que lleva sin pasar nada */
+  private calma = 0;
 
   /** Guarda los avisos mientras se ve el resultado de una pelea, para que no lo tapen. */
   callar(si: boolean): void {
@@ -359,7 +377,8 @@ export class Interfaz {
     if (abrir === 'dragones') { this.abrir(panelDragones(this, undefined, 'mios')); return; }
     if (abrir === 'nidal') { if (j.hay('nidal')) this.abrir(panelDragones(this, undefined, 'nidal')); else { abrirEn('nidal'); this.abrir(panelConstruir(this, 'nidal')); } return; }
     if (abrir === 'defensa') { if (!j.tiene('torre_vigia')) { abrirEn('torre_vigia'); this.abrir(panelConstruir(this, 'torre_vigia')); } else this.abrir(panelMapa(this)); return; }
-    if (abrir === 'ampliar') { const i = [...Array(PARCELAS).keys()].find((k) => j.parcelaVecina(k)); if (i !== undefined) this.abrir(panelParcela(this, i)); return; }
+    if (abrir === 'campamento') { if (j.e.campamento) { this.aldea.irACampamento(); this.prepararBatalla('campamento'); } else this.aviso('Ahora no hay nadie acampando cerca. Ya van a venir'); return; }
+    if (abrir === 'ampliar') { const i = this.aldea.parcelaCercana(); if (i !== undefined) this.abrir(panelParcela(this, i)); return; }
     if (construir) {
       const p = j.e.piezas.find((x) => x.t === construir && !j.esObstaculo(x));
       const falta = q.cuenta.startsWith('hecho:') ? !p?.obra : !p;

@@ -38,6 +38,21 @@ export class Terreno {
     return null;
   }
 
+  /** Las celdas a las que se puede llegar desde un punto. Las murallas no frenan. */
+  alcance(x: number, y: number): Uint8Array {
+    const l = new Uint8Array(this.celdas.length), cola = [this.celda(x, y)], W = this.ancho;
+    while (cola.length) {
+      const c = cola.pop()!;
+      if (c < 0 || l[c] || this.celdas[c] === 1) continue;
+      l[c] = 1;
+      if (c % W) cola.push(c - 1);
+      if (c % W < W - 1) cola.push(c + 1);
+      if (c >= W) cola.push(c - W);
+      if (c + W < l.length) cola.push(c + W);
+    }
+    return l;
+  }
+
   /** Marca como sólido lo que cubre un círculo. */
   circulo(x: number, y: number, r: number): void {
     for (let j = 0; j < this.alto; j++) for (let i = 0; i < this.ancho; i++) {

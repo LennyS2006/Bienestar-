@@ -92,8 +92,12 @@ export interface Campamento {
   /** el medio del claro */
   x: number;
   y: number;
-  nivel: number;
+  /** misiones ganadas cuando llegaron: de ahí sale qué tan bravos son */
+  grado: number;
+  semilla: number;
   desde: number;
+  /** casillas del caminito que hicieron hasta la aldea */
+  senda: number[];
 }
 
 export interface Estado {
@@ -142,6 +146,9 @@ export interface Estado {
   dia: Dia | null;
   /** aldea → último día en que se la desafió */
   desafios: Record<string, string>;
+  /** Resecos instalados cerca, y cuándo pueden venir los próximos */
+  campamento: Campamento | null;
+  proximoCampamento: number;
 }
 
 /** Una regla del juego impide la acción. El mensaje se muestra tal cual a quien juega. */

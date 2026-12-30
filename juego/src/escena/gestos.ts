@@ -24,6 +24,8 @@ export class Gestos {
   alArrastrar: ((fase: 'empieza' | 'sigue' | 'termina', x: number, y: number) => boolean) | null = null;
   /** el dedo movió o acercó la vista */
   alMover: (() => void) | null = null;
+  /** la última vez que un dedo tocó la pantalla */
+  ultimo = -Infinity;
   private vx = 0;
   private vy = 0;
   private abajo: { x: number; y: number; t: number; movido: boolean; captura: boolean; mantenido: boolean } | null = null;
@@ -75,6 +77,7 @@ export class Gestos {
   }
 
   private baja(p: Phaser.Input.Pointer) {
+    this.ultimo = performance.now();
     if (!this.activos) return;
     this.viaje = null;
     this.vx = this.vy = 0;
@@ -89,6 +92,7 @@ export class Gestos {
   }
 
   private mueve(p: Phaser.Input.Pointer) {
+    if (p.isDown) this.ultimo = performance.now();
     if (!this.activos) return;
     const d = this.dedos();
     if (d.length >= 2) {

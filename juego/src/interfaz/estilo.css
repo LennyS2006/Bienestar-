@@ -98,6 +98,7 @@ small { font-size: 13px; line-height: 1.3; }
 .suelto { display: grid; justify-items: center; gap: 1px; width: 66px; min-height: 62px; padding: 6px 2px 4px; border-radius: 16px; background: var(--noche); color: #fff; }
 .suelto span { font: 700 12.5px/1.1 Grandstander; }
 .suelto.regalo, .suelto.grieta, .suelto.bote { background: var(--barro); animation: respira 1s infinite alternate ease-in-out; }
+.suelto.campamento { background: #c8301f; animation: respira 1s infinite alternate ease-in-out; }
 .suelto.cosecha { background: var(--verde); }
 .suelto.nidal { background: var(--mostaza-hondo); animation: respira 1s infinite alternate ease-in-out; }
 
@@ -237,6 +238,7 @@ small { font-size: 13px; line-height: 1.3; }
 .defensa.apagada { background: var(--crema-2); color: var(--tinta); }
 .defensa.apagada .medio small { color: var(--tinta-2); }
 .defensa.honda { background: #4b2a6b; }
+.defensa.acampan { background: #a32a1b; }
 .region { border-radius: 19px; padding: 13px 14px 16px; color: var(--tinta); }
 .region-0 { background: linear-gradient(160deg, #f3d9a0, #e2b873); }
 .region-1 { background: linear-gradient(160deg, #fbe7a9, #eccb74); }

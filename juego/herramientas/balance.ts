@@ -1,5 +1,5 @@
 /**
- * Mide el balance de las batallas sin abrir el juego: npm run balance [veces] [llano|dunas|cumbre|salina|carbon|crater|honda|defensa|fuerte]
+ * Mide el balance de las batallas sin abrir el juego: npm run balance [veces] [llano|dunas|cumbre|salina|carbon|crater|honda|defensa|campamento|fuerte]
  * Cada misión se pelea muchas veces con el ejército que se suele tener en esa etapa.
  */
 import { FORTALEZAS, planoDe, type Plano } from '../src/datos/fortalezas';
@@ -47,9 +47,9 @@ function aldea(tinaja: number, defensas: number): Juego {
   j.e.piezas.find((p) => p.t === 'centro')!.n = tinaja;
   j.e.defensas = defensas;
   const pon = (t: string, x: number, y: number) => j.e.piezas.push({ id: j.e.siguiente++, t, x, y, n: Math.min(tinaja, 2), desde: 0 });
-  for (const [x, y] of [[12, 12], [19, 19], [12, 19], [19, 12]].slice(0, tinaja === 2 ? 2 : 4)) pon('torre_vigia', x, y);
-  if (tinaja === 3) { pon('torre_ollas', 18, 15); pon('torre_ollas', 12, 15); }
-  if (tinaja >= 2) for (let i = 10; i <= 21; i++) { if (i !== 15 && i !== 16) { pon('muralla', i, 10); pon('muralla', i, 21); } }
+  for (const [x, y] of [[20, 20], [27, 27], [20, 27], [27, 20]].slice(0, tinaja === 2 ? 2 : 4)) pon('torre_vigia', x, y);
+  if (tinaja === 3) { pon('torre_ollas', 26, 23); pon('torre_ollas', 20, 23); }
+  if (tinaja >= 2) for (let i = 18; i <= 29; i++) { if (i !== 23 && i !== 24) { pon('muralla', i, 18); pon('muralla', i, 29); } }
   return j;
 }
 const defensas: [number, number, Ejercito][] = [
@@ -57,6 +57,23 @@ const defensas: [number, number, Ejercito][] = [
   [2, 1, ej({ espadachina: 5, arquera: 8 }, 1, [dragon('hornalla')])], [2, 3, ej({ espadachina: 7, arquera: 10, curandera: 2 }, 2, [dragon('hornalla', 2)])],
   [3, 5, ej({ espadachina: 8, arquera: 12, curandera: 3, ollero: 3 }, 3, [dragon('hornalla', 3)])], [3, 8, ej({ golem: 3, espadachina: 5, arquera: 12, curandera: 3, maga: 3 }, 4, [dragon('hornalla', 4)])],
   [3, 11, maximo], [3, 16, maximo],
+];
+
+/** Un campamento al lado de una aldea que ya ganó `grado` misiones. */
+function acampada(grado: number, semilla: number): Juego {
+  const j = new Juego(estadoInicial(0, semilla), () => 1e6);
+  for (const m of MISIONES.slice(0, grado)) j.e.estrellas[m.id] = 2;
+  j.e.piezas = j.e.piezas.filter((p) => !(p.x >= 26 && p.x < 29 && p.y >= 24 && p.y < 27));
+  j.e.piezas.push({ id: j.e.siguiente++, t: 'cuartel', x: 26, y: 24, n: 1, desde: 0 });
+  const k = new Juego(j.e, () => 1e6);
+  k.acampar();
+  return k;
+}
+const campamentos: [number, Ejercito][] = [
+  [1, ej({ lancero: 4 })], [2, ej({ lancero: 7 })], [3, ej({ lancero: 10 })], [4, ej({ lancero: 12 }, 1, [dragon('hornalla')])],
+  [6, ej({ espadachina: 5, arquera: 6, curandera: 1 })], [8, ej({ espadachina: 6, arquera: 8, curandera: 2 }, 2, [dragon('hornalla', 2)])],
+  [10, ej({ espadachina: 7, arquera: 10, curandera: 2 }, 2, [dragon('hornalla', 2)])], [12, ej({ golem: 2, espadachina: 5, arquera: 10, curandera: 2 }, 3, [dragon('hornalla', 3)])],
+  [14, tres], [16, tres], [18, cuatro], [20, cuatro], [22, cuatro], [24, cinco],
 ];
 
 const asaltos: [string, Ejercito][] = [
@@ -71,16 +88,17 @@ const asaltos: [string, Ejercito][] = [
 const pide = process.argv[3];
 const VECES = Number(process.argv[2] ?? 40);
 console.log('misión     gana  tiempo(marca)  bajas%  estrellas  cupo  ejército');
-const pruebas: { id: string; e: Ejercito; j?: Juego; n?: string; p?: Plano }[] = [
+const pruebas: { id: string; e: Ejercito; j?: Juego | ((s: number) => Juego); n?: string; p?: Plano }[] = [
   ...casos.map(([id, e]) => ({ id, e })),
   ...asaltos.map(([id, e]) => ({ id, e, p: planoDe(FORTALEZAS.find((f) => f.id === id)!) })),
   ...defensas.map(([t, d, e]) => ({ id: 'defensa', e, j: aldea(t, d), n: `(${d})` })),
+  ...campamentos.map(([g, e]) => ({ id: 'campamento', e, j: (s: number) => acampada(g, s), n: `(${g})` })),
 ].filter((q) => !pide || q.id.startsWith(pide));
 for (const { id, e, j, n: extra, p } of pruebas) {
   {
     let gana = 0, t = 0, bajas = 0, est = 0, toma = 0;
     for (let s = 1; s <= VECES; s++) {
-      const b = new Batalla(id, e, s * 7919, j, p);
+      const b = new Batalla(id, e, s * 7919, typeof j === 'function' ? j(s * 613) : j, p);
       b.auto = true;
       while (!b.fin) b.paso();
       const r = b.resultado();
