@@ -1,0 +1,122 @@
+"""Prepara los recursos del juego a partir de arte/.
+
+  python para_juego.py            escribe en ../juego/public/recursos y ../juego/src/datos/recursos.json
+
+Usa los sprites SD: en un teléfono se ven nítidos y ocupan la cuarta parte de la memoria que los HD.
+"""
+import json, os, shutil
+from concurrent.futures import ProcessPoolExecutor
+from PIL import Image
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+ARTE = os.path.join(AQUI, '..', 'arte')
+SALIDA = os.path.join(AQUI, '..', 'juego', 'public', 'recursos')
+FICHA = os.path.join(AQUI, '..', 'juego', 'src', 'datos', 'recursos.json')
+CATALOGO = json.load(open(f'{ARTE}/catalogo.json'))['piezas']
+LADO = 2048      # tamaño máximo de una lámina: lo aceptan todos los teléfonos
+AIRE = 3         # separación entre piezas, para que no se mezclen al reducir
+
+
+def abrir(ruta):
+    return Image.open(ruta).convert('RGBA')
+
+
+def acomodar(imagenes, ancho_max=LADO, alto_max=LADO):
+    """Reparte las imágenes en láminas, por estantes y de mayor a menor alto."""
+    orden = sorted(imagenes, key=lambda q: (-q[1].height, -q[1].width, q[0]))
+    laminas = [[]]
+    x = y = AIRE
+    estante = 0
+    for nombre, im in orden:
+        if x + im.width + AIRE > ancho_max:
+            x, y, estante = AIRE, y + estante + AIRE, 0
+        if y + im.height + AIRE > alto_max:
+            laminas.append([])
+            x, y, estante = AIRE, AIRE, 0
+        laminas[-1].append((nombre, im, x, y))
+        x += im.width + AIRE
+        estante = max(estante, im.height)
+    return laminas
+
+
+def guardar_lamina(piezas, ruta, calidad):
+    ancho = max(x + im.width for _, im, x, _ in piezas) + AIRE
+    alto = max(y + im.height for _, im, _, y in piezas) + AIRE
+    lienzo = Image.new('RGBA', (ancho, alto))
+    for _, im, x, y in piezas:
+        lienzo.paste(im, (x, y))
+    lienzo.save(ruta, quality=calidad, alpha_quality=100, method=6)
+    return ancho, alto
+
+
+def atlas(nombre, imagenes, calidad=90):
+    """Láminas WebP más un JSON en el formato multiatlas de Phaser."""
+    texturas = []
+    for n, piezas in enumerate(acomodar(imagenes)):
+        archivo = f'{nombre}-{n}.webp'
+        ancho, alto = guardar_lamina(piezas, f'{SALIDA}/{archivo}', calidad)
+        cuadros = [dict(filename=i, rotated=False, trimmed=False, frame=dict(x=x, y=y, w=im.width, h=im.height),
+                        sourceSize=dict(w=im.width, h=im.height), spriteSourceSize=dict(x=0, y=0, w=im.width, h=im.height))
+                   for i, im, x, y in piezas]
+        texturas.append(dict(image=archivo, format='RGBA8888', size=dict(w=ancho, h=alto), scale=1, frames=cuadros))
+    json.dump(dict(textures=texturas), open(f'{SALIDA}/{nombre}.json', 'w'))
+    return [(t['size']['w'], t['size']['h']) for t in texturas]
+
+
+def miniatura(im, ancho, alto):
+    im = im.crop(im.getbbox())
+    k = min(ancho / im.width, alto / im.height, 1)
+    return im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
+
+
+def convertir(tarea):
+    origen, destino, calidad = tarea
+    abrir(origen).save(destino, quality=calidad, alpha_quality=95, method=5)
+
+
+def main():
+    if os.path.isdir(SALIDA):
+        shutil.rmtree(SALIDA)
+    os.makedirs(f'{SALIDA}/anim')
+    os.makedirs(f'{SALIDA}/retratos')
+
+    hoja = lambda p: p['categoria'] in ('gente', 'resecos', 'animales') or p['id'].endswith(('_cria', '_adulto'))
+    quietas = [p for p in CATALOGO if p['categoria'] not in ('terreno', 'iconos') and not hoja(p)]
+    sd = lambda p: abrir(f"{ARTE}/sprites/sd/{p['sprite']['archivo']}")
+    hd = lambda p: abrir(f"{ARTE}/sprites/hd/{p['sprite']['archivo']}")
+
+    print('mundo', atlas('mundo', [(p['id'], sd(p)) for p in quietas]))
+    print('suelo', atlas('suelo', [(p['id'], sd(p)) for p in CATALOGO if p['categoria'] == 'terreno'], 94))
+
+    # interfaz: miniaturas e iconos en una sola lámina, para usarlos como fondo en la página
+    chicas = [(p['id'], miniatura(hd(p), 104, 104)) for p in CATALOGO if p['categoria'] == 'iconos']
+    chicas += [(p['id'], miniatura(hd(p), 190, 150)) for p in CATALOGO if p['categoria'] not in ('iconos', 'terreno')]
+    chicas += [(p['id'], miniatura(hd(p), 150, 90)) for p in CATALOGO if p['categoria'] == 'terreno']
+    laminas = acomodar(chicas, 2048, 4096)
+    assert len(laminas) == 1, 'las miniaturas no caben en una lámina'
+    interfaz = dict(tam=guardar_lamina(laminas[0], f'{SALIDA}/interfaz.webp', 88), piezas={i: [x, y, im.width, im.height] for i, im, x, y in laminas[0]})
+
+    tareas = [(f"{ARTE}/animaciones/sd/{h['archivo']}", f"{SALIDA}/anim/{p['id']}_{a}.webp", 86) for p in CATALOGO for a, h in p['animaciones'].items()]
+    tareas += [(f"{ARTE}/retratos/{p['retrato']}", f"{SALIDA}/retratos/{p['id']}.webp", 88) for p in CATALOGO if 'retrato' in p]
+    with ProcessPoolExecutor(4) as grupo:
+        list(grupo.map(convertir, tareas))
+
+    # ficha: medidas y anclas en píxeles SD
+    media = lambda v: [round(n / 2, 2) for n in v]
+    ficha = {}
+    for p in CATALOGO:
+        if p['categoria'] == 'iconos':
+            continue
+        s = p['sprite']
+        ficha[p['id']] = dict(nombre=p['nombre'], casillas=p['casillas'], tam=media([s['ancho'], s['alto']]), ancla=media(s['ancla']))
+        if p['animaciones']:
+            ficha[p['id']]['anim'] = {a: dict(cuadro=media(h['cuadro']), ancla=media(h['ancla']), fps=h['fps']) for a, h in p['animaciones'].items()}
+    os.makedirs(os.path.dirname(FICHA), exist_ok=True)
+    texto = json.dumps(dict(interfaz=interfaz, piezas=ficha), ensure_ascii=False)
+    open(FICHA, 'w').write(texto.replace('"piezas": {', '"piezas": {\n').replace('}, "', '},\n"') + '\n')
+    peso = sum(os.path.getsize(os.path.join(d, f)) for d, _, F in os.walk(SALIDA) for f in F)
+    print(len(tareas), 'hojas y retratos;', round(peso / 2**20, 1), 'MB en total; interfaz', interfaz['tam'])
+
+
+if __name__ == '__main__':
+    main()

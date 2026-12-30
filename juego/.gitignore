@@ -1,0 +1,27 @@
+node_modules/
+dist/
+*.log
+.vite/
+coverage/
+
+# Android: lo que genera la compilación y las llaves de firma nunca se suben
+android/.gradle/
+android/.idea/
+android/build/
+android/app/build/
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+android/capacitor-cordova-android-plugins/
+android/local.properties
+android/key.properties
+*.jks
+*.keystore
+*.apk
+*.aab
+
+# Emulador de Firebase
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log

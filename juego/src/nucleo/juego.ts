@@ -1,0 +1,881 @@
+import { ADORNOS, CRECE, EDIFICIOS, OBSTACULOS, TERRENOS, TERRENO_DE, TINAJA } from '../datos/edificios';
+import { ENCARGOS, type Encargo } from '../datos/encargos';
+import { misionPorId } from '../datos/misiones';
+import { DRAGONES, TROPAS, TROPA_IDS } from '../datos/tropas';
+import { LADO, PARCELA, casilla, enMapa, parcelaDe } from './mundo';
+import { Impedimento, NOMBRE_RECURSO, RECURSOS, type Costo, type Dragon, type Especie, type Estado, type Pieza, type Recurso, type TropaId } from './tipos';
+import { Emisor, azar, entre } from './util';
+
+export type Avisos = {
+  cambio: undefined;
+  pieza: { que: 'nueva' | 'cambia' | 'mueve' | 'quita'; p: Pieza };
+  cosecha: { p: Pieza; rec: Recurso; n: number };
+  gana: { costo: Costo; p?: Pieza };
+  termina: Pieza;
+  entrena: { p: Pieza; t: TropaId };
+  dragon: { que: 'nace' | 'crece' | 'sube' | 'come'; d: Dragon };
+  nivel: number;
+  encargo: Encargo;
+  parcela: number;
+  suelo: number[];
+};
+
+export interface ResultadoBatalla {
+  mision: string;
+  gana: boolean;
+  estrellas: number;
+  caidos: Partial<Record<TropaId, number>>;
+  dragones: { id: number; cae: boolean }[];
+}
+
+/** Experiencia total que hace falta para llegar a un nivel. */
+export const xpPara = (nivel: number) => Math.round(45 * (nivel - 1) ** 1.75);
+export const COMIDAS_CRIA = 6;
+export const COMIDAS_ADULTO = 5;
+const PASO_NIVEL = 0.12;
+export const fuerzaNivel = (nivel: number) => 1 + PASO_NIVEL * (nivel - 1);
+
+/** Las reglas del juego. No dibuja nada: cambia el estado y avisa. Todo se mide con marcas de tiempo, así que sigue avanzando con la app cerrada. */
+export class Juego {
+  readonly avisos = new Emisor<Avisos>();
+  private grilla: Int32Array | null = null;
+  private nivelVisto: number;
+  private listos = new Set<string>();
+
+  constructor(public e: Estado, readonly ahora: () => number = Date.now) {
+    this.nivelVisto = this.nivel;
+    for (const q of this.encargosActivos()) if (this.cumplido(q)) this.listos.add(q.id);
+  }
+
+  // ------------------------------------------------------------ consultas
+
+  get nivel(): number {
+    let n = 1;
+    while (xpPara(n + 1) <= this.e.xp) n++;
+    return n;
+  }
+
+  /** Avance dentro del nivel, de 0 a 1. */
+  get avanceNivel(): number {
+    const n = this.nivel;
+    return (this.e.xp - xpPara(n)) / (xpPara(n + 1) - xpPara(n));
+  }
+
+  get tinaja(): number {
+    return this.e.piezas.find((p) => p.t === 'centro')?.n ?? 1;
+  }
+
+  pieza(id: number): Pieza | undefined {
+    return this.e.piezas.find((p) => p.id === id);
+  }
+
+  /** Edificios terminados de un tipo. Uno en plena mejora sigue contando con su nivel actual. */
+  hechos(t: string): Pieza[] {
+    return this.e.piezas.filter((p) => p.t === t && p.obra !== 'nueva');
+  }
+
+  tiene(t: string): boolean {
+    return this.hechos(t).length > 0;
+  }
+
+  tam(p: { t: string; obra?: string }): [number, number] {
+    return (EDIFICIOS[p.t] ?? ADORNOS[p.t] ?? OBSTACULOS[p.t])?.casillas ?? [1, 1];
+  }
+
+  /** Un árbol o una roca que ya estaba en la isla, no plantado por quien juega. */
+  esObstaculo(p: Pieza): boolean {
+    return p.t in OBSTACULOS && p.desde === undefined;
+  }
+
+  suelo(x: number, y: number): string {
+    return TERRENO_DE[this.e.suelo[casilla(x, y)]] ?? 'pasto_1';
+  }
+
+  parcelaAbierta(i: number): boolean {
+    return (this.e.parcelas & (1 << i)) !== 0;
+  }
+
+  abierta(x: number, y: number): boolean {
+    return enMapa(x, y) && this.parcelaAbierta(parcelaDe(x, y));
+  }
+
+  /** Qué pieza ocupa cada casilla (0 si está libre). */
+  ocupacion(): Int32Array {
+    if (!this.grilla) {
+      this.grilla = new Int32Array(LADO * LADO);
+      for (const p of this.e.piezas) {
+        const [w, h] = this.tam(p);
+        for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (enMapa(p.x + i, p.y + j)) this.grilla[casilla(p.x + i, p.y + j)] = p.id;
+      }
+    }
+    return this.grilla;
+  }
+
+  piezaEn(x: number, y: number): Pieza | undefined {
+    const id = enMapa(x, y) ? this.ocupacion()[casilla(x, y)] : 0;
+    return id ? this.pieza(id) : undefined;
+  }
+
+  /** Motivo por el que no cabe ahí, o null si cabe. */
+  estorba(t: string, x: number, y: number, salvo = 0): string | null {
+    const [w, h] = this.tam({ t });
+    const agua = EDIFICIOS[t]?.agua ?? ADORNOS[t]?.agua ?? false;
+    const g = this.ocupacion();
+    for (let j = y; j < y + h; j++) {
+      for (let i = x; i < x + w; i++) {
+        if (!enMapa(i, j)) return 'Eso queda fuera de la isla';
+        if (!this.abierta(i, j)) return 'Esa parcela todavía no es tuya';
+        const mojada = this.suelo(i, j).startsWith('agua');
+        if (agua && !mojada) return 'Tiene que ir sobre el agua';
+        if (!agua && mojada) return 'No se puede construir sobre el agua';
+        const o = g[casilla(i, j)];
+        if (o && o !== salvo) return 'Ahí ya hay algo';
+      }
+    }
+    return null;
+  }
+
+  guarda(): number {
+    return TINAJA[this.tinaja - 1].guarda + this.hechos('granero').reduce((s, p) => s + EDIFICIOS.granero.guarda! * CRECE.guarda[p.n - 1], 0);
+  }
+
+  vecinos(): number {
+    return this.e.piezas.reduce((s, p) => {
+      const v = EDIFICIOS[p.t]?.vecinos;
+      return v && p.obra !== 'nueva' ? s + Math.round(v * CRECE.vecinos[p.n - 1]) : s;
+    }, 0);
+  }
+
+  ocupados(): number {
+    return this.e.piezas.reduce((s, p) => s + (EDIFICIOS[p.t]?.gente ?? 0), 0);
+  }
+
+  encanto(): number {
+    return this.e.piezas.reduce((s, p) => s + (this.esObstaculo(p) ? 0 : ADORNOS[p.t]?.encanto ?? 0), 0);
+  }
+
+  /** Lo que suma el encanto al oro de las casas, como fracción. */
+  extraEncanto(): number {
+    return Math.min(0.6, this.encanto() * 0.01);
+  }
+
+  cupo(): number {
+    return ['cuartel', 'cocina'].reduce((s, t) => s + this.hechos(t).reduce((q, p) => q + Math.round(EDIFICIOS[t].cupo! * CRECE.cupo[p.n - 1]), 0), 0);
+  }
+
+  /** Lugar que ocupan las tropas listas y las que se están entrenando. */
+  cupoUsado(): number {
+    let n = TROPA_IDS.reduce((s, t) => s + (this.e.tropas[t] ?? 0) * TROPAS[t].cupo, 0);
+    for (const p of this.e.piezas) for (const c of p.cola ?? []) n += TROPAS[c.t].cupo;
+    return n;
+  }
+
+  nivelTropa(t: TropaId): number {
+    return this.e.niveles[t] ?? 1;
+  }
+
+  obras(): Pieza[] {
+    return this.e.piezas.filter((p) => p.obra);
+  }
+
+  albanilesLibres(): number {
+    return this.e.albaniles - this.obras().length;
+  }
+
+  hay(t: string): number {
+    return this.e.piezas.filter((p) => p.t === t && !this.esObstaculo(p)).length;
+  }
+
+  maximo(t: string): number {
+    return EDIFICIOS[t]?.maximo[this.tinaja - 1] ?? 60;
+  }
+
+  costoNivel(t: string, nivel: number): Costo {
+    if (t === 'centro') return TINAJA[nivel - 1]?.costo ?? {};
+    const base = EDIFICIOS[t]?.costo ?? ADORNOS[t]?.costo ?? {};
+    const k = CRECE.costo[nivel - 1] ?? 1;
+    return Object.fromEntries(Object.entries(base).map(([r, n]) => [r, k === 1 ? n : Math.round((n * k) / 10) * 10]));
+  }
+
+  segNivel(t: string, nivel: number): number {
+    if (t === 'centro') return TINAJA[nivel - 1]?.seg ?? 0;
+    return Math.round((EDIFICIOS[t]?.seg ?? 0) * (CRECE.seg[nivel - 1] ?? 1));
+  }
+
+  alcanza(c: Costo): boolean {
+    return (Object.entries(c) as [Recurso | 'brasa', number][]).every(([r, n]) => (r === 'brasa' ? this.e.brasa : this.e.rec[r]) >= n);
+  }
+
+  /** «Te falta madera (30) y oro (12)» */
+  falta(c: Costo): string | null {
+    const f = (Object.entries(c) as [Recurso | 'brasa', number][])
+      .map(([r, n]) => [r, n - (r === 'brasa' ? this.e.brasa : this.e.rec[r])] as const)
+      .filter(([, n]) => n > 0)
+      .map(([r, n]) => `${NOMBRE_RECURSO[r]} (${Math.ceil(n)})`);
+    return f.length ? `Te falta ${f.join(' y ')}` : null;
+  }
+
+  /** Motivo por el que no se puede construir ahora, o null si se puede. */
+  porQueNo(t: string): string | null {
+    const ed = EDIFICIOS[t];
+    const ad = ADORNOS[t];
+    if (ed) {
+      if (!ed.maximo[this.tinaja - 1]) return `Se desbloquea con la Gran Tinaja en nivel ${ed.maximo.findIndex((n) => n > 0) + 1}`;
+      if (this.hay(t) >= this.maximo(t)) {
+        const sube = ed.maximo.findIndex((n) => n > this.hay(t));
+        return sube < 0 ? 'Ya tienes todos los que se pueden' : `Mejora la Gran Tinaja a nivel ${sube + 1} para tener otro`;
+      }
+      if (ed.gente && this.vecinos() - this.ocupados() < ed.gente) return 'Faltan vecinos: construye una choza o una casa';
+    } else if (ad?.tinaja && this.tinaja < ad.tinaja) return `Se desbloquea con la Gran Tinaja en nivel ${ad.tinaja}`;
+    const falta = this.falta(this.costoNivel(t, 1));
+    if (falta) return falta;
+    if (ed?.seg && this.albanilesLibres() < 1) return 'Todos los albañiles están ocupados';
+    return null;
+  }
+
+  porQueNoMejorar(p: Pieza): string | null {
+    const ed = EDIFICIOS[p.t];
+    if (!ed || p.t === 'muralla') return 'No tiene mejoras';
+    if (p.n >= (ed.nivelMax ?? 3)) return 'Ya está en su mejor nivel';
+    if (p.obra) return 'Está en obra';
+    if (p.t !== 'centro' && p.n >= this.tinaja) return `Necesita la Gran Tinaja en nivel ${p.n + 1}`;
+    if (p.cola?.length) return 'Espera a que termine el entrenamiento';
+    return this.falta(this.costoNivel(p.t, p.n + 1)) ?? (this.albanilesLibres() < 1 ? 'Todos los albañiles están ocupados' : null);
+  }
+
+  /** Unidades por minuto, con los extras incluidos. */
+  tasa(p: Pieza): number {
+    const ed = EDIFICIOS[p.t];
+    if (!ed?.tasa) return 0;
+    let k = CRECE.tasa[p.n - 1];
+    if (ed.vecinos) k *= 1 + this.extraEncanto();
+    if (p.t === 'huerta' && this.molinoCerca(p)) k *= 1.5;
+    return ed.tasa * k;
+  }
+
+  molinoCerca(huerta: Pieza): boolean {
+    return this.hechos('molino').some((m) => Math.abs(m.x + 1 - (huerta.x + 1.5)) <= 5 && Math.abs(m.y + 1 - (huerta.y + 1.5)) <= 5);
+  }
+
+  tope(p: Pieza): number {
+    return Math.round((EDIFICIOS[p.t]?.tope ?? 0) * CRECE.tope[p.n - 1]);
+  }
+
+  /** Lo que un edificio tiene listo para cosechar. */
+  acumulado(p: Pieza): number {
+    if (!EDIFICIOS[p.t]?.produce || p.obra || p.desde === undefined) return 0;
+    return Math.min(this.tope(p), Math.floor((Math.max(0, this.ahora() - p.desde) / 60000) * this.tasa(p)));
+  }
+
+  /** ¿Vale la pena mostrar la burbuja? */
+  maduro(p: Pieza): boolean {
+    const n = this.acumulado(p);
+    return n >= Math.max(5, this.tope(p) * 0.3) || (n > 0 && n >= this.tope(p));
+  }
+
+  espacio(r: Recurso): number {
+    return Math.max(0, this.guarda() - this.e.rec[r]);
+  }
+
+  costoAcelerar(fin: number): number {
+    return Math.max(1, Math.ceil(((fin - this.ahora()) / 60000) ** 0.8));
+  }
+
+  // ------------------------------------------------------------ acciones
+
+  private pagar(c: Costo): void {
+    const falta = this.falta(c);
+    if (falta) throw new Impedimento(falta);
+    for (const [r, n] of Object.entries(c) as [Recurso | 'brasa', number][]) {
+      if (r === 'brasa') this.e.brasa -= n;
+      else this.e.rec[r] -= n;
+    }
+  }
+
+  /** Suma recursos sin pasar del almacén. Los premios pueden pasarse un poco para no perderse. */
+  ganar(c: Costo, p?: Pieza, holgura = 1): Costo {
+    const dado: Costo = {};
+    const tope = this.guarda() * holgura;
+    for (const [r, n] of Object.entries(c) as [Recurso | 'brasa', number][]) {
+      if (r === 'brasa') { this.e.brasa += n; dado.brasa = n; continue; }
+      const va = Math.max(0, Math.min(n, tope - this.e.rec[r]));
+      this.e.rec[r] += va;
+      if (va > 0) dado[r] = va;
+    }
+    this.avisos.emitir('gana', { costo: dado, p });
+    return dado;
+  }
+
+  sumarXp(n: number): void {
+    this.e.xp += n;
+    while (this.nivelVisto < this.nivel) {
+      this.nivelVisto++;
+      this.e.brasa += 5;
+      this.avisos.emitir('nivel', this.nivelVisto);
+    }
+  }
+
+  contar(clave: string, n = 1): void {
+    this.e.cuenta[clave] = (this.e.cuenta[clave] ?? 0) + n;
+  }
+
+  private cambio(): void {
+    this.revisarEncargos();
+    this.avisos.emitir('cambio', undefined);
+  }
+
+  private valor(c: Costo): number {
+    return (c.madera ?? 0) + (c.barro ?? 0) + (c.comida ?? 0) * 0.6 + (c.piedra ?? 0) * 1.4 + (c.oro ?? 0) * 1.2;
+  }
+
+  construir(t: string, x: number, y: number): Pieza {
+    const no = this.porQueNo(t) ?? this.estorba(t, x, y);
+    if (no) throw new Impedimento(no);
+    this.pagar(this.costoNivel(t, 1));
+    const p: Pieza = { id: this.e.siguiente++, t, x, y, n: 1 };
+    const seg = this.segNivel(t, 1);
+    if (seg) { p.obra = 'nueva'; p.fin = this.ahora() + seg * 1000; }
+    else p.desde = this.ahora();
+    this.e.piezas.push(p);
+    this.grilla = null;
+    if (ADORNOS[t]) this.contar('adorno');
+    this.avisos.emitir('pieza', { que: 'nueva', p });
+    if (!seg && EDIFICIOS[t]) { this.contar(`hecho:${t}`); this.sumarXp(Math.ceil(this.valor(this.costoNivel(t, 1)) / 14)); }
+    this.cambio();
+    return p;
+  }
+
+  mover(id: number, x: number, y: number): void {
+    const p = this.pieza(id);
+    if (!p) return;
+    if (this.esObstaculo(p)) throw new Impedimento('Eso no se puede mover: despéjalo');
+    const no = this.estorba(p.t, x, y, id);
+    if (no) throw new Impedimento(no);
+    p.x = x;
+    p.y = y;
+    this.grilla = null;
+    this.avisos.emitir('pieza', { que: 'mueve', p });
+    this.cambio();
+  }
+
+  /** Quita un adorno o un tramo de muralla y devuelve la mitad. */
+  quitar(id: number): void {
+    const p = this.pieza(id);
+    if (!p) return;
+    if (this.esObstaculo(p) || (EDIFICIOS[p.t] && p.t !== 'muralla')) throw new Impedimento('Los edificios se pueden mover, pero no quitar');
+    this.borrar(p);
+    this.ganar(Object.fromEntries(Object.entries(this.costoNivel(p.t, 1)).map(([r, n]) => [r, Math.floor(n / 2)])), p);
+    this.cambio();
+  }
+
+  private borrar(p: Pieza): void {
+    this.e.piezas = this.e.piezas.filter((q) => q !== p);
+    this.grilla = null;
+    this.avisos.emitir('pieza', { que: 'quita', p });
+  }
+
+  mejorar(id: number): void {
+    const p = this.pieza(id);
+    if (!p) return;
+    const no = this.porQueNoMejorar(p);
+    if (no) throw new Impedimento(no);
+    if (EDIFICIOS[p.t].produce && this.acumulado(p) > 0 && this.espacio(EDIFICIOS[p.t].produce!) > 0) this.cosechar(id);
+    this.pagar(this.costoNivel(p.t, p.n + 1));
+    p.obra = 'mejora';
+    p.fin = this.ahora() + this.segNivel(p.t, p.n + 1) * 1000;
+    this.avisos.emitir('pieza', { que: 'cambia', p });
+    this.cambio();
+  }
+
+  despejar(id: number): void {
+    const p = this.pieza(id);
+    if (!p || p.obra) return;
+    if (!this.esObstaculo(p)) throw new Impedimento('Eso no se despeja');
+    if (!this.abierta(p.x, p.y)) throw new Impedimento('Esa parcela todavía no es tuya');
+    if (this.albanilesLibres() < 1) throw new Impedimento('Todos los albañiles están ocupados');
+    p.obra = 'despeje';
+    p.fin = this.ahora() + OBSTACULOS[p.t].seg * 1000;
+    this.avisos.emitir('pieza', { que: 'cambia', p });
+    this.cambio();
+  }
+
+  acelerar(id: number): void {
+    const p = this.pieza(id);
+    if (!p?.fin || !p.obra) return;
+    this.pagar({ brasa: this.costoAcelerar(p.fin) });
+    p.fin = this.ahora();
+    this.revisar();
+  }
+
+  private terminar(p: Pieza): void {
+    const obra = p.obra;
+    const fin = p.fin ?? this.ahora();
+    delete p.obra;
+    delete p.fin;
+    if (obra === 'despeje') {
+      const o = OBSTACULOS[p.t];
+      this.borrar(p);
+      this.ganar(o.da, p);
+      this.sumarXp(o.xp);
+      this.contar('despeja');
+    } else {
+      if (obra === 'mejora') p.n++;
+      else this.contar(`hecho:${p.t}`);
+      p.desde = fin;
+      if (p.t === 'centro') this.e.cuenta.tinaja = p.n;
+      if (p.t === 'embarcadero' && obra === 'nueva') this.e.bote = fin;
+      this.sumarXp(Math.ceil(this.valor(this.costoNivel(p.t, p.n)) / 14));
+      this.avisos.emitir('pieza', { que: 'cambia', p });
+    }
+    this.avisos.emitir('termina', p);
+  }
+
+  cosechar(id: number): number {
+    const p = this.pieza(id);
+    const rec = p && EDIFICIOS[p.t]?.produce;
+    if (!p || !rec) return 0;
+    const hay = this.acumulado(p);
+    if (hay < 1) throw new Impedimento('Todavía no hay nada para cosechar');
+    const n = Math.min(hay, Math.floor(this.espacio(rec)));
+    if (n < 1) throw new Impedimento(`No te cabe más ${NOMBRE_RECURSO[rec]}: mejora el granero o gasta un poco`);
+    this.e.rec[rec] += n;
+    p.desde = this.ahora() - ((hay - n) / this.tasa(p)) * 60000;
+    this.contar('cosecha');
+    this.contar(`cosecha:${rec}`);
+    this.sumarXp(1);
+    this.avisos.emitir('cosecha', { p, rec, n });
+    this.cambio();
+    return n;
+  }
+
+  // ---- parcelas y suelo
+
+  costoParcela(): { costo: Costo; tinaja: number } {
+    let k = -4;
+    for (let i = 0; i < 16; i++) if (this.parcelaAbierta(i)) k++;
+    return { costo: { oro: [120, 200, 320, 480, 700, 1000, 1400, 1900, 2500, 3200, 4000, 5000][k] ?? 5000 }, tinaja: k < 2 ? 1 : k < 7 ? 2 : 3 };
+  }
+
+  parcelaVecina(i: number): boolean {
+    const x = i % 4, y = Math.floor(i / 4);
+    return !this.parcelaAbierta(i) && ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).some(([a, b]) => x + a >= 0 && x + a < 4 && y + b >= 0 && y + b < 4 && this.parcelaAbierta(i + a + b * 4));
+  }
+
+  porQueNoAmpliar(i: number): string | null {
+    if (this.parcelaAbierta(i)) return 'Ya es tuya';
+    if (!this.parcelaVecina(i)) return 'Primero abre una parcela vecina';
+    const { costo, tinaja } = this.costoParcela();
+    return this.tinaja < tinaja ? `Necesitas la Gran Tinaja en nivel ${tinaja}` : this.falta(costo);
+  }
+
+  ampliar(i: number): void {
+    const no = this.porQueNoAmpliar(i);
+    if (no) throw new Impedimento(no);
+    this.pagar(this.costoParcela().costo);
+    this.e.parcelas |= 1 << i;
+    this.contar('parcela');
+    this.sumarXp(20);
+    this.avisos.emitir('parcela', i);
+    this.cambio();
+  }
+
+  pintar(t: string, x: number, y: number): void {
+    const ter = TERRENOS[t];
+    if (!ter?.pintable) return;
+    if (!this.abierta(x, y)) throw new Impedimento('Esa parcela todavía no es tuya');
+    const i = casilla(x, y);
+    if (this.suelo(x, y).startsWith('agua')) throw new Impedimento('El agua se queda como está');
+    if (this.e.suelo[i] === ter.letra) return;
+    this.pagar(ter.costo ?? {});
+    this.e.suelo = this.e.suelo.slice(0, i) + ter.letra + this.e.suelo.slice(i + 1);
+    this.avisos.emitir('suelo', [i]);
+    this.cambio();
+  }
+
+  // ---- tropas
+
+  porQueNoEntrenar(p: Pieza, t: TropaId): string | null {
+    const d = TROPAS[t];
+    if (this.tinaja < d.tinaja) return `Necesitas la Gran Tinaja en nivel ${d.tinaja}`;
+    if (p.obra) return 'El edificio está en obra';
+    if ((p.cola?.length ?? 0) >= 12) return 'La fila de entrenamiento está llena';
+    if (this.cupoUsado() + d.cupo > this.cupo()) return 'No hay lugar para más tropas: mejora el cuartel o la cocina';
+    return this.falta(d.costo);
+  }
+
+  segEntrenar(p: Pieza, t: TropaId): number {
+    return Math.round(TROPAS[t].seg * [1, 0.8, 0.6][p.n - 1]);
+  }
+
+  entrenar(id: number, t: TropaId): void {
+    const p = this.pieza(id);
+    if (!p || !EDIFICIOS[p.t].entrena?.includes(t)) return;
+    const no = this.porQueNoEntrenar(p, t);
+    if (no) throw new Impedimento(no);
+    this.pagar(TROPAS[t].costo);
+    p.cola ??= [];
+    const desde = Math.max(this.ahora(), p.cola.at(-1)?.fin ?? 0);
+    p.cola.push({ t, fin: desde + this.segEntrenar(p, t) * 1000 });
+    this.cambio();
+  }
+
+  acelerarCola(id: number): void {
+    const p = this.pieza(id);
+    if (!p?.cola?.length) return;
+    this.pagar({ brasa: this.costoAcelerar(p.cola.at(-1)!.fin) });
+    for (const c of p.cola) c.fin = this.ahora();
+    this.revisar();
+  }
+
+  costoFragua(t: TropaId): Costo {
+    const n = this.nivelTropa(t), k = TROPAS[t].cupo ** 0.6;
+    return { oro: Math.round(110 * n ** 1.6 * k / 10) * 10, piedra: Math.round(70 * n ** 1.6 * k / 10) * 10 };
+  }
+
+  porQueNoFragua(t: TropaId): string | null {
+    const f = this.hechos('fragua')[0];
+    if (!f) return 'Necesitas una fragua';
+    if (this.nivelTropa(t) >= 5) return 'Ya está en su mejor nivel';
+    if (this.nivelTropa(t) > f.n + 1) return `Mejora la fragua a nivel ${f.n + 1}`;
+    return this.falta(this.costoFragua(t));
+  }
+
+  mejorarTropa(t: TropaId): void {
+    const no = this.porQueNoFragua(t);
+    if (no) throw new Impedimento(no);
+    this.pagar(this.costoFragua(t));
+    this.e.niveles[t] = this.nivelTropa(t) + 1;
+    this.contar('fragua');
+    this.sumarXp(20);
+    this.cambio();
+  }
+
+  // ---- dragones
+
+  nidos(): number {
+    const h = this.hechos('horno')[0];
+    return h ? (h.n >= 2 ? 2 : 1) : 0;
+  }
+
+  segIncubar(esp: Especie): number {
+    return Math.round(DRAGONES[esp].incuba * ((this.hechos('horno')[0]?.n ?? 1) >= 3 ? 0.6 : 1));
+  }
+
+  porQueNoIncubar(esp: Especie): string | null {
+    if (!this.nidos()) return 'Necesitas un horno de dragones';
+    if (!this.e.huevos[esp]) return 'No tienes ese huevo';
+    if (this.e.dragones.filter((d) => d.fase === 'huevo').length >= this.nidos()) return 'El horno está ocupado';
+    return this.falta({ madera: DRAGONES[esp].lena });
+  }
+
+  incubar(esp: Especie): Dragon {
+    const no = this.porQueNoIncubar(esp);
+    if (no) throw new Impedimento(no);
+    this.pagar({ madera: DRAGONES[esp].lena });
+    this.e.huevos[esp]!--;
+    const d: Dragon = { id: this.e.siguiente++, especie: esp, fase: 'huevo', fin: this.ahora() + this.segIncubar(esp) * 1000, comidas: 0, nivel: 1 };
+    this.e.dragones.push(d);
+    this.cambio();
+    return d;
+  }
+
+  acelerarHuevo(id: number): void {
+    const d = this.e.dragones.find((q) => q.id === id);
+    if (d?.fase !== 'huevo' || !d.fin) return;
+    this.pagar({ brasa: this.costoAcelerar(d.fin) });
+    d.fin = this.ahora();
+    this.revisar();
+  }
+
+  costoComida(d: Dragon): Costo {
+    return { comida: d.fase === 'cria' ? 25 + 10 * d.comidas : 90 + 60 * (d.nivel - 1) };
+  }
+
+  porQueNoAlimentar(d: Dragon): string | null {
+    if (d.fase === 'huevo') return 'Todavía no nace';
+    if (d.fase === 'adulto' && d.nivel >= 5) return 'Ya no puede crecer más';
+    if ((d.hambre ?? 0) > this.ahora()) return 'Todavía no tiene hambre';
+    return this.falta(this.costoComida(d));
+  }
+
+  alimentar(id: number): void {
+    const d = this.e.dragones.find((q) => q.id === id);
+    if (!d) return;
+    const no = this.porQueNoAlimentar(d);
+    if (no) throw new Impedimento(no);
+    this.pagar(this.costoComida(d));
+    d.comidas++;
+    this.contar('alimenta');
+    this.sumarXp(3);
+    this.avisos.emitir('dragon', { que: 'come', d });
+    if (d.fase === 'cria') {
+      d.hambre = this.ahora() + (15 + 15 * d.comidas) * 1000;
+      if (d.comidas >= COMIDAS_CRIA) {
+        d.fase = 'adulto';
+        d.comidas = 0;
+        d.hambre = this.ahora();
+        this.contar('crece');
+        this.sumarXp(40);
+        this.avisos.emitir('dragon', { que: 'crece', d });
+      }
+    } else {
+      d.hambre = this.ahora() + 5 * 60000;
+      if (d.comidas >= COMIDAS_ADULTO) {
+        d.nivel++;
+        d.comidas = 0;
+        this.sumarXp(30);
+        this.avisos.emitir('dragon', { que: 'sube', d });
+      }
+    }
+    this.cambio();
+  }
+
+  dragonesListos(): Dragon[] {
+    return this.e.dragones.filter((d) => d.fase === 'adulto' && (d.descansa ?? 0) <= this.ahora());
+  }
+
+  maxDragones(): number {
+    return this.tiene('observatorio') ? 2 : 1;
+  }
+
+  // ---- batallas
+
+  disponible(mision: string): boolean {
+    if (mision.startsWith('honda-')) return Boolean(this.e.estrellas['cumbre-4']);
+    const orden = ['llano', 'dunas', 'cumbre'].flatMap((r) => [1, 2, 3, 4].map((n) => `${r}-${n}`));
+    const i = orden.indexOf(mision);
+    return i === 0 || (i > 0 && Boolean(this.e.estrellas[orden[i - 1]]));
+  }
+
+  /** Aplica bajas y premios. Devuelve lo ganado y a quién salvó la curandería. */
+  terminarBatalla(r: ResultadoBatalla): { premio: Costo; xp: number; salvados: Partial<Record<TropaId, number>>; huevo?: Especie; primera: boolean } {
+    const cur = this.hechos('curanderia')[0];
+    const parte = cur ? [0.3, 0.45, 0.6][cur.n - 1] : 0;
+    const salvados: Partial<Record<TropaId, number>> = {};
+    for (const [t, n] of Object.entries(r.caidos) as [TropaId, number][]) {
+      const s = Math.round(n * parte);
+      if (s) salvados[t] = s;
+      this.e.tropas[t] = Math.max(0, (this.e.tropas[t] ?? 0) - n + s);
+    }
+    for (const { id, cae } of r.dragones) {
+      const d = this.e.dragones.find((q) => q.id === id);
+      if (d) d.descansa = this.ahora() + (cae ? 8 : 2) * 60000;
+    }
+    let premio: Costo = {}, xp = 0, primera = false;
+    let huevo: Especie | undefined;
+    if (r.mision === 'defensa') {
+      const n = this.e.defensas;
+      if (r.gana) {
+        premio = { oro: 180 + 60 * n, comida: 120 + 40 * n, brasa: 2 + Math.min(6, n) };
+        xp = 60 + 15 * n;
+        this.e.defensas++;
+        this.contar('defiende');
+      } else {
+        // los Resecos se llevan un poco, nunca destruyen nada
+        for (const rec of RECURSOS) this.e.rec[rec] = Math.floor(this.e.rec[rec] * 0.92);
+      }
+      this.e.proximaGrieta = this.ahora() + 4 * 3600000;
+    } else {
+      const m = misionPorId(r.mision);
+      if (r.gana && m) {
+        const antes = this.e.estrellas[r.mision] ?? 0;
+        primera = antes === 0;
+        this.e.estrellas[r.mision] = Math.max(antes, r.estrellas);
+        const k = primera ? 1 : 0.35;
+        premio = Object.fromEntries(Object.entries(m.premio).filter(([q]) => primera || q !== 'brasa').map(([q, n]) => [q, Math.round(n * k)]));
+        xp = Math.round(m.xp * (primera ? 1 : 0.3));
+        if (primera && m.huevo) { huevo = m.huevo; this.e.huevos[huevo] = (this.e.huevos[huevo] ?? 0) + 1; }
+        if (primera && r.mision.startsWith('honda-')) this.e.hondura = Math.max(this.e.hondura, Number(r.mision.slice(6)));
+        this.contar('gana');
+        this.contar(`mision:${r.mision}`);
+      }
+    }
+    const dado = r.gana ? this.ganar(premio, undefined, 1.5) : {};
+    if (!r.gana) xp = 5;
+    this.sumarXp(xp);
+    this.cambio();
+    return { premio: dado, xp, salvados, huevo, primera };
+  }
+
+  porQueNoDefender(): string | null {
+    if (this.tinaja < 2) return 'Llega con la Gran Tinaja en nivel 2';
+    if (this.e.proximaGrieta > this.ahora()) return 'La grieta está cerrada por ahora';
+    return null;
+  }
+
+  // ---- comercio, bote y regalos
+
+  cambioMercado(de: Recurso, a: Recurso, n: number): number {
+    const m = this.hechos('mercado')[0];
+    const peso: Record<Recurso, number> = { madera: 1, barro: 1, comida: 0.8, piedra: 1.4, oro: 1.4 };
+    return m ? Math.floor(n * (peso[de] / peso[a]) * [0.6, 0.7, 0.8][m.n - 1]) : 0;
+  }
+
+  cambiar(de: Recurso, a: Recurso, n: number): number {
+    if (!this.tiene('mercado')) throw new Impedimento('Necesitas un mercado');
+    const da = Math.min(this.cambioMercado(de, a, n), Math.floor(this.espacio(a)));
+    if (de === a || da < 1) throw new Impedimento('No te cabe más de eso');
+    this.pagar({ [de]: n });
+    this.ganar({ [a]: da });
+    this.contar('cambio');
+    this.cambio();
+    return da;
+  }
+
+  horasBote(): number {
+    return [4, 3, 2][(this.hechos('embarcadero')[0]?.n ?? 1) - 1];
+  }
+
+  boteListo(): boolean {
+    return this.tiene('embarcadero') && this.e.bote <= this.ahora();
+  }
+
+  abrirBote(): Costo {
+    if (!this.boteListo()) throw new Impedimento('El bote todavía no llega');
+    const r = azar(this.e.semilla + this.e.siguiente + (this.e.cuenta.bote ?? 0) * 977);
+    const n = 60 + this.nivel * 14;
+    const lista = [...RECURSOS].sort(() => r() - 0.5).slice(0, 3);
+    const c: Costo = Object.fromEntries(lista.map((q) => [q, Math.round(n * (0.7 + r() * 0.8))]));
+    if (r() < 0.35) c.brasa = 1 + Math.floor(r() * 3);
+    if (lista.every((q) => this.e.rec[q] >= this.guarda() * 1.25)) throw new Impedimento('Tienes los almacenes llenos: gasta un poco antes de abrir el cofre');
+    this.e.bote = this.ahora() + this.horasBote() * 3600000;
+    this.contar('bote');
+    const dado = this.ganar(c, undefined, 1.25);
+    this.cambio();
+    return dado;
+  }
+
+  /** Un regalo por día. La racha crece hasta siete días. */
+  regaloPendiente(dia: string): number {
+    if (this.e.regaloDia === dia) return 0;
+    const ayer = new Date(new Date(`${dia}T12:00:00Z`).getTime() - 86400000).toISOString().slice(0, 10);
+    return this.e.regaloDia === ayer ? Math.min(7, this.e.racha + 1) : 1;
+  }
+
+  premioDia(racha: number): Costo {
+    return racha === 7 ? { brasa: 20, oro: 300 } : { oro: 40 + 30 * racha, comida: 30 + 20 * racha, brasa: 1 + Math.floor(racha / 2) };
+  }
+
+  tomarRegalo(dia: string): Costo {
+    const n = this.regaloPendiente(dia);
+    if (!n) throw new Impedimento('Ya tomaste el regalo de hoy');
+    this.e.regaloDia = dia;
+    this.e.racha = n % 7;
+    const dado = this.ganar(this.premioDia(n), undefined, 1.5);
+    this.cambio();
+    return dado;
+  }
+
+  /** Visitar a un amigo da un premio chico, una vez al día por amigo. */
+  visitar(uid: string, dia: string): Costo | null {
+    if (this.e.visitas[uid] === dia) return null;
+    this.e.visitas[uid] = dia;
+    this.contar('visita');
+    this.sumarXp(5);
+    const dado = this.ganar({ oro: 20 + this.nivel * 3, comida: 20 + this.nivel * 3 });
+    this.cambio();
+    return dado;
+  }
+
+  costoAlbanil(): number | null {
+    return { 2: 40, 3: 90 }[this.e.albaniles] ?? null;
+  }
+
+  contratarAlbanil(): void {
+    const c = this.costoAlbanil();
+    if (!c) throw new Impedimento('No hay más albañiles en la isla');
+    this.pagar({ brasa: c });
+    this.e.albaniles++;
+    this.cambio();
+  }
+
+  // ---- encargos
+
+  encargosActivos(): Encargo[] {
+    return ENCARGOS.filter((q) => !this.e.encargos.includes(q.id)).slice(0, 3);
+  }
+
+  avance(q: Encargo): number {
+    return Math.min(q.meta, this.e.cuenta[q.cuenta] ?? 0);
+  }
+
+  cumplido(q: Encargo): boolean {
+    return this.avance(q) >= q.meta;
+  }
+
+  private revisarEncargos(): void {
+    for (const q of this.encargosActivos()) {
+      if (!this.cumplido(q) || this.listos.has(q.id)) continue;
+      this.listos.add(q.id);
+      this.avisos.emitir('encargo', q);
+    }
+  }
+
+  cobrarEncargo(id: string): Costo {
+    const q = this.encargosActivos().find((c) => c.id === id);
+    if (!q || !this.cumplido(q)) throw new Impedimento('Ese encargo todavía no está listo');
+    this.e.encargos.push(id);
+    this.listos.delete(id);
+    if (q.huevo) this.e.huevos[q.huevo] = (this.e.huevos[q.huevo] ?? 0) + 1;
+    const dado = this.ganar(q.premio, undefined, 1.5);
+    this.sumarXp(q.xp);
+    this.cambio();
+    return dado;
+  }
+
+  // ------------------------------------------------------------ el paso del tiempo
+
+  /** Cierra todo lo que ya terminó. Se llama una vez por segundo y al volver a abrir la app. */
+  revisar(): void {
+    const t = this.ahora();
+    let algo = false;
+    for (const p of [...this.e.piezas]) {
+      if (p.obra && (p.fin ?? 0) <= t) { this.terminar(p); algo = true; }
+      while (p.cola?.length && p.cola[0].fin <= t) {
+        const { t: tropa } = p.cola.shift()!;
+        this.e.tropas[tropa] = (this.e.tropas[tropa] ?? 0) + 1;
+        this.contar('entrena');
+        this.contar(`entrena:${tropa}`);
+        this.sumarXp(TROPAS[tropa].cupo);
+        this.avisos.emitir('entrena', { p, t: tropa });
+        algo = true;
+      }
+      if (p.cola && !p.cola.length) delete p.cola;
+    }
+    for (const d of this.e.dragones) {
+      if (d.fase === 'huevo' && (d.fin ?? 0) <= t) {
+        d.fase = 'cria';
+        delete d.fin;
+        d.hambre = t;
+        this.contar('nace');
+        this.sumarXp(25);
+        this.avisos.emitir('dragon', { que: 'nace', d });
+        algo = true;
+      }
+    }
+    if (algo) this.cambio();
+  }
+}
+
+/** Deja un estado guardado en condiciones de usarse, o devuelve null si no sirve. */
+export function sanear(bruto: unknown): Estado | null {
+  const e = bruto as Estado;
+  if (!e || typeof e !== 'object' || e.version !== 1 || !Array.isArray(e.piezas) || typeof e.suelo !== 'string' || e.suelo.length !== LADO * LADO) return null;
+  if (!e.piezas.some((p) => p.t === 'centro')) return null;
+  const num = (v: unknown, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
+  e.piezas = e.piezas.filter((p) => (p.t in EDIFICIOS || p.t in ADORNOS || p.t in OBSTACULOS) && enMapa(p.x, p.y));
+  for (const p of e.piezas) p.n = entre(num(p.n, 1), 1, 3);
+  e.rec = Object.fromEntries(RECURSOS.map((r) => [r, Math.max(0, num(e.rec?.[r]))])) as Estado['rec'];
+  e.brasa = Math.max(0, num(e.brasa));
+  e.xp = Math.max(0, num(e.xp));
+  e.siguiente = Math.max(num(e.siguiente, 1), 1 + Math.max(0, ...e.piezas.map((p) => p.id), ...(e.dragones ?? []).map((d) => d.id)));
+  e.albaniles = entre(num(e.albaniles, 2), 2, 4);
+  e.revision = num(e.revision);
+  for (const k of ['tropas', 'niveles', 'huevos', 'estrellas', 'cuenta', 'visitas'] as const) (e as unknown as Record<string, unknown>)[k] ??= {};
+  for (const k of ['dragones', 'encargos', 'amigos'] as const) if (!Array.isArray(e[k])) (e as unknown as Record<string, unknown>)[k] = [];
+  e.dragones = e.dragones.filter((d) => d.especie in DRAGONES);
+  return e;
+}
+
+export const MITAD = LADO / 2;
+export const centroParcela = (i: number) => ({ x: (i % 4) * PARCELA + PARCELA / 2, y: Math.floor(i / 4) * PARCELA + PARCELA / 2 });

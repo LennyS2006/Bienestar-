@@ -1,0 +1,92 @@
+/** Tipos compartidos por las reglas del juego. Aquí no hay nada de gráficos ni de red. */
+
+export type Recurso = 'oro' | 'madera' | 'barro' | 'piedra' | 'comida';
+export const RECURSOS: Recurso[] = ['oro', 'madera', 'barro', 'piedra', 'comida'];
+export const NOMBRE_RECURSO: Record<Recurso | 'brasa', string> = {
+  oro: 'oro', madera: 'madera', barro: 'barro', piedra: 'piedra', comida: 'comida', brasa: 'brasas',
+};
+
+export type Costo = Partial<Record<Recurso | 'brasa', number>>;
+
+export type TropaId = 'lancero' | 'espadachina' | 'arquera' | 'jinete' | 'ollero' | 'maga' | 'curandera' | 'cucharon' | 'golem';
+export type ResecoId = 'cardoncho' | 'zarzalobo' | 'espinajo' | 'polvorin' | 'pedrusco' | 'rey_reseco';
+export type Especie = 'hornalla' | 'nenufaria' | 'papalote' | 'cerroverde' | 'carambara' | 'candil';
+
+/** Algo que ocupa casillas: un edificio, un adorno, un árbol o una roca. */
+export interface Pieza {
+  id: number;
+  t: string;
+  x: number;
+  y: number;
+  /** nivel, desde 1 */
+  n: number;
+  /** momento en que termina la obra en curso */
+  fin?: number;
+  obra?: 'nueva' | 'mejora' | 'despeje';
+  /** desde cuándo acumula producción */
+  desde?: number;
+  cola?: { t: TropaId; fin: number }[];
+}
+
+export interface Dragon {
+  id: number;
+  especie: Especie;
+  fase: 'huevo' | 'cria' | 'adulto';
+  /** momento en que rompe el cascarón */
+  fin?: number;
+  /** comidas desde el último crecimiento */
+  comidas: number;
+  /** momento en que vuelve a tener hambre */
+  hambre?: number;
+  nivel: number;
+  /** hasta cuándo descansa después de una batalla */
+  descansa?: number;
+}
+
+export interface Amigo {
+  uid: string;
+  codigo: string;
+  nombre: NombreAldea;
+  nivel: number;
+}
+
+/** Dos posiciones en las listas de nombres. Así nadie puede escribir un nombre ofensivo. */
+export type NombreAldea = [number, number];
+
+export interface Estado {
+  version: number;
+  semilla: number;
+  creado: number;
+  /** sube en cada guardado; sirve para comparar con la nube */
+  revision: number;
+  nombre: NombreAldea;
+  xp: number;
+  rec: Record<Recurso, number>;
+  brasa: number;
+  piezas: Pieza[];
+  /** un carácter por casilla */
+  suelo: string;
+  /** un bit por parcela abierta */
+  parcelas: number;
+  siguiente: number;
+  albaniles: number;
+  tropas: Partial<Record<TropaId, number>>;
+  niveles: Partial<Record<TropaId, number>>;
+  huevos: Partial<Record<Especie, number>>;
+  dragones: Dragon[];
+  estrellas: Record<string, number>;
+  /** grietas profundas superadas */
+  hondura: number;
+  defensas: number;
+  proximaGrieta: number;
+  bote: number;
+  cuenta: Record<string, number>;
+  encargos: string[];
+  regaloDia: string;
+  racha: number;
+  amigos: Amigo[];
+  visitas: Record<string, string>;
+}
+
+/** Una regla del juego impide la acción. El mensaje se muestra tal cual a quien juega. */
+export class Impedimento extends Error {}
