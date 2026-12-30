@@ -1,0 +1,55 @@
+# Arma la app de Android con cada cambio del juego.
+# El APK queda en la pestaña Actions, dentro de la ejecución, en «Artifacts».
+name: Android
+
+on:
+  push:
+    paths: ['juego/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: juego
+    env:
+      BARRO_VERSION: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: juego
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: juego/package-lock.json
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - run: npm test
+      - run: npm run android
+      # con la misma firma, una versión nueva se instala encima de la anterior sin perder la partida
+      - uses: actions/cache@v6
+        with:
+          path: ~/.android/debug.keystore
+          key: firma-de-prueba-1
+      - run: ./gradlew assembleDebug --no-daemon --console=plain
+        working-directory: juego/android
+      - run: mv android/app/build/outputs/apk/debug/app-debug.apk barro-y-brasa.apk && ls -l barro-y-brasa.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: barro-y-brasa-apk
+          path: juego/barro-y-brasa.apk
+          if-no-files-found: error
