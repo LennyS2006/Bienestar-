@@ -72,6 +72,7 @@ jobs:
       matrix:
         include:
           - { api: '37.2', tipo: debug, modo: completa }
+          - { api: '36.1', tipo: debug, modo: completa }
           - { api: '35', tipo: debug, modo: completa }
           - { api: '35', tipo: release, modo: portada }
           - { api: '35', tipo: nube, modo: nube }
@@ -106,8 +107,9 @@ jobs:
           # el disco que trae por defecto no alcanza para instalar nada en los Android más nuevos
           sed -i '/^disk.dataPartition.size/d' $ANDROID_AVD_HOME/prueba.avd/config.ini
           echo 'disk.dataPartition.size=6G' >> $ANDROID_AVD_HOME/prueba.avd/config.ini
-          nohup $ANDROID_HOME/emulator/emulator -avd prueba -no-window -no-audio -no-boot-anim -no-snapshot -memory 3072 -gpu swiftshader_indirect > emulador.log 2>&1 &
-          timeout 240 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done; input keyevent 82'
+          nohup $ANDROID_HOME/emulator/emulator -avd prueba -no-window -no-audio -no-boot-anim -no-snapshot -memory 4096 -gpu swiftshader_indirect > emulador.log 2>&1 &
+          # listo es que responda diez segundos seguidos: algunos reinician el sistema apenas terminan de encender
+          timeout 420 adb wait-for-device shell 'n=0; while [ $n -lt 5 ]; do if [ "$(getprop sys.boot_completed)" = 1 ] && service check window | grep -q ": found" && cmd package path android > /dev/null 2>&1; then n=$((n+1)); else n=0; fi; sleep 2; done; input keyevent 82'
       - run: npm install --no-save --prefix juego sharp@0.34 2>&1 | tail -2
       - if: matrix.modo != 'nube'
         run: node juego/pruebas/android/probar.mjs apk/app-${{ matrix.tipo }}.apk ${{ matrix.modo }}
