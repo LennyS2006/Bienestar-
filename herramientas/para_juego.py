@@ -98,17 +98,18 @@ def main():
     hd = lambda p: abrir(f"{ARTE}/sprites/hd/{p['sprite']['archivo']}")
 
     capa = lambda p, q: abrir(f"{ARTE}/vida/{p['categoria']}/{p['id']}_{q}.png")
-    mundo, fuerte, luces = [], [], []
+    mundo, fuerte, duelo, luces = [], [], [], []
     for p in quietas:
         v = p.get('vida', {})
-        l = fuerte if p['categoria'] == 'fortaleza' else mundo      # las fortalezas van aparte: se bajan al asaltar la primera
+        l = {'fortaleza': fuerte, 'duelo': duelo}.get(p['categoria'], mundo)      # las fortalezas y el duelo van aparte: se bajan al entrar la primera vez
         l.append((p['id'], capa(p, 'quieto') if v.get('quieto') else sd(p)))
         l += [(f"{p['id']}~m{n}", capa(p, f'mueve{n}')) for n in range(len(v.get('mueve', [])))]
         l += [(f"{p['id']}~r{n}", capa(p, f'rueda{n}')) for n in range(len(v.get('giros', [])))]
-        if 'luz' in v:
+        if 'luz' in v and l is not duelo:      # los duelos son siempre de día
             luces.append((p['id'], capa(p, 'luz')))
     print('mundo', atlas('mundo', mundo))
     print('fuerte', atlas('fuerte', fuerte))
+    print('duelo', atlas('duelo', duelo))
     print('luces', atlas('luces', luces, 80))
     piso()
     print('suelo', atlas('suelo', [(p['id'], sd(p)) for p in CATALOGO if p['categoria'] == 'terreno'], 94))
@@ -144,7 +145,7 @@ def main():
                 f['mueve'] = [m(q) for q in v['mueve']]
             if 'giros' in v:
                 f['giros'] = [dict(g, lado=g['lado'] / 2, x=round(g['x'] / 2, 1), y=round(g['y'] / 2, 1)) for g in v['giros']]
-            if 'luz' in v:
+            if 'luz' in v and p['categoria'] != 'duelo':
                 f['luz'] = m(v['luz'])
             if f:
                 ficha[p['id']]['vida'] = f

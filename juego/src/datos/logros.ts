@@ -33,6 +33,7 @@ export const LOGROS: Logro[] = [
   { id: 'fortaleza', nombre: 'Puertas abiertas', texto: 'Toma # fortalezas', icono: 'i_fortaleza', cuenta: 'fortaleza', metas: [1, 6, 12] },
   { id: 'asaltos', nombre: 'Pared por pared', texto: 'Junta # estrellas en fortalezas', icono: 'i_fortaleza', cuenta: '#asaltos', metas: [3, 18, 36] },
   { id: 'desafio', nombre: 'Buen rival', texto: 'Gana # desafíos', icono: 'i_laurel', cuenta: 'desafio', metas: [3, 20, 80] },
+  { id: 'duelo', nombre: 'De igual a igual', texto: 'Gana # duelos de aldeas', icono: 'i_trofeo', cuenta: 'duelo', metas: [1, 10, 50] },
   { id: 'laureles', nombre: 'De hoja en hoja', texto: 'Junta # laureles', icono: 'i_laurel', cuenta: '#laureles', metas: [60, 320, 900] },
   { id: 'nace', nombre: 'Cascarones', texto: 'Haz nacer # dragones', icono: 'i_huevo', cuenta: 'nace', metas: [2, 6, 12] },
   { id: 'especies', nombre: 'Uno de cada', texto: 'Ten # especies distintas', icono: 'i_huevo', cuenta: '#especies', metas: [3, 7, 11] },

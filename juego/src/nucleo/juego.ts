@@ -1,4 +1,5 @@
 import { ADORNOS, CRECE, EDIFICIOS, NIVEL_MAX, OBSTACULOS, TERRENOS, TERRENO_DE, TINAJA } from '../datos/edificios';
+import type { NivelRival } from '../datos/duelo';
 import { ENCARGOS, type Encargo } from '../datos/encargos';
 import { FORTALEZAS, fortalezaPorId, type Fortaleza } from '../datos/fortalezas';
 import { LOGROS, PREMIO_LOGRO, RUTAS, TAREAS, ligaDe, tareaPorId, type Logro, type Tarea } from '../datos/logros';
@@ -41,6 +42,15 @@ export interface ResultadoBatalla {
   hallado?: boolean;
 }
 export interface Ganado { premio: Costo; xp: number; salvados: Partial<Record<TropaId, number>>; huevo?: Especie; primera: boolean; laureles?: number }
+
+/** Contra quién fue un duelo: la máquina, con tres maneras de jugar, u otra persona. */
+export type NivelDuelo = NivelRival | 'linea';
+/** `primera` son las brasas de más por ganarle por primera vez. */
+const PREMIO_DUELO: Record<NivelDuelo, { k: number; brasa: number; laureles: number; primera: number }> = {
+  facil: { k: 0.7, brasa: 1, laureles: 3, primera: 3 }, normal: { k: 1.1, brasa: 3, laureles: 7, primera: 6 },
+  dificil: { k: 1.7, brasa: 6, laureles: 14, primera: 15 }, linea: { k: 1.7, brasa: 6, laureles: 14, primera: 10 },
+};
+export const DUELOS_DIA = 3;
 
 /** Experiencia total que hace falta para llegar a un nivel. */
 export const xpPara = (nivel: number) => Math.round(45 * (nivel - 1) ** 1.75);
@@ -918,6 +928,49 @@ export class Juego {
     this.sumarXp(xp);
     this.cambio();
     return { premio: dado, xp, salvados, primera: false, laureles };
+  }
+
+  // ---- duelos
+
+  /** Premios enteros de duelo que quedan hoy. Después se puede seguir jugando, por menos. */
+  duelosConPremio(dia: string): number {
+    let n = 0;
+    for (let i = 1; i <= DUELOS_DIA; i++) if (!this.desafiada(`duelo:${i}`, dia)) n++;
+    return n;
+  }
+
+  /** Lo que da ganar un duelo ahora. Crece con la aldea y con la liga. */
+  premioDuelo(nivel: NivelDuelo, dia: string): { premio: Costo; laureles: number; entero: boolean } {
+    const q = PREMIO_DUELO[nivel], entero = this.duelosConPremio(dia) > 0, n = (180 + 45 * this.nivel) * q.k * (entero ? 1 : 0.3) * (1 + 0.1 * ligaDe(this.e.laureles));
+    const premio: Costo = { oro: Math.round(n), comida: Math.round(n), madera: Math.round(n * 0.8), barro: Math.round(n * 0.8) };
+    if (this.tinaja >= 2) premio.piedra = Math.round(n * 0.5);
+    const brasa = (entero ? q.brasa : 0) + (this.e.cuenta[`duelo:${nivel}`] ? 0 : q.primera);
+    if (brasa) premio.brasa = brasa;
+    return { premio, laureles: entero ? q.laureles : 1, entero };
+  }
+
+  /** Termina un duelo de aldeas. Quien pierde después de jugar en serio también se lleva algo. */
+  terminarDuelo(r: { gana: boolean; nivel: NivelDuelo; seg: number }, dia: string): Ganado {
+    const q = this.premioDuelo(r.nivel, dia), { k } = PREMIO_DUELO[r.nivel];
+    let premio: Costo = {}, laureles = 0, xp = 5, primera = false;
+    if (r.gana) {
+      ({ premio, laureles } = q);
+      if (q.entero) {
+        for (const [c, d] of Object.entries(this.e.desafios)) if (d !== dia) delete this.e.desafios[c];
+        for (let i = 1; i <= DUELOS_DIA; i++) if (!this.desafiada(`duelo:${i}`, dia)) { this.e.desafios[`duelo:${i}`] = dia; break; }
+      }
+      xp = Math.round((25 + 5 * this.nivel) * k * (q.entero ? 1 : 0.3));
+      primera = !this.e.cuenta[`duelo:${r.nivel}`];
+      for (const c of ['duelo', `duelo:${r.nivel}`, 'gana']) this.contar(c);
+    } else if (r.seg >= 180) {
+      premio = Object.fromEntries(Object.entries(q.premio).filter(([c]) => c !== 'brasa').map(([c, n]) => [c, Math.round(n * 0.15)]));
+      xp = 10 + this.nivel;
+    }
+    this.e.laureles += laureles;
+    const dado = this.ganar(premio, undefined, 1.5);
+    this.sumarXp(xp);
+    this.cambio();
+    return { premio: dado, xp, salvados: {}, primera, laureles };
   }
 
   /** Aplica bajas y premios. Devuelve lo ganado y a quién salvó la curandería. */

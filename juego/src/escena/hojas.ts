@@ -88,8 +88,8 @@ export function soltarHojas(juego: Phaser.Game, seQuedan: Iterable<string>): voi
   for (const k of [...puestas]) if (!usadas.has(k.split(':')[0])) { puestas.delete(k); if (juego.textures.exists(k)) juego.textures.remove(k); }
 }
 
-/** Los edificios de los Resecos van en una lámina aparte. */
-export const laminaDe = (id: string) => (id.startsWith('r_') ? 'fuerte' : 'mundo');
+/** Los edificios de los Resecos van en una lámina aparte; los del duelo, en una por bando, ya con su color. */
+export const laminaDe = (id: string) => (id.includes('@') ? `duelo@${id.split('@')[1][0]}` : id.startsWith('r_') ? 'fuerte' : id === 'castillo' ? 'duelo' : 'mundo');
 
 /** Dibujo quieto de una pieza, apoyado en el centro de su base. */
 export function ponPieza(s: Phaser.GameObjects.Image, id: string): void {

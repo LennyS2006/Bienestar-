@@ -6,10 +6,12 @@ import { DRAGONES, HEROES } from '../datos/tropas';
 import type { Aldea } from '../escena/aldea';
 import type { Asalto } from '../escena/asalto';
 import type { Campo } from '../escena/campo';
+import type { EscenaDuelo } from '../escena/duelo';
 import type { Rival } from '../nucleo/rivales';
 import { RECURSOS, type Costo, type Pieza } from '../nucleo/tipos';
 import { corto } from '../nucleo/util';
 import { BatallaUI } from './batalla';
+import { DueloUI } from './duelo';
 import { nombreDe } from './comun';
 import { ICONO, boton, dib, h, hoy, latido, precio, retrato } from './dom';
 import { esperanEnNidal, panelDragones } from './dragones';
@@ -33,6 +35,7 @@ export interface Panel {
 export class Interfaz {
   readonly raiz = document.getElementById('interfaz')!;
   readonly batalla = new BatallaUI(this);
+  readonly duelo = new DueloUI(this);
   private panel: Panel | null = null;
   private hoja: HTMLElement | null = null;
   private hud!: HTMLElement;
@@ -99,20 +102,29 @@ export class Interfaz {
     return app.motor.scene.getScene('Campo') as Campo;
   }
 
+  get duelos(): EscenaDuelo {
+    return app.motor.scene.getScene('Duelo') as EscenaDuelo;
+  }
+
+  /** Está en otro lado: una batalla o un duelo. */
+  get afuera(): boolean {
+    return this.batalla.enCurso || this.duelo.enCurso;
+  }
+
   get asalto(): Asalto {
     return app.motor.scene.getScene('Asalto') as Asalto;
   }
 
   /** Espera a estar en la aldea, sin pelea ni visita de por medio. */
   private async alVolver(fn: () => Promise<void>): Promise<void> {
-    while (this.batalla.enCurso || this.visita) await new Promise((r) => setTimeout(r, 400));
+    while (this.afuera || this.visita) await new Promise((r) => setTimeout(r, 400));
     await fn();
   }
 
   /** Cada tanto unos Resecos acampan cerca. Llegan mientras se mira la aldea, con calma y sin nada entre manos. */
   private vigilar(): void {
     const j = app.juego;
-    const libre = j?.tocaCampamento() && !this.batalla.enCurso && !this.visita && !this.panel && !this.dialogando && !this.raiz.querySelector('.velo, .cortina') && this.barraModo.classList.contains('oculta') && app.motor?.scene?.isActive('Aldea') && performance.now() - this.aldea.gestos.ultimo > 2500;
+    const libre = j?.tocaCampamento() && !this.afuera && !this.visita && !this.panel && !this.dialogando && !this.raiz.querySelector('.velo, .cortina') && this.barraModo.classList.contains('oculta') && app.motor?.scene?.isActive('Aldea') && performance.now() - this.aldea.gestos.ultimo > 2500;
     this.calma = libre ? this.calma + 1 : 0;
     if (this.calma < 9) return;
     this.calma = 0;
@@ -201,6 +213,7 @@ export class Interfaz {
     if (j.boteListo()) quiero.push(['bote', 'i_cofre', 'Bote', () => { const p = j.hechos('embarcadero')[0]; this.aldea.irA(p.id); this.abrir(panelPieza(this, p.id)); }]);
     if (j.tiene('cuartel')) quiero.push(['tropas', 'i_ataque', `${j.cupoUsado()}/${j.cupo()}`, () => this.abrir(panelTropas(this, 'tropas'))]);
     if (Object.keys(j.e.heroes).length) quiero.push(['heroes', 'i_heroe', 'Héroes', () => this.abrir(panelTropas(this, 'heroes'))]);
+    if (j.e.encargos.length) quiero.push(['duelo', 'castillo', 'Duelo', () => this.abrirDuelos()]);
     if (app.motor?.scene?.isActive('Aldea') && !this.visita && this.aldea.maduras() >= 3) quiero.push(['cosecha', 'i_comida', 'Cosechar', () => this.aldea.cosecharTodo()]);
     const firma = quiero.map(([id, , t]) => id + t).join('|');
     if (caja.dataset.firma === firma) return;
@@ -224,6 +237,10 @@ export class Interfaz {
   margenes(): void {
     const s = app.motor?.scene;
     if (!s) return;
+    if (this.duelo.enCurso) {
+      if (s.isActive('Duelo')) { Object.assign(this.duelos.margen, this.duelo.margen()); }
+      return;
+    }
     if (this.batalla.enCurso) {
       const g = s.isActive('Aldea') ? this.aldea.gestos : s.isActive('Campo') ? this.campo.gestos : s.isActive('Asalto') ? this.asalto.gestos : null;
       if (g) Object.assign(g.margen, this.batalla.margen());
@@ -476,6 +493,10 @@ export class Interfaz {
     this.pintarHud();
   }
 
+  abrirDuelos(): void {
+    this.abrir(panelMapa(this, 'duelo'));
+  }
+
   prepararBatalla(id: string): void {
     this.batalla.preparar(id);
   }
@@ -490,6 +511,7 @@ export class Interfaz {
     const velo = this.raiz.querySelector<HTMLElement>('.velo:not(.bajo)');
     if (velo) { velo.click(); return true; }
     if (this.raiz.querySelector('.velo.bajo')) { this.raiz.querySelector<HTMLElement>('.velo.bajo')!.click(); return true; }
+    if (this.duelo.enCurso) { void this.duelo.salir(); return true; }
     if (this.batalla.enCurso) { void this.batalla.salir(); return true; }
     if (this.visita) { void this.terminarVisita(); return true; }
     if (!this.barraModo.classList.contains('oculta')) { this.aldea.cancelar(); return true; }

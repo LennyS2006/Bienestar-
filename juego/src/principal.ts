@@ -8,6 +8,7 @@ import { nombreAldea } from './datos/nombres';
 import { Aldea } from './escena/aldea';
 import { Asalto } from './escena/asalto';
 import { Campo } from './escena/campo';
+import { EscenaDuelo } from './escena/duelo';
 import { ponMomento } from './escena/cielo';
 import { cargarLaminas } from './escena/fabricar';
 import { ESCALONES, Ritmo } from './fluidez';
@@ -95,6 +96,7 @@ async function arrancar(): Promise<void> {
   app.juego.prepararDia(hoy());
   motor.scene.add('Campo', Campo, false);
   motor.scene.add('Asalto', Asalto, false);
+  motor.scene.add('Duelo', EscenaDuelo, false);
   const escena = motor.scene.add('Aldea', Aldea, false)!;
   const lista = new Promise<void>((r) => escena.events.once('create', () => r()));
   motor.scene.start('Aldea', {});

@@ -18,8 +18,8 @@ export class Gestos {
   /** milisegundos con el dedo quieto para que cuente como «mantener» */
   espera = 420;
   alTocar: ((x: number, y: number) => void) | null = null;
-  /** devuelve true si alguien se hizo cargo */
-  alMantener: ((x: number, y: number) => boolean) | null = null;
+  /** devuelve true si alguien se hizo cargo, o 'arrastra' si desde ahí el dedo mueve una cosa y no la cámara */
+  alMantener: ((x: number, y: number) => boolean | 'arrastra') | null = null;
   /** si devuelve true al empezar, el dedo arrastra una cosa y no la cámara */
   alArrastrar: ((fase: 'empieza' | 'sigue' | 'termina', x: number, y: number) => boolean) | null = null;
   /** el dedo movió o acercó la vista */
@@ -162,7 +162,9 @@ export class Gestos {
     const q = this.abajo;
     if (q && !q.movido && !q.captura && !q.mantenido && performance.now() - q.t > this.espera) {
       q.mantenido = true;
-      if (this.alMantener?.(this.mundoX(q.x), this.mundoY(q.y))) this.abajo = null;
+      const r = this.alMantener?.(this.mundoX(q.x), this.mundoY(q.y));
+      if (r === 'arrastra') q.captura = true;
+      else if (r) this.abajo = null;
     }
     if (this.viaje) {
       const v = this.viaje;

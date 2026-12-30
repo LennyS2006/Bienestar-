@@ -2,12 +2,15 @@ import { app, avisar, suena } from '../app';
 import { FORTALEZAS, type Fortaleza } from '../datos/fortalezas';
 import { MISIONES, REGIONES, grietaHonda, misionPorId } from '../datos/misiones';
 import { RESECOS, TROPAS } from '../datos/tropas';
+import type { NivelRival } from '../datos/duelo';
+import { DUELOS_DIA } from '../nucleo/juego';
 import type { Costo, ResecoId, TropaId } from '../nucleo/tipos';
 import { laureles, pestanas } from './comun';
-import { boton, cuenta, dib, estrellas, h, precio, retrato } from './dom';
+import { boton, cuenta, dib, estrellas, h, hoy, precio, retrato } from './dom';
+import { CONTRARIOS } from './duelo';
 import type { Interfaz, Panel } from './interfaz';
 
-type Vista = 'grietas' | 'fortalezas';
+type Vista = 'grietas' | 'fortalezas' | 'duelo';
 let vista: Vista = 'grietas';
 
 export function panelMapa(ui: Interfaz, cual?: Vista): Panel {
@@ -16,7 +19,7 @@ export function panelMapa(ui: Interfaz, cual?: Vista): Panel {
     titulo: 'Mapa', icono: 'i_mapa', clase: 'alto mapa',
     cuerpo: () => {
       const j = app.juego, nuevas = FORTALEZAS.filter((f) => j.fortalezaAbierta(f) && !j.e.asaltos[f.id]).length;
-      return [pestanas(ui, [['grietas', 'Grietas', 'i_mapa'], ['fortalezas', 'Fortalezas', 'i_fortaleza', nuevas]], vista, (v) => { vista = v; }), ...(vista === 'grietas' ? grietas(ui) : fortalezas(ui))];
+      return [pestanas(ui, [['grietas', 'Grietas', 'i_mapa'], ['fortalezas', 'Fortalezas', 'i_fortaleza', nuevas], ['duelo', 'Duelo', 'castillo']], vista, (v) => { vista = v; }), ...(vista === 'grietas' ? grietas(ui) : vista === 'duelo' ? duelos(ui) : fortalezas(ui))];
     },
   };
 }
@@ -63,6 +66,20 @@ function fortalezas(ui: Interfaz): HTMLElement[] {
         abierta && h('div', { class: 'renglon' }, h('span', { class: 'junto' }, precio(botinPosible(f), true, 16), n < 3 && laureles(Math.round((f.laureles * (3 - n)) / 3), 17)),
           boton(n === 3 ? 'Repetir' : 'Asaltar', () => ui.prepararBatalla(f.id), { clase: `chico ${n === 3 ? 'claro' : ''}` }))));
     })];
+}
+
+/** Los duelos de aldeas: contra la máquina o contra otra persona. */
+function duelos(ui: Interfaz): HTMLElement[] {
+  const j = app.juego, quedan = j.duelosConPremio(hoy()), ganados = j.medida('duelo');
+  return [
+    h('section', { class: 'duelo-cabeza' }, dib('castillo', 66, 86), h('div', { class: 'medio' }, h('strong', null, 'Duelo de aldeas'), h('small', null, 'Las dos empiezan iguales. Junta, construye y derriba la Gran Tinaja del rival.'),
+      h('span', { class: 'junto' }, dib('i_trofeo', 20), h('b', null, `${ganados} ${ganados === 1 ? 'ganado' : 'ganados'}`), dib('i_cofre', 20), h('b', null, quedan ? `${quedan} de ${DUELOS_DIA} premios enteros hoy` : 'Premios enteros de hoy cobrados')))),
+    h('div', { class: 'contrarios' }, (Object.keys(CONTRARIOS) as NivelRival[]).map((n) => {
+      const c = CONTRARIOS[n], q = j.premioDuelo(n, hoy()), veces = j.medida(`duelo:${n}`);
+      return h('article', { class: `contrario ${n}` }, h('header', null, retrato(c.retrato, 50), h('div', null, h('strong', null, c.nombre), h('i', { class: 'fama' }, veces ? `${c.fama} · ${veces}` : c.fama, veces > 0 && dib('i_trofeo', 14)))), h('small', null, c.texto),
+        h('p', { class: 'junto' }, precio(q.premio, true, 15), laureles(q.laureles, 16)), boton('Jugar', () => void ui.duelo.contraMaquina(n), { clase: 'chico' }));
+    })),
+  ];
 }
 
 /** Enemigos de una pelea, para saber con qué ir. */
