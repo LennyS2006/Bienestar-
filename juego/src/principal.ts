@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import './interfaz/estilo.css';
 import { engancharAndroid, quitarPortada } from './android';
+import { abrirGuardado, AJUSTES, PANTALLA, PARTIDA, RESCATE } from './apertura';
 import { app, avisar, suena, type Ajustes } from './app';
 import { CONSEJOS } from './datos/consejos';
 import { nombreAldea } from './datos/nombres';
@@ -19,17 +20,13 @@ import type { Estado } from './nucleo/tipos';
 import { nube } from './nube/nube';
 import { sonido } from './sonido';
 
-const PARTIDA = 'barro-y-brasa', AJUSTES = 'barro-y-brasa:ajustes', PANTALLA = 'barro-y-brasa:pantalla';
-
 async function cargar(): Promise<Juego> {
-  try {
-    const a = JSON.parse((await lee(AJUSTES)) ?? '{}');
-    for (const k of Object.keys(app.ajustes) as (keyof Ajustes)[]) if (typeof a[k] === 'boolean') app.ajustes[k] = a[k];
-    const p = JSON.parse((await lee(PANTALLA)) ?? '{}');
-    if (ESCALONES[p.escalon]) escalon = p.dia === hoy() ? p.escalon : Math.max(0, p.escalon - 1);
-    const e = sanear(JSON.parse((await lee(PARTIDA)) ?? 'null'));
-    if (e) return new Juego(e);
-  } catch { /* no se pudo leer: se empieza otra */ }
+  const g = await abrirGuardado(lee, hoy(Date.now()));
+  for (const k of Object.keys(app.ajustes) as (keyof Ajustes)[]) { const v = g.ajustes[k]; if (typeof v === 'boolean') app.ajustes[k] = v; }
+  escalon = g.escalon;
+  if (g.partida) return new Juego(g.partida);
+  // una partida que no se entiende se aparta entera antes de empezar otra
+  if (g.rota) escribe(RESCATE, g.rota);
   return new Juego(estadoInicial(Date.now()));
 }
 
@@ -84,8 +81,13 @@ async function arrancar(): Promise<void> {
   quitarPortada();
   const carga = document.getElementById('carga')!;
   const tubo = carga.querySelector<HTMLElement>('.tubo i')!, minimo = new Promise((r) => setTimeout(r, 1500));
-  carga.querySelector('.avance p')!.textContent = CONSEJOS[Math.floor(Math.random() * CONSEJOS.length)];
-  app.juego = await cargar();
+  const cartel = carga.querySelector('.avance p')!;
+  cartel.textContent = CONSEJOS[Math.floor(Math.random() * CONSEJOS.length)];
+  try { app.juego = await cargar(); } catch (e) {
+    console.error('No se pudo leer la partida', e);
+    cartel.textContent = 'No pude leer tu partida, pero sigue guardada. Cierra el juego y vuelve a abrirlo.';
+    return;
+  }
   const motor = app.motor = crearMotor();
   await new Promise<void>((r) => (motor.isBooted ? r() : motor.events.once('ready', () => r())));
   await cargarLaminas(motor, (n) => { tubo.style.transform = `scaleX(${n})`; });
@@ -99,7 +101,12 @@ async function arrancar(): Promise<void> {
   await lista;
 
   const ui = new Interfaz();
-  addEventListener('resize', () => acomodar(motor, () => ui.margenes()));
+  addEventListener('resize', () => {
+    acomodar(motor, () => ui.margenes());
+    // al abrirse el teclado queda muy poco alto: lo que se escribe tiene que seguir a la vista
+    const campo = document.activeElement;
+    if (campo instanceof HTMLInputElement) requestAnimationFrame(() => campo.scrollIntoView({ block: 'center' }));
+  });
   let guardado = '';
   const guardar = () => { const t = JSON.stringify(app.juego.e); if (t !== guardado) { guardado = t; escribe(PARTIDA, t); } };
   const escuchar = () => { ui.conectar(); app.juego.avisos.en('cambio', () => nube.cambio()); };

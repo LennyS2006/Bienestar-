@@ -241,11 +241,13 @@ try {
       paso('atrás sin nada abierto deja la app en segundo plano', !alFrente());
       abre(); await espera(1500);
       paso('vuelve al frente sin recargar', alFrente() && !(await v.mira(`Boolean(document.getElementById('carga'))`)));
+      // con la resolución ya acomodada, que es como queda en un teléfono lento
+      await v.mira(`Capacitor.nativePromise('Preferences', 'set', { key: 'barro-y-brasa:pantalla', value: JSON.stringify({ escalon: 2, dia: '2026-01-01' }) }).then(() => true)`);
       const antes = await partida(v); v.cierra();
       paso('la partida quedó guardada en el teléfono', Boolean(antes?.piezas?.length), `${antes?.piezas?.length} piezas`);
       sh(`am force-stop ${APP}`); await espera(800); console.log(`  segundo arranque: ${abre()} ms`);
       v = await entrar(); await listo(v); const despues = await partida(v);
-      paso('al volver a abrir sigue la misma aldea', JSON.stringify(despues?.nombre) === JSON.stringify(antes?.nombre) && despues?.piezas?.length === antes?.piezas?.length, JSON.stringify(despues?.nombre));
+      paso('al volver a abrir sigue la misma aldea', JSON.stringify(despues?.nombre) === JSON.stringify(antes?.nombre) && despues?.piezas?.length === antes?.piezas?.length, `${JSON.stringify(antes?.nombre)} y ${antes?.piezas?.length} piezas, ahora ${JSON.stringify(despues?.nombre)} y ${despues?.piezas?.length}`);
       sh('cmd connectivity airplane-mode enable');
       paso('se da cuenta de que no hay conexión', await hasta(v, 'navigator.onLine === false'));
       sh('cmd connectivity airplane-mode disable'); v.cierra();

@@ -82,7 +82,7 @@ export function latido(raiz: ParentNode): void {
 export const estrellas = (n: number, lado = 18, de = 3) => h('span', { class: 'estrellas', role: 'img', 'aria-label': `${n} de ${de} estrellas` }, Array.from({ length: de }, (_, i) => h('span', { class: i < n ? '' : 'vacia' }, dib('i_estrella', lado))));
 
 /** Hoy en la hora local, como AAAA-MM-DD. */
-export function hoy(t = app.juego.ahora()): string {
+export function hoy(t = app.juego?.ahora() ?? Date.now()): string {
   const d = new Date(t);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }

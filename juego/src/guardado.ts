@@ -7,14 +7,21 @@ const modulo = () => import('@capacitor/preferences');
 
 /** Lee un texto guardado. En Android vive en las preferencias de la app, que el sistema no limpia por su cuenta. */
 export async function lee(clave: string): Promise<string | null> {
-  if (enAndroid) {
+  let fallo: unknown = null;
+  for (let i = 0; enAndroid && i < 3; i++) {
     try {
       const { Preferences } = await modulo();
       const { value } = await Preferences.get({ key: clave });
       if (value) return value;
-    } catch { /* queda la copia del WebView */ }
+      fallo = null;
+      break;
+    } catch (e) { fallo = e; if (i < 2) await new Promise((r) => setTimeout(r, 80 + 160 * i)); }
   }
-  try { return localStorage.getItem(clave); } catch { return null; }
+  let copia: string | null = null;
+  try { copia = localStorage.getItem(clave); } catch { /* el navegador no lo permite */ }
+  // no haber podido mirar no es lo mismo que no tener nada guardado
+  if (copia === null && fallo) throw fallo;
+  return copia;
 }
 
 export function escribe(clave: string, valor: string): void {

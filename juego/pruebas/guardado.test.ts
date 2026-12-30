@@ -38,4 +38,16 @@ describe('guardado en Android', () => {
     escribe('aldea', 'copia');
     expect(await lee('aldea')).toBe('copia');
   }, 1000);
+
+  it('si no pudo mirar y no hay copia, lo dice: no es lo mismo que no tener nada', async () => {
+    roto = true;
+    await expect(lee('aldea')).rejects.toThrow('no responde');
+  }, 1000);
+
+  it('si las preferencias tardan en responder, insiste', async () => {
+    telefono.set('aldea', 'hola');
+    roto = true;
+    setTimeout(() => { roto = false; }, 40);
+    expect(await lee('aldea')).toBe('hola');
+  }, 1000);
 });
