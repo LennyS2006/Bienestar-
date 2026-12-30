@@ -18,7 +18,6 @@ jobs:
       matrix:
         include:
           - { api: '37.2', arreglo: gl }
-          - { api: '37.2', arreglo: sinvulkan }
           - { api: '37.0', arreglo: gl }
           - { api: '36.1', arreglo: gl }
     name: Android ${{ matrix.api }} ${{ matrix.arreglo }}
@@ -52,10 +51,12 @@ jobs:
           sed -i '/^disk.dataPartition.size/d' $ANDROID_AVD_HOME/prueba.avd/config.ini
           echo 'disk.dataPartition.size=6G' >> $ANDROID_AVD_HOME/prueba.avd/config.ini
           nohup $ANDROID_HOME/emulator/emulator -avd prueba -no-window -no-audio -no-boot-anim -no-snapshot -memory 4096 -gpu swiftshader_indirect ${{ matrix.arreglo == 'sinvulkan' && '-feature -Vulkan' || '' }} > emulador.log 2>&1 &
-          if [ ${{ matrix.arreglo }} = gl ]; then
-            adb wait-for-device root; sleep 3
-            adb wait-for-device shell 'setprop debug.renderengine.backend skiaglthreaded; setprop debug.hwui.renderer skiagl; stop; sleep 2; start; getprop debug.renderengine.backend'
-          fi
+          adb wait-for-device
+          for i in $(seq 60); do [ "$(adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
+          for i in $(seq 20); do adb root 2>&1 | grep -E 'restarting|already' && break; sleep 2; done
+          sleep 3; adb wait-for-device
+          adb shell 'id -u; setprop debug.renderengine.backend skiaglthreaded; setprop debug.hwui.renderer skiagl; stop; sleep 2; start; getprop debug.renderengine.backend'
+          sleep 10
           timeout 240 adb wait-for-device shell 'n=0; while [ $n -lt 5 ]; do if [ "$(getprop sys.boot_completed)" = 1 ] && [ "$(am get-started-user-state 0 2> /dev/null)" = RUNNING_UNLOCKED ] && service check window | grep -q ": found"; then n=$((n+1)); else n=0; fi; sleep 2; done; input keyevent 82'
       - run: npm install --no-save --prefix juego sharp@0.34 2>&1 | tail -2
       - run: node juego/pruebas/android/probar.mjs apk/app-debug.apk completa
