@@ -17,10 +17,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { api: '37.2', arreglo: botones, canal: 0, extra: '-feature GLDirectMem,GLDMA,GLDMA2' }
-          - { api: '37.0', arreglo: botones, canal: 0, extra: '-feature GLDirectMem,GLDMA,GLDMA2' }
-          - { api: '36.1', arreglo: botones, canal: 0, extra: '-feature GLDirectMem,GLDMA,GLDMA2' }
-          - { api: '37.0', arreglo: solobotones, canal: 0, extra: '' }
+          - { api: '37.2', arreglo: ranuras, canal: 0, extra: '-feature GLDirectMem,HasSharedSlotsHostMemoryAllocator' }
+          - { api: '37.0', arreglo: ranuras, canal: 0, extra: '-feature GLDirectMem,HasSharedSlotsHostMemoryAllocator' }
+          - { api: '36.1', arreglo: ranuras, canal: 0, extra: '-feature GLDirectMem,HasSharedSlotsHostMemoryAllocator' }
     name: Android ${{ matrix.api }} ${{ matrix.arreglo }}
     steps:
       - uses: actions/checkout@v7
@@ -51,13 +50,12 @@ jobs:
           grep Revision $E/source.properties || true
           $T/sdkmanager --channel=${{ matrix.canal }} --install emulator "$IMAGEN" < /dev/null > sdk.log || { tail -5 sdk.log; exit 1; }
           grep Revision $E/source.properties
+          grep -HiE 'sharedslots|directmem' $E/lib/advancedFeatures*.ini $ANDROID_HOME/system-images/*/*/*/advancedFeatures.ini || true
           echo no | $T/avdmanager create avd -n prueba -k "$IMAGEN" -d pixel_5 > /dev/null
           sed -i '/^disk.dataPartition.size/d' $ANDROID_AVD_HOME/prueba.avd/config.ini
           echo 'disk.dataPartition.size=6G' >> $ANDROID_AVD_HOME/prueba.avd/config.ini
           nohup $E/emulator -avd prueba -no-window -no-audio -no-boot-anim -no-snapshot -memory 4096 -gpu swiftshader_indirect ${{ matrix.extra }} > emulador.log 2>&1 &
           adb wait-for-device
-          for i in $(seq 90); do adb shell 'cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton' > /dev/null 2>&1 && echo "botones listos en $i" && break; sleep 1; done
-          for i in $(seq 60); do adb shell 'locksettings set-disabled true' 2>&1 | grep -i "set to" && break; sleep 1; done
           timeout 240 adb wait-for-device shell 'n=0; while [ $n -lt 5 ]; do if [ "$(getprop sys.boot_completed)" = 1 ] && [ "$(am get-started-user-state 0 2> /dev/null)" = RUNNING_UNLOCKED ] && service check window | grep -q ": found"; then n=$((n+1)); else n=0; fi; sleep 2; done; input keyevent 82'
       - run: npm install --no-save --prefix juego sharp@0.34 2>&1 | tail -2
       - run: node juego/pruebas/android/probar.mjs apk/app-debug.apk completa
