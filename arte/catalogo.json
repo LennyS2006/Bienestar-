@@ -34,6 +34,23 @@
     "archivo": "edificios/centro_1.glb",
     "triangulos": 22282
    },
+   "vida": {
+    "quieto": true,
+    "mueve": [
+     [
+      213.0,
+      -162.0,
+      78,
+      84
+     ]
+    ],
+    "luz": [
+     -359.0,
+     -200.0,
+     796,
+     404
+    ]
+   },
    "atlas": "piezas_1"
   },
   {
@@ -58,6 +75,29 @@
     "archivo": "edificios/centro_2.glb",
     "triangulos": 45126
    },
+   "vida": {
+    "quieto": true,
+    "mueve": [
+     [
+      -223.0,
+      -152.0,
+      32,
+      118
+     ],
+     [
+      -81.0,
+      -70.0,
+      52,
+      114
+     ]
+    ],
+    "luz": [
+     -419.0,
+     -214.0,
+     832,
+     412
+    ]
+   },
    "atlas": "piezas_1"
   },
   {
@@ -70,7 +110,7 @@
    ],
    "sprite": {
     "archivo": "edificios/centro_3.png",
-    "ancho": 1038,
+    "ancho": 1040,
     "alto": 860,
     "ancla": [
      463.0,
@@ -81,6 +121,35 @@
    "modelo": {
     "archivo": "edificios/centro_3.glb",
     "triangulos": 48594
+   },
+   "vida": {
+    "quieto": true,
+    "mueve": [
+     [
+      -247.0,
+      -166.0,
+      30,
+      118
+     ],
+     [
+      -91.0,
+      -76.0,
+      54,
+      112
+     ],
+     [
+      27.0,
+      -608.0,
+      74,
+      82
+     ]
+    ],
+    "luz": [
+     -435.0,
+     -244.0,
+     864,
+     432
+    ]
    },
    "atlas": "piezas_1"
   },
@@ -106,7 +175,15 @@
     "archivo": "edificios/choza.glb",
     "triangulos": 7022
    },
-   "atlas": "piezas_2"
+   "vida": {
+    "luz": [
+     49.0,
+     -40.0,
+     8,
+     8
+    ]
+   },
+   "atlas": "piezas_3"
   },
   {
    "id": "casa",
@@ -119,10 +196,10 @@
    "sprite": {
     "archivo": "edificios/casa.png",
     "ancho": 556,
-    "alto": 438,
+    "alto": 440,
     "ancla": [
      231.0,
-     318.0
+     320.0
     ]
    },
    "animaciones": {},
@@ -130,7 +207,23 @@
     "archivo": "edificios/casa.glb",
     "triangulos": 14018
    },
-   "atlas": "piezas_1"
+   "vida": {
+    "puntos": [
+     [
+      "humo",
+      92.2,
+      -271.4,
+      0.6
+     ]
+    ],
+    "luz": [
+     -55.0,
+     -66.0,
+     156,
+     60
+    ]
+   },
+   "atlas": "piezas_2"
   },
   {
    "id": "casona",
@@ -152,7 +245,50 @@
    "animaciones": {},
    "modelo": {
     "archivo": "edificios/casona.glb",
-    "triangulos": 28422
+    "triangulos": 28462
+   },
+   "vida": {
+    "puntos": [
+     [
+      "humo",
+      81.9,
+      -354.8,
+      0.69
+     ]
+    ],
+    "quieto": true,
+    "mueve": [
+     [
+      -325.0,
+      -136.0,
+      48,
+      74
+     ],
+     [
+      -289.0,
+      -110.0,
+      50,
+      76
+     ],
+     [
+      -249.0,
+      -88.0,
+      48,
+      74
+     ],
+     [
+      -209.0,
+      -74.0,
+      48,
+      74
+     ]
+    ],
+    "luz": [
+     -331.0,
+     -156.0,
+     500,
+     308
+    ]
    },
    "atlas": "piezas_1"
   },
@@ -178,7 +314,8 @@
     "archivo": "edificios/huerta.glb",
     "triangulos": 22834
    },
-   "atlas": "piezas_1"
+   "vida": {},
+   "atlas": "piezas_2"
   },
   {
    "id": "molino",
@@ -202,7 +339,28 @@
     "archivo": "edificios/molino.glb",
     "triangulos": 12612
    },
-   "atlas": "piezas_1"
+   "vida": {
+    "quieto": true,
+    "giros": [
+     {
+      "lado": 342,
+      "x": -97.3,
+      "y": -163.8,
+      "a": -1.9617,
+      "sx": 1.0,
+      "sy": 0.6759,
+      "b": 2.5286,
+      "vel": 0.8
+     }
+    ],
+    "luz": [
+     41.0,
+     -152.0,
+     48,
+     72
+    ]
+   },
+   "atlas": "piezas_2"
   },
   {
    "id": "aserradero",
@@ -226,7 +384,17 @@
     "archivo": "edificios/aserradero.glb",
     "triangulos": 13798
    },
-   "atlas": "piezas_1"
+   "vida": {
+    "puntos": [
+     [
+      "aserrin",
+      -57.6,
+      -121.8,
+      1.0
+     ]
+    ]
+   },
+   "atlas": "piezas_2"
   },
   {
    "id": "mina",
@@ -250,7 +418,15 @@
     "archivo": "edificios/mina.glb",
     "triangulos": 28250
    },
-   "atlas": "piezas_1"
+   "vida": {
+    "luz": [
+     -319.0,
+     -130.0,
+     512,
+     288
+    ]
+   },
+   "atlas": "piezas_2"
   },
   {
    "id": "cantera",
@@ -274,7 +450,17 @@
     "archivo": "edificios/cantera.glb",
     "triangulos": 5928
    },
-   "atlas": "piezas_1"
+   "vida": {
+    "puntos": [
+     [
+      "polvo",
+      96.0,
+      -56.0,
+      1.0
+     ]
+    ]
+   },
+   "atlas": "piezas_2"
   },
   {
    "id": "granero",
@@ -298,7 +484,15 @@
     "archivo": "edificios/granero.glb",
     "triangulos": 13092
    },
-   "atlas": "piezas_1"
+   "vida": {
+    "luz": [
+     73.0,
+     -106.0,
+     28,
+     32
+    ]
+   },
+   "atlas": "piezas_2"
   },
   {
    "id": "mercado",
@@ -322,7 +516,8 @@
     "archivo": "edificios/mercado.glb",
     "triangulos": 21276
    },
-   "atlas": "piezas_1"
+   "vida": {},
+   "atlas": "piezas_2"
   },
   {
    "id": "cocina",
@@ -346,7 +541,41 @@
     "archivo": "edificios/cocina.glb",
     "triangulos": 22410
    },
-   "atlas": "piezas_1"
+   "vida": {
+    "puntos": [
+     [
+      "fuego",
+      -36.9,
+      -17.3,
+      0.06
+     ],
+     [
+      "fuego",
+      -18.1,
+      -0.9,
+      0.06
+     ],
+     [
+      "fuego",
+      19.3,
+      1.9,
+      0.06
+     ],
+     [
+      "fuego",
+      46.7,
+      -10.7,
+      0.06
+     ]
+    ],
+    "luz": [
+     -191.0,
+     -146.0,
+     380,
+     188
+    ]
+   },
+   "atlas": "piezas_2"
   },
   {
    "id": "embarcadero",
@@ -359,18 +588,35 @@
    "sprite": {
     "archivo": "edificios/embarcadero.png",
     "ancho": 486,
-    "alto": 294,
+    "alto": 300,
     "ancla": [
      242.0,
-     172.0
+     178.0
     ]
    },
    "animaciones": {},
    "modelo": {
     "archivo": "edificios/embarcadero.glb",
-    "triangulos": 8352
+    "triangulos": 8808
    },
-   "atlas": "piezas_1"
+   "vida": {
+    "quieto": true,
+    "mueve": [
+     [
+      -28.0,
+      -92.0,
+      188,
+      154
+     ]
+    ],
+    "luz": [
+     -230.0,
+     -168.0,
+     380,
+     284
+    ]
+   },
+   "atlas": "piezas_2"
   },
   {
    "id": "cuartel",
@@ -394,6 +640,35 @@
     "archivo": "edificios/cuartel.glb",
     "triangulos": 19234
    },
+   "vida": {
+    "quieto": true,
+    "mueve": [
+     [
+      -217.0,
+      -178.0,
+      46,
+      116
+     ],
+     [
+      -57.0,
+      -100.0,
+      44,
+      118
+     ],
+     [
+      305.0,
+      -242.0,
+      78,
+      82
+     ]
+    ],
+    "luz": [
+     -187.0,
+     -246.0,
+     512,
+     352
+    ]
+   },
    "atlas": "piezas_1"
   },
   {
@@ -416,7 +691,24 @@
    "animaciones": {},
    "modelo": {
     "archivo": "edificios/tiro.glb",
-    "triangulos": 16806
+    "triangulos": 16994
+   },
+   "vida": {
+    "quieto": true,
+    "mueve": [
+     [
+      -13.0,
+      -372.0,
+      78,
+      82
+     ]
+    ],
+    "luz": [
+     57.0,
+     -160.0,
+     208,
+     184
+    ]
    },
    "atlas": "piezas_1"
   },
@@ -440,7 +732,15 @@
    "animaciones": {},
    "modelo": {
     "archivo": "edificios/corral.glb",
-    "triangulos": 13904
+    "triangulos": 14380
+   },
+   "vida": {
+    "luz": [
+     52.0,
+     -133.0,
+     268,
+     172
+    ]
    },
    "atlas": "piezas_1"
   },
@@ -454,19 +754,47 @@
    ],
    "sprite": {
     "archivo": "edificios/fragua.png",
-    "ancho": 582,
-    "alto": 606,
+    "ancho": 564,
+    "alto": 528,
     "ancla": [
      237.0,
-     486.0
+     408.0
     ]
    },
    "animaciones": {},
    "modelo": {
     "archivo": "edificios/fragua.glb",
-    "triangulos": 19368
+    "triangulos": 19128
    },
-   "atlas": "piezas_1"
+   "vida": {
+    "puntos": [
+     [
+      "humo",
+      2.6,
+      -401.4,
+      0.8
+     ],
+     [
+      "fuego",
+      -88.3,
+      -12.5,
+      0.075
+     ],
+     [
+      "fuego",
+      -73.0,
+      -4.8,
+      0.055
+     ]
+    ],
+    "luz": [
+     -209.0,
+     -166.0,
+     428,
+     260
+    ]
+   },
+   "atlas": "piezas_2"
   },
   {
    "id": "taller",
@@ -479,16 +807,33 @@
    "sprite": {
     "archivo": "edificios/taller.png",
     "ancho": 732,
-    "alto": 564,
+    "alto": 562,
     "ancla": [
      341.0,
-     392.0
+     390.0
     ]
    },
    "animaciones": {},
    "modelo": {
     "archivo": "edificios/taller.glb",
     "triangulos": 24638
+   },
+   "vida": {
+    "quieto": true,
+    "mueve": [
+     [
+      -57.0,
+      58.0,
+      60,
+      50
+     ]
+    ],
+    "luz": [
+     -335.0,
+     -230.0,
+     524,
+     324
+    ]
    },
    "atlas": "piezas_1"
   },
@@ -514,7 +859,32 @@
     "archivo": "edificios/torre_vigia.glb",
     "triangulos": 9142
    },
-   "atlas": "piezas_1"
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      0.0,
+      -282.2,
+      1.1
+     ]
+    ],
+    "quieto": true,
+    "mueve": [
+     [
+      38.0,
+      -230.0,
+      38,
+      82
+     ]
+    ],
+    "luz": [
+     -86.0,
+     -304.0,
+     172,
+     184
+    ]
+   },
+   "atlas": "piezas_2"
   },
   {
    "id": "torre_ollas",
@@ -538,7 +908,24 @@
     "archivo": "edificios/torre_ollas.glb",
     "triangulos": 14632
    },
-   "atlas": "piezas_1"
+   "vida": {
+    "quieto": true,
+    "mueve": [
+     [
+      -173.0,
+      -150.0,
+      42,
+      96
+     ]
+    ],
+    "luz": [
+     -151.0,
+     -340.0,
+     344,
+     440
+    ]
+   },
+   "atlas": "piezas_2"
   },
   {
    "id": "muralla_x",
@@ -562,7 +949,8 @@
     "archivo": "edificios/muralla_x.glb",
     "triangulos": 1668
    },
-   "atlas": "piezas_2"
+   "vida": {},
+   "atlas": "piezas_3"
   },
   {
    "id": "muralla_y",
@@ -586,7 +974,8 @@
     "archivo": "edificios/muralla_y.glb",
     "triangulos": 1668
    },
-   "atlas": "piezas_2"
+   "vida": {},
+   "atlas": "piezas_3"
   },
   {
    "id": "muralla_torre",
@@ -610,6 +999,7 @@
     "archivo": "edificios/muralla_torre.glb",
     "triangulos": 3026
    },
+   "vida": {},
    "atlas": "piezas_1"
   },
   {
@@ -634,7 +1024,18 @@
     "archivo": "edificios/muralla_puerta.glb",
     "triangulos": 11096
    },
-   "atlas": "piezas_1"
+   "vida": {
+    "quieto": true,
+    "mueve": [
+     [
+      -54.0,
+      -184.0,
+      52,
+      84
+     ]
+    ]
+   },
+   "atlas": "piezas_2"
   },
   {
    "id": "horno",
@@ -646,17 +1047,51 @@
    ],
    "sprite": {
     "archivo": "edificios/horno.png",
-    "ancho": 936,
-    "alto": 772,
+    "ancho": 924,
+    "alto": 664,
     "ancla": [
      461.0,
-     540.0
+     432.0
     ]
    },
    "animaciones": {},
    "modelo": {
     "archivo": "edificios/horno.glb",
-    "triangulos": 49992
+    "triangulos": 49752
+   },
+   "vida": {
+    "puntos": [
+     [
+      "humo",
+      55.0,
+      -415.2,
+      1.2
+     ],
+     [
+      "fuego",
+      -194.1,
+      63.9,
+      0.13
+     ],
+     [
+      "fuego",
+      -160.9,
+      80.5,
+      0.18
+     ],
+     [
+      "fuego",
+      -130.1,
+      95.9,
+      0.14
+     ]
+    ],
+    "luz": [
+     -447.0,
+     -424.0,
+     808,
+     640
+    ]
    },
    "atlas": "piezas_1"
   },
@@ -670,19 +1105,53 @@
    ],
    "sprite": {
     "archivo": "edificios/santuario.png",
-    "ancho": 578,
-    "alto": 564,
+    "ancho": 500,
+    "alto": 420,
     "ancla": [
      222.0,
-     449.0
+     305.0
     ]
    },
    "animaciones": {},
    "modelo": {
     "archivo": "edificios/santuario.glb",
-    "triangulos": 15918
+    "triangulos": 15598
    },
-   "atlas": "piezas_1"
+   "vida": {
+    "puntos": [
+     [
+      "humo_lila",
+      0.0,
+      -316.7,
+      0.85
+     ],
+     [
+      "fuego_lila",
+      -189.4,
+      -87.8,
+      0.075
+     ],
+     [
+      "fuego_lila",
+      0.0,
+      6.9,
+      0.075
+     ],
+     [
+      "fuego_lila",
+      189.4,
+      -87.8,
+      0.075
+     ]
+    ],
+    "luz": [
+     -214.0,
+     -281.0,
+     428,
+     368
+    ]
+   },
+   "atlas": "piezas_2"
   },
   {
    "id": "curanderia",
@@ -706,7 +1175,15 @@
     "archivo": "edificios/curanderia.glb",
     "triangulos": 17886
    },
-   "atlas": "piezas_1"
+   "vida": {
+    "luz": [
+     -199.0,
+     -84.0,
+     396,
+     152
+    ]
+   },
+   "atlas": "piezas_2"
   },
   {
    "id": "observatorio",
@@ -730,7 +1207,15 @@
     "archivo": "edificios/observatorio.glb",
     "triangulos": 12516
    },
-   "atlas": "piezas_1"
+   "vida": {
+    "luz": [
+     -199.0,
+     -272.0,
+     332,
+     324
+    ]
+   },
+   "atlas": "piezas_2"
   },
   {
    "id": "obra",
@@ -754,7 +1239,18 @@
     "archivo": "edificios/obra.glb",
     "triangulos": 6440
    },
-   "atlas": "piezas_1"
+   "vida": {
+    "quieto": true,
+    "mueve": [
+     [
+      215.0,
+      -273.0,
+      58,
+      76
+     ]
+    ]
+   },
+   "atlas": "piezas_2"
   },
   {
    "id": "ruina",
@@ -778,7 +1274,3251 @@
     "archivo": "edificios/ruina.glb",
     "triangulos": 15976
    },
+   "vida": {},
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "choza_2",
+   "nombre": "Choza de barro, nivel 2",
+   "categoria": "edificios",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "edificios/choza_2.png",
+    "ancho": 270,
+    "alto": 252,
+    "ancla": [
+     119.0,
+     190.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/choza_2.glb",
+    "triangulos": 11422
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -36.0,
+      9.1,
+      0.55
+     ]
+    ],
+    "luz": [
+     -71.0,
+     -54.0,
+     136,
+     96
+    ]
+   },
+   "atlas": "piezas_3"
+  },
+  {
+   "id": "choza_3",
+   "nombre": "Choza de barro, nivel 3",
+   "categoria": "edificios",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "edificios/choza_3.png",
+    "ancho": 326,
+    "alto": 320,
+    "ancla": [
+     138.0,
+     254.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/choza_3.glb",
+    "triangulos": 16344
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -39.4,
+      10.8,
+      0.55
+     ]
+    ],
+    "quieto": true,
+    "mueve": [
+     [
+      -4.0,
+      -238.0,
+      50,
+      74
+     ]
+    ],
+    "luz": [
+     -78.0,
+     -54.0,
+     144,
+     96
+    ]
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "casa_2",
+   "nombre": "Casa, nivel 2",
+   "categoria": "edificios",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "edificios/casa_2.png",
+    "ancho": 556,
+    "alto": 440,
+    "ancla": [
+     231.0,
+     320.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/casa_2.glb",
+    "triangulos": 28000
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -81.3,
+      0.9,
+      0.55
+     ],
+     [
+      "humo",
+      92.2,
+      -271.4,
+      0.6
+     ]
+    ],
+    "luz": [
+     -199.0,
+     -158.0,
+     316,
+     260
+    ]
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "casa_3",
+   "nombre": "Casa, nivel 3",
+   "categoria": "edificios",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "edificios/casa_3.png",
+    "ancho": 610,
+    "alto": 542,
+    "ancla": [
+     237.0,
+     422.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/casa_3.glb",
+    "triangulos": 48408
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -204.8,
+      -73.7,
+      0.8
+     ],
+     [
+      "luz",
+      0.0,
+      28.7,
+      0.8
+     ],
+     [
+      "luz",
+      204.8,
+      -73.7,
+      0.8
+     ],
+     [
+      "luz",
+      -86.4,
+      3.5,
+      0.55
+     ],
+     [
+      "humo",
+      81.9,
+      -395.6,
+      0.6
+     ]
+    ],
+    "luz": [
+     -221.0,
+     -212.0,
+     444,
+     316
+    ]
+   },
    "atlas": "piezas_1"
+  },
+  {
+   "id": "casona_2",
+   "nombre": "Casona, nivel 2",
+   "categoria": "edificios",
+   "casillas": [
+    3,
+    3
+   ],
+   "sprite": {
+    "archivo": "edificios/casona_2.png",
+    "ancho": 690,
+    "alto": 568,
+    "ancla": [
+     345.0,
+     392.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/casona_2.glb",
+    "triangulos": 49494
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -135.7,
+      -43.2,
+      0.55
+     ],
+     [
+      "humo",
+      81.9,
+      -354.8,
+      0.69
+     ]
+    ],
+    "quieto": true,
+    "mueve": [
+     [
+      -325.0,
+      -136.0,
+      48,
+      74
+     ],
+     [
+      -289.0,
+      -110.0,
+      50,
+      76
+     ],
+     [
+      -249.0,
+      -88.0,
+      48,
+      74
+     ],
+     [
+      -209.0,
+      -74.0,
+      48,
+      74
+     ]
+    ],
+    "luz": [
+     -335.0,
+     -248.0,
+     520,
+     396
+    ]
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "casona_3",
+   "nombre": "Casona, nivel 3",
+   "categoria": "edificios",
+   "casillas": [
+    3,
+    3
+   ],
+   "sprite": {
+    "archivo": "edificios/casona_3.png",
+    "ancho": 920,
+    "alto": 666,
+    "ancla": [
+     354.0,
+     485.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/casona_3.glb",
+    "triangulos": 72556
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -332.8,
+      -89.4,
+      0.8
+     ],
+     [
+      "luz",
+      0.0,
+      77.0,
+      0.8
+     ],
+     [
+      "luz",
+      332.8,
+      -89.4,
+      0.8
+     ],
+     [
+      "luz",
+      -135.7,
+      -43.2,
+      0.55
+     ],
+     [
+      "humo",
+      81.9,
+      -354.8,
+      0.69
+     ]
+    ],
+    "quieto": true,
+    "mueve": [
+     [
+      -324.0,
+      -135.0,
+      48,
+      74
+     ],
+     [
+      -290.0,
+      -109.0,
+      52,
+      76
+     ],
+     [
+      -250.0,
+      -89.0,
+      50,
+      76
+     ],
+     [
+      -208.0,
+      -75.0,
+      46,
+      74
+     ],
+     [
+      252.0,
+      -409.0,
+      56,
+      76
+     ]
+    ],
+    "luz": [
+     -348.0,
+     -239.0,
+     696,
+     400
+    ]
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "huerta_2",
+   "nombre": "Huerta, nivel 2",
+   "categoria": "edificios",
+   "casillas": [
+    3,
+    3
+   ],
+   "sprite": {
+    "archivo": "edificios/huerta_2.png",
+    "ancho": 814,
+    "alto": 416,
+    "ancla": [
+     374.0,
+     227.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/huerta_2.glb",
+    "triangulos": 33176
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      197.8,
+      7.1,
+      0.55
+     ]
+    ],
+    "luz": [
+     -108.0,
+     -115.0,
+     388,
+     204
+    ]
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "huerta_3",
+   "nombre": "Huerta, nivel 3",
+   "categoria": "edificios",
+   "casillas": [
+    3,
+    3
+   ],
+   "sprite": {
+    "archivo": "edificios/huerta_3.png",
+    "ancho": 816,
+    "alto": 514,
+    "ancla": [
+     376.0,
+     325.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/huerta_3.glb",
+    "triangulos": 42514
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -332.8,
+      -84.7,
+      0.8
+     ],
+     [
+      "luz",
+      0.0,
+      81.7,
+      0.8
+     ],
+     [
+      "luz",
+      332.8,
+      -84.7,
+      0.8
+     ],
+     [
+      "luz",
+      197.8,
+      7.1,
+      0.55
+     ]
+    ],
+    "luz": [
+     -364.0,
+     -261.0,
+     708,
+     424
+    ]
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "molino_2",
+   "nombre": "Molino de viento, nivel 2",
+   "categoria": "edificios",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "edificios/molino_2.png",
+    "ancho": 542,
+    "alto": 512,
+    "ancla": [
+     233.0,
+     396.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/molino_2.glb",
+    "triangulos": 23094
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -65.9,
+      0.8,
+      0.55
+     ]
+    ],
+    "quieto": true,
+    "giros": [
+     {
+      "lado": 370,
+      "x": -103.7,
+      "y": -181.8,
+      "a": -1.9617,
+      "sx": 1.0,
+      "sy": 0.6759,
+      "b": 2.5286,
+      "vel": 0.95
+     }
+    ],
+    "luz": [
+     -209.0,
+     -110.0,
+     308,
+     208
+    ]
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "molino_3",
+   "nombre": "Molino de viento, nivel 3",
+   "categoria": "edificios",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "edificios/molino_3.png",
+    "ancho": 616,
+    "alto": 612,
+    "ancla": [
+     258.0,
+     493.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/molino_3.glb",
+    "triangulos": 27896
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -204.8,
+      -73.7,
+      0.8
+     ],
+     [
+      "luz",
+      0.0,
+      28.7,
+      0.8
+     ],
+     [
+      "luz",
+      204.8,
+      -73.7,
+      0.8
+     ],
+     [
+      "luz",
+      -65.9,
+      0.8,
+      0.55
+     ]
+    ],
+    "quieto": true,
+    "giros": [
+     {
+      "lado": 422,
+      "x": -110.1,
+      "y": -208.4,
+      "a": -1.9617,
+      "sx": 1.0,
+      "sy": 0.6759,
+      "b": 2.5286,
+      "vel": 1.1
+     }
+    ],
+    "mueve": [
+     [
+      -4.0,
+      -477.0,
+      62,
+      76
+     ]
+    ],
+    "luz": [
+     -222.0,
+     -189.0,
+     444,
+     292
+    ]
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "aserradero_2",
+   "nombre": "Aserradero, nivel 2",
+   "categoria": "edificios",
+   "casillas": [
+    3,
+    3
+   ],
+   "sprite": {
+    "archivo": "edificios/aserradero_2.png",
+    "ancho": 710,
+    "alto": 532,
+    "ancla": [
+     341.0,
+     358.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/aserradero_2.glb",
+    "triangulos": 23926
+   },
+   "vida": {
+    "puntos": [
+     [
+      "aserrin",
+      -57.6,
+      -121.8,
+      1.0
+     ],
+     [
+      "luz",
+      -188.2,
+      -162.5,
+      0.55
+     ],
+     [
+      "luz",
+      -2.6,
+      -69.7,
+      0.55
+     ]
+    ],
+    "luz": [
+     -335.0,
+     -162.0,
+     556,
+     288
+    ]
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "aserradero_3",
+   "nombre": "Aserradero, nivel 3",
+   "categoria": "edificios",
+   "casillas": [
+    3,
+    3
+   ],
+   "sprite": {
+    "archivo": "edificios/aserradero_3.png",
+    "ancho": 848,
+    "alto": 548,
+    "ancla": [
+     350.0,
+     371.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/aserradero_3.glb",
+    "triangulos": 39530
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -332.8,
+      -84.7,
+      0.8
+     ],
+     [
+      "luz",
+      0.0,
+      81.7,
+      0.8
+     ],
+     [
+      "luz",
+      332.8,
+      -84.7,
+      0.8
+     ],
+     [
+      "aserrin",
+      -57.6,
+      -121.8,
+      1.0
+     ],
+     [
+      "luz",
+      -188.2,
+      -162.5,
+      0.55
+     ],
+     [
+      "luz",
+      -2.6,
+      -69.7,
+      0.55
+     ],
+     [
+      "humo",
+      279.0,
+      -281.0,
+      0.54
+     ]
+    ],
+    "quieto": true,
+    "mueve": [
+     [
+      -248.0,
+      -275.0,
+      78,
+      84
+     ]
+    ],
+    "luz": [
+     -348.0,
+     -277.0,
+     696,
+     444
+    ]
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "mina_2",
+   "nombre": "Mina de oro, nivel 2",
+   "categoria": "edificios",
+   "casillas": [
+    3,
+    3
+   ],
+   "sprite": {
+    "archivo": "edificios/mina_2.png",
+    "ancho": 684,
+    "alto": 442,
+    "ancla": [
+     341.0,
+     270.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/mina_2.glb",
+    "triangulos": 48854
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -133.1,
+      -81.3,
+      0.55
+     ],
+     [
+      "luz",
+      -35.8,
+      -32.6,
+      0.55
+     ]
+    ],
+    "quieto": true,
+    "giros": [
+     {
+      "lado": 104,
+      "x": -83.2,
+      "y": -215.6,
+      "a": -2.0344,
+      "sx": 1.0,
+      "sy": 0.6124,
+      "b": 2.2555,
+      "vel": 1.6
+     }
+    ],
+    "luz": [
+     -323.0,
+     -194.0,
+     512,
+     336
+    ]
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "mina_3",
+   "nombre": "Mina de oro, nivel 3",
+   "categoria": "edificios",
+   "casillas": [
+    3,
+    3
+   ],
+   "sprite": {
+    "archivo": "edificios/mina_3.png",
+    "ancho": 764,
+    "alto": 530,
+    "ancla": [
+     350.0,
+     353.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/mina_3.glb",
+    "triangulos": 60030
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -332.8,
+      -84.7,
+      0.8
+     ],
+     [
+      "luz",
+      0.0,
+      81.7,
+      0.8
+     ],
+     [
+      "luz",
+      332.8,
+      -84.7,
+      0.8
+     ],
+     [
+      "luz",
+      -133.1,
+      -81.3,
+      0.55
+     ],
+     [
+      "luz",
+      -35.8,
+      -32.6,
+      0.55
+     ]
+    ],
+    "quieto": true,
+    "giros": [
+     {
+      "lado": 104,
+      "x": -83.2,
+      "y": -215.6,
+      "a": -2.0344,
+      "sx": 1.0,
+      "sy": 0.6124,
+      "b": 2.2555,
+      "vel": 1.6
+     }
+    ],
+    "mueve": [
+     [
+      142.0,
+      -337.0,
+      70,
+      80
+     ]
+    ],
+    "luz": [
+     -348.0,
+     -321.0,
+     696,
+     488
+    ]
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "cantera_2",
+   "nombre": "Cantera, nivel 2",
+   "categoria": "edificios",
+   "casillas": [
+    3,
+    3
+   ],
+   "sprite": {
+    "archivo": "edificios/cantera_2.png",
+    "ancho": 788,
+    "alto": 486,
+    "ancla": [
+     341.0,
+     314.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/cantera_2.glb",
+    "triangulos": 15248
+   },
+   "vida": {
+    "puntos": [
+     [
+      "polvo",
+      96.0,
+      -56.0,
+      1.0
+     ],
+     [
+      "luz",
+      -121.6,
+      -146.2,
+      0.55
+     ]
+    ],
+    "luz": [
+     -327.0,
+     -264.0,
+     508,
+     364
+    ]
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "cantera_3",
+   "nombre": "Cantera, nivel 3",
+   "categoria": "edificios",
+   "casillas": [
+    3,
+    3
+   ],
+   "sprite": {
+    "archivo": "edificios/cantera_3.png",
+    "ancho": 794,
+    "alto": 550,
+    "ancla": [
+     348.0,
+     373.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/cantera_3.glb",
+    "triangulos": 18114
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -332.8,
+      -84.7,
+      0.8
+     ],
+     [
+      "luz",
+      0.0,
+      81.7,
+      0.8
+     ],
+     [
+      "luz",
+      332.8,
+      -84.7,
+      0.8
+     ],
+     [
+      "polvo",
+      96.0,
+      -56.0,
+      1.0
+     ],
+     [
+      "luz",
+      -121.6,
+      -146.2,
+      0.55
+     ]
+    ],
+    "quieto": true,
+    "mueve": [
+     [
+      76.0,
+      -357.0,
+      72,
+      80
+     ]
+    ],
+    "luz": [
+     -348.0,
+     -289.0,
+     692,
+     452
+    ]
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "granero_2",
+   "nombre": "Granero, nivel 2",
+   "categoria": "edificios",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "edificios/granero_2.png",
+    "ancho": 634,
+    "alto": 440,
+    "ancla": [
+     231.0,
+     320.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/granero_2.glb",
+    "triangulos": 26766
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -73.6,
+      -60.2,
+      0.55
+     ],
+     [
+      "luz",
+      -67.8,
+      -63.9,
+      0.55
+     ]
+    ],
+    "luz": [
+     -211.0,
+     -194.0,
+     324,
+     300
+    ]
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "granero_3",
+   "nombre": "Granero, nivel 3",
+   "categoria": "edificios",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "edificios/granero_3.png",
+    "ancho": 634,
+    "alto": 544,
+    "ancla": [
+     231.0,
+     424.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/granero_3.glb",
+    "triangulos": 38690
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -204.8,
+      -69.0,
+      0.8
+     ],
+     [
+      "luz",
+      0.0,
+      33.4,
+      0.8
+     ],
+     [
+      "luz",
+      204.8,
+      -69.0,
+      0.8
+     ],
+     [
+      "luz",
+      -73.6,
+      -60.2,
+      0.55
+     ],
+     [
+      "luz",
+      -67.8,
+      -63.9,
+      0.55
+     ]
+    ],
+    "quieto": true,
+    "mueve": [
+     [
+      -23.0,
+      -408.0,
+      58,
+      76
+     ]
+    ],
+    "luz": [
+     -219.0,
+     -194.0,
+     420,
+     304
+    ]
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "mercado_2",
+   "nombre": "Mercado, nivel 2",
+   "categoria": "edificios",
+   "casillas": [
+    3,
+    3
+   ],
+   "sprite": {
+    "archivo": "edificios/mercado_2.png",
+    "ancho": 738,
+    "alto": 484,
+    "ancla": [
+     345.0,
+     307.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/mercado_2.glb",
+    "triangulos": 33292
+   },
+   "vida": {
+    "puntos": [
+     [
+      "agua",
+      -25.6,
+      -87.0,
+      1.0
+     ]
+    ],
+    "luz": [
+     -337.0,
+     -279.0,
+     672,
+     440
+    ]
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "mercado_3",
+   "nombre": "Mercado, nivel 3",
+   "categoria": "edificios",
+   "casillas": [
+    3,
+    3
+   ],
+   "sprite": {
+    "archivo": "edificios/mercado_3.png",
+    "ancho": 762,
+    "alto": 586,
+    "ancla": [
+     350.0,
+     407.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/mercado_3.glb",
+    "triangulos": 41568
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -332.8,
+      -84.7,
+      0.8
+     ],
+     [
+      "luz",
+      0.0,
+      81.7,
+      0.8
+     ],
+     [
+      "luz",
+      332.8,
+      -84.7,
+      0.8
+     ],
+     [
+      "agua",
+      -25.6,
+      -87.0,
+      1.0
+     ],
+     [
+      "luz",
+      -148.5,
+      -185.9,
+      0.55
+     ],
+     [
+      "luz",
+      -41.0,
+      -132.1,
+      0.55
+     ]
+    ],
+    "quieto": true,
+    "mueve": [
+     [
+      -30.0,
+      -391.0,
+      62,
+      78
+     ]
+    ],
+    "luz": [
+     -344.0,
+     -319.0,
+     688,
+     484
+    ]
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "cocina_2",
+   "nombre": "Cocina común, nivel 2",
+   "categoria": "edificios",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "edificios/cocina_2.png",
+    "ancho": 590,
+    "alto": 444,
+    "ancla": [
+     231.0,
+     324.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/cocina_2.glb",
+    "triangulos": 31996
+   },
+   "vida": {
+    "puntos": [
+     [
+      "fuego",
+      -36.9,
+      -17.3,
+      0.06
+     ],
+     [
+      "fuego",
+      -18.1,
+      -0.9,
+      0.06
+     ],
+     [
+      "fuego",
+      19.3,
+      1.9,
+      0.06
+     ],
+     [
+      "fuego",
+      46.7,
+      -10.7,
+      0.06
+     ],
+     [
+      "fuego",
+      78.1,
+      11.8,
+      0.035
+     ],
+     [
+      "humo",
+      145.9,
+      -116.8,
+      0.48
+     ],
+     [
+      "luz",
+      -189.4,
+      -141.1,
+      0.55
+     ],
+     [
+      "luz",
+      0.0,
+      -46.4,
+      0.55
+     ]
+    ],
+    "luz": [
+     -219.0,
+     -166.0,
+     360,
+     268
+    ]
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "cocina_3",
+   "nombre": "Cocina común, nivel 3",
+   "categoria": "edificios",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "edificios/cocina_3.png",
+    "ancho": 590,
+    "alto": 496,
+    "ancla": [
+     231.0,
+     376.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/cocina_3.glb",
+    "triangulos": 44814
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -204.8,
+      -70.5,
+      0.8
+     ],
+     [
+      "luz",
+      0.0,
+      31.9,
+      0.8
+     ],
+     [
+      "luz",
+      204.8,
+      -70.5,
+      0.8
+     ],
+     [
+      "fuego",
+      -36.9,
+      -17.3,
+      0.06
+     ],
+     [
+      "fuego",
+      -18.1,
+      -0.9,
+      0.06
+     ],
+     [
+      "fuego",
+      19.3,
+      1.9,
+      0.06
+     ],
+     [
+      "fuego",
+      46.7,
+      -10.7,
+      0.06
+     ],
+     [
+      "fuego",
+      78.1,
+      11.8,
+      0.035
+     ],
+     [
+      "humo",
+      145.9,
+      -116.8,
+      0.48
+     ],
+     [
+      "luz",
+      -189.4,
+      -141.1,
+      0.55
+     ],
+     [
+      "luz",
+      0.0,
+      -46.4,
+      0.55
+     ]
+    ],
+    "luz": [
+     -223.0,
+     -162.0,
+     444,
+     268
+    ]
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "embarcadero_2",
+   "nombre": "Embarcadero, nivel 2",
+   "categoria": "edificios",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "edificios/embarcadero_2.png",
+    "ancho": 486,
+    "alto": 322,
+    "ancla": [
+     242.0,
+     200.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/embarcadero_2.glb",
+    "triangulos": 11244
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -184.3,
+      -117.3,
+      0.8
+     ],
+     [
+      "luz",
+      112.6,
+      -173.6,
+      0.8
+     ],
+     [
+      "luz",
+      -92.2,
+      -35.2,
+      0.7
+     ]
+    ],
+    "quieto": true,
+    "mueve": [
+     [
+      -28.0,
+      -92.0,
+      188,
+      154
+     ]
+    ],
+    "luz": [
+     -238.0,
+     -196.0,
+     476,
+     312
+    ]
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "embarcadero_3",
+   "nombre": "Embarcadero, nivel 3",
+   "categoria": "edificios",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "edificios/embarcadero_3.png",
+    "ancho": 486,
+    "alto": 438,
+    "ancla": [
+     242.0,
+     316.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/embarcadero_3.glb",
+    "triangulos": 18258
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -184.3,
+      -117.3,
+      0.8
+     ],
+     [
+      "luz",
+      112.6,
+      -173.6,
+      0.8
+     ],
+     [
+      "luz",
+      -92.2,
+      -35.2,
+      0.7
+     ]
+    ],
+    "quieto": true,
+    "mueve": [
+     [
+      -28.0,
+      -92.0,
+      188,
+      154
+     ],
+     [
+      14.0,
+      -300.0,
+      56,
+      76
+     ]
+    ],
+    "luz": [
+     -238.0,
+     -310.0,
+     476,
+     428
+    ]
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "cuartel_2",
+   "nombre": "Cuartel, nivel 2",
+   "categoria": "edificios",
+   "casillas": [
+    3,
+    3
+   ],
+   "sprite": {
+    "archivo": "edificios/cuartel_2.png",
+    "ancho": 870,
+    "alto": 604,
+    "ancla": [
+     345.0,
+     430.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/cuartel_2.glb",
+    "triangulos": 41790
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -76.2,
+      -21.2,
+      0.55
+     ]
+    ],
+    "quieto": true,
+    "mueve": [
+     [
+      -217.0,
+      -178.0,
+      46,
+      116
+     ],
+     [
+      -57.0,
+      -100.0,
+      44,
+      118
+     ],
+     [
+      305.0,
+      -242.0,
+      78,
+      82
+     ]
+    ],
+    "luz": [
+     -323.0,
+     -310.0,
+     632,
+     460
+    ]
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "cuartel_3",
+   "nombre": "Cuartel, nivel 3",
+   "categoria": "edificios",
+   "casillas": [
+    3,
+    3
+   ],
+   "sprite": {
+    "archivo": "edificios/cuartel_3.png",
+    "ancho": 882,
+    "alto": 684,
+    "ancla": [
+     354.0,
+     507.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/cuartel_3.glb",
+    "triangulos": 56394
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -332.8,
+      -89.4,
+      0.8
+     ],
+     [
+      "luz",
+      0.0,
+      77.0,
+      0.8
+     ],
+     [
+      "luz",
+      332.8,
+      -89.4,
+      0.8
+     ],
+     [
+      "luz",
+      -76.2,
+      -21.2,
+      0.55
+     ]
+    ],
+    "quieto": true,
+    "mueve": [
+     [
+      -216.0,
+      -179.0,
+      44,
+      116
+     ],
+     [
+      -58.0,
+      -99.0,
+      46,
+      116
+     ],
+     [
+      306.0,
+      -241.0,
+      78,
+      82
+     ],
+     [
+      -228.0,
+      -385.0,
+      58,
+      76
+     ],
+     [
+      14.0,
+      -263.0,
+      56,
+      74
+     ],
+     [
+      246.0,
+      -391.0,
+      58,
+      76
+     ],
+     [
+      10.0,
+      -491.0,
+      76,
+      82
+     ]
+    ],
+    "luz": [
+     -348.0,
+     -283.0,
+     696,
+     444
+    ]
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "tiro_2",
+   "nombre": "Campo de tiro, nivel 2",
+   "categoria": "edificios",
+   "casillas": [
+    3,
+    3
+   ],
+   "sprite": {
+    "archivo": "edificios/tiro_2.png",
+    "ancho": 756,
+    "alto": 576,
+    "ancla": [
+     341.0,
+     388.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/tiro_2.glb",
+    "triangulos": 28416
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -36.5,
+      -87.8,
+      0.55
+     ],
+     [
+      "luz",
+      -38.4,
+      -123.8,
+      0.55
+     ]
+    ],
+    "quieto": true,
+    "mueve": [
+     [
+      -13.0,
+      -372.0,
+      78,
+      82
+     ]
+    ],
+    "luz": [
+     -267.0,
+     -180.0,
+     588,
+     312
+    ]
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "tiro_3",
+   "nombre": "Campo de tiro, nivel 3",
+   "categoria": "edificios",
+   "casillas": [
+    3,
+    3
+   ],
+   "sprite": {
+    "archivo": "edificios/tiro_3.png",
+    "ancho": 796,
+    "alto": 598,
+    "ancla": [
+     350.0,
+     410.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/tiro_3.glb",
+    "triangulos": 40544
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -332.8,
+      -84.7,
+      0.8
+     ],
+     [
+      "luz",
+      0.0,
+      81.7,
+      0.8
+     ],
+     [
+      "luz",
+      332.8,
+      -84.7,
+      0.8
+     ],
+     [
+      "luz",
+      -36.5,
+      -87.8,
+      0.55
+     ],
+     [
+      "luz",
+      -38.4,
+      -123.8,
+      0.55
+     ]
+    ],
+    "quieto": true,
+    "mueve": [
+     [
+      -14.0,
+      -372.0,
+      78,
+      82
+     ],
+     [
+      180.0,
+      -396.0,
+      56,
+      76
+     ]
+    ],
+    "luz": [
+     -348.0,
+     -326.0,
+     692,
+     492
+    ]
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "corral_2",
+   "nombre": "Corral de armadillos, nivel 2",
+   "categoria": "edificios",
+   "casillas": [
+    3,
+    3
+   ],
+   "sprite": {
+    "archivo": "edificios/corral_2.png",
+    "ancho": 782,
+    "alto": 554,
+    "ancla": [
+     374.0,
+     365.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/corral_2.glb",
+    "triangulos": 27364
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -129.3,
+      -139.2,
+      0.55
+     ],
+     [
+      "luz",
+      -57.6,
+      -103.3,
+      0.55
+     ]
+    ],
+    "luz": [
+     -364.0,
+     -225.0,
+     640,
+     356
+    ]
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "corral_3",
+   "nombre": "Corral de armadillos, nivel 3",
+   "categoria": "edificios",
+   "casillas": [
+    3,
+    3
+   ],
+   "sprite": {
+    "archivo": "edificios/corral_3.png",
+    "ancho": 858,
+    "alto": 566,
+    "ancla": [
+     374.0,
+     377.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/corral_3.glb",
+    "triangulos": 38560
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -332.8,
+      -84.7,
+      0.8
+     ],
+     [
+      "luz",
+      0.0,
+      81.7,
+      0.8
+     ],
+     [
+      "luz",
+      332.8,
+      -84.7,
+      0.8
+     ],
+     [
+      "luz",
+      -129.3,
+      -139.2,
+      0.55
+     ],
+     [
+      "luz",
+      -57.6,
+      -103.3,
+      0.55
+     ]
+    ],
+    "quieto": true,
+    "mueve": [
+     [
+      256.0,
+      -295.0,
+      58,
+      76
+     ]
+    ],
+    "luz": [
+     -368.0,
+     -341.0,
+     736,
+     504
+    ]
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "fragua_2",
+   "nombre": "Fragua, nivel 2",
+   "categoria": "edificios",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "edificios/fragua_2.png",
+    "ancho": 564,
+    "alto": 528,
+    "ancla": [
+     237.0,
+     408.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/fragua_2.glb",
+    "triangulos": 26720
+   },
+   "vida": {
+    "puntos": [
+     [
+      "humo",
+      2.6,
+      -401.4,
+      0.8
+     ],
+     [
+      "fuego",
+      -88.3,
+      -12.5,
+      0.075
+     ],
+     [
+      "fuego",
+      -73.0,
+      -4.8,
+      0.055
+     ],
+     [
+      "humo",
+      97.3,
+      -301.0,
+      0.72
+     ],
+     [
+      "luz",
+      -14.1,
+      -62.6,
+      0.55
+     ]
+    ],
+    "luz": [
+     -209.0,
+     -166.0,
+     428,
+     260
+    ]
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "fragua_3",
+   "nombre": "Fragua, nivel 3",
+   "categoria": "edificios",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "edificios/fragua_3.png",
+    "ancho": 564,
+    "alto": 528,
+    "ancla": [
+     237.0,
+     408.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/fragua_3.glb",
+    "triangulos": 35862
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -204.8,
+      -73.7,
+      0.8
+     ],
+     [
+      "luz",
+      0.0,
+      28.7,
+      0.8
+     ],
+     [
+      "luz",
+      204.8,
+      -73.7,
+      0.8
+     ],
+     [
+      "humo",
+      2.6,
+      -401.4,
+      0.8
+     ],
+     [
+      "fuego",
+      -88.3,
+      -12.5,
+      0.075
+     ],
+     [
+      "fuego",
+      -73.0,
+      -4.8,
+      0.055
+     ],
+     [
+      "humo",
+      97.3,
+      -301.0,
+      0.72
+     ],
+     [
+      "luz",
+      -14.1,
+      -62.6,
+      0.55
+     ],
+     [
+      "fuego",
+      94.7,
+      -49.0,
+      0.1
+     ]
+    ],
+    "quieto": true,
+    "mueve": [
+     [
+      -3.0,
+      -352.0,
+      80,
+      82
+     ]
+    ],
+    "luz": [
+     -225.0,
+     -178.0,
+     448,
+     280
+    ]
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "taller_2",
+   "nombre": "Taller de asedio, nivel 2",
+   "categoria": "edificios",
+   "casillas": [
+    3,
+    3
+   ],
+   "sprite": {
+    "archivo": "edificios/taller_2.png",
+    "ancho": 734,
+    "alto": 562,
+    "ancla": [
+     341.0,
+     390.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/taller_2.glb",
+    "triangulos": 36478
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -179.2,
+      -194.9,
+      0.55
+     ],
+     [
+      "luz",
+      2.6,
+      -104.0,
+      0.55
+     ]
+    ],
+    "quieto": true,
+    "giros": [
+     {
+      "lado": 100,
+      "x": -122.2,
+      "y": -192.0,
+      "a": -2.0344,
+      "sx": 1.0,
+      "sy": 0.6124,
+      "b": 2.2555,
+      "vel": 0.5
+     }
+    ],
+    "mueve": [
+     [
+      -57.0,
+      58.0,
+      60,
+      50
+     ]
+    ],
+    "luz": [
+     -335.0,
+     -230.0,
+     628,
+     360
+    ]
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "taller_3",
+   "nombre": "Taller de asedio, nivel 3",
+   "categoria": "edificios",
+   "casillas": [
+    3,
+    3
+   ],
+   "sprite": {
+    "archivo": "edificios/taller_3.png",
+    "ancho": 902,
+    "alto": 604,
+    "ancla": [
+     350.0,
+     427.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/taller_3.glb",
+    "triangulos": 47958
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -332.8,
+      -84.7,
+      0.8
+     ],
+     [
+      "luz",
+      0.0,
+      81.7,
+      0.8
+     ],
+     [
+      "luz",
+      332.8,
+      -84.7,
+      0.8
+     ],
+     [
+      "luz",
+      -179.2,
+      -194.9,
+      0.55
+     ],
+     [
+      "luz",
+      2.6,
+      -104.0,
+      0.55
+     ],
+     [
+      "humo",
+      124.2,
+      -420.3,
+      0.72
+     ]
+    ],
+    "quieto": true,
+    "giros": [
+     {
+      "lado": 100,
+      "x": -122.2,
+      "y": -192.0,
+      "a": -2.0344,
+      "sx": 1.0,
+      "sy": 0.6124,
+      "b": 2.2555,
+      "vel": 0.5
+     }
+    ],
+    "mueve": [
+     [
+      -58.0,
+      59.0,
+      62,
+      48
+     ],
+     [
+      252.0,
+      -403.0,
+      56,
+      76
+     ]
+    ],
+    "luz": [
+     -344.0,
+     -243.0,
+     688,
+     408
+    ]
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "torre_vigia_2",
+   "nombre": "Torre de vigía, nivel 2",
+   "categoria": "edificios",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "edificios/torre_vigia_2.png",
+    "ancho": 472,
+    "alto": 526,
+    "ancla": [
+     113.0,
+     466.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/torre_vigia_2.glb",
+    "triangulos": 16132
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -30.1,
+      0.3,
+      0.55
+     ],
+     [
+      "luz",
+      0.0,
+      -315.1,
+      1.1
+     ]
+    ],
+    "quieto": true,
+    "mueve": [
+     [
+      39.0,
+      -264.0,
+      38,
+      82
+     ],
+     [
+      -75.0,
+      -264.0,
+      36,
+      84
+     ]
+    ],
+    "luz": [
+     -89.0,
+     -336.0,
+     176,
+     384
+    ]
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "torre_vigia_3",
+   "nombre": "Torre de vigía, nivel 3",
+   "categoria": "edificios",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "edificios/torre_vigia_3.png",
+    "ancho": 528,
+    "alto": 626,
+    "ancla": [
+     127.0,
+     564.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/torre_vigia_3.glb",
+    "triangulos": 18384
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -30.1,
+      0.3,
+      0.55
+     ],
+     [
+      "luz",
+      0.0,
+      -348.0,
+      1.1
+     ]
+    ],
+    "quieto": true,
+    "mueve": [
+     [
+      39.0,
+      -296.0,
+      38,
+      82
+     ],
+     [
+      -75.0,
+      -296.0,
+      36,
+      82
+     ],
+     [
+      -5.0,
+      -548.0,
+      60,
+      76
+     ]
+    ],
+    "luz": [
+     -89.0,
+     -368.0,
+     176,
+     412
+    ]
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "torre_ollas_2",
+   "nombre": "Torre lanzaollas, nivel 2",
+   "categoria": "edificios",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "edificios/torre_ollas_2.png",
+    "ancho": 546,
+    "alto": 462,
+    "ancla": [
+     229.0,
+     340.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/torre_ollas_2.glb",
+    "triangulos": 24154
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -80.0,
+      10.3,
+      0.55
+     ]
+    ],
+    "quieto": true,
+    "mueve": [
+     [
+      -173.0,
+      -150.0,
+      42,
+      96
+     ],
+     [
+      -73.0,
+      -100.0,
+      42,
+      96
+     ]
+    ],
+    "luz": [
+     -211.0,
+     -340.0,
+     384,
+     428
+    ]
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "torre_ollas_3",
+   "nombre": "Torre lanzaollas, nivel 3",
+   "categoria": "edificios",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "edificios/torre_ollas_3.png",
+    "ancho": 602,
+    "alto": 534,
+    "ancla": [
+     231.0,
+     412.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/torre_ollas_3.glb",
+    "triangulos": 39744
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -204.8,
+      -73.7,
+      0.8
+     ],
+     [
+      "luz",
+      0.0,
+      28.7,
+      0.8
+     ],
+     [
+      "luz",
+      204.8,
+      -73.7,
+      0.8
+     ],
+     [
+      "luz",
+      -80.0,
+      10.3,
+      0.55
+     ]
+    ],
+    "quieto": true,
+    "mueve": [
+     [
+      -173.0,
+      -150.0,
+      42,
+      96
+     ],
+     [
+      -73.0,
+      -100.0,
+      42,
+      96
+     ],
+     [
+      -5.0,
+      -396.0,
+      70,
+      78
+     ]
+    ],
+    "luz": [
+     -223.0,
+     -404.0,
+     444,
+     500
+    ]
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "muralla_x_2",
+   "nombre": "Muralla, tramo este, nivel 2",
+   "categoria": "edificios",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "edificios/muralla_x_2.png",
+    "ancho": 266,
+    "alto": 218,
+    "ancla": [
+     95.0,
+     168.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/muralla_x_2.glb",
+    "triangulos": 1884
+   },
+   "vida": {},
+   "atlas": "piezas_3"
+  },
+  {
+   "id": "muralla_x_3",
+   "nombre": "Muralla, tramo este, nivel 3",
+   "categoria": "edificios",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "edificios/muralla_x_3.png",
+    "ancho": 272,
+    "alto": 228,
+    "ancla": [
+     95.0,
+     178.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/muralla_x_3.glb",
+    "triangulos": 2124
+   },
+   "vida": {},
+   "atlas": "piezas_3"
+  },
+  {
+   "id": "muralla_y_2",
+   "nombre": "Muralla, tramo norte, nivel 2",
+   "categoria": "edificios",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "edificios/muralla_y_2.png",
+    "ancho": 266,
+    "alto": 220,
+    "ancla": [
+     95.0,
+     168.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/muralla_y_2.glb",
+    "triangulos": 1884
+   },
+   "vida": {},
+   "atlas": "piezas_3"
+  },
+  {
+   "id": "muralla_y_3",
+   "nombre": "Muralla, tramo norte, nivel 3",
+   "categoria": "edificios",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "edificios/muralla_y_3.png",
+    "ancho": 272,
+    "alto": 230,
+    "ancla": [
+     95.0,
+     178.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/muralla_y_3.glb",
+    "triangulos": 2124
+   },
+   "vida": {},
+   "atlas": "piezas_3"
+  },
+  {
+   "id": "muralla_torre_2",
+   "nombre": "Muralla, torreta, nivel 2",
+   "categoria": "edificios",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "edificios/muralla_torre_2.png",
+    "ancho": 264,
+    "alto": 280,
+    "ancla": [
+     73.0,
+     245.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/muralla_torre_2.glb",
+    "triangulos": 4118
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -39.0,
+      -90.6,
+      0.55
+     ]
+    ],
+    "luz": [
+     -47.0,
+     -147.0,
+     48,
+     152
+    ]
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "muralla_torre_3",
+   "nombre": "Muralla, torreta, nivel 3",
+   "categoria": "edificios",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "edificios/muralla_torre_3.png",
+    "ancho": 272,
+    "alto": 298,
+    "ancla": [
+     73.0,
+     263.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/muralla_torre_3.glb",
+    "triangulos": 5318
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -39.0,
+      -100.3,
+      0.55
+     ]
+    ],
+    "luz": [
+     -63.0,
+     -177.0,
+     68,
+     180
+    ]
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "horno_2",
+   "nombre": "Horno de dragones, nivel 2",
+   "categoria": "edificios",
+   "casillas": [
+    4,
+    4
+   ],
+   "sprite": {
+    "archivo": "edificios/horno_2.png",
+    "ancho": 924,
+    "alto": 664,
+    "ancla": [
+     461.0,
+     432.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/horno_2.glb",
+    "triangulos": 65916
+   },
+   "vida": {
+    "puntos": [
+     [
+      "humo",
+      55.0,
+      -415.2,
+      1.2
+     ],
+     [
+      "fuego",
+      -194.1,
+      63.9,
+      0.13
+     ],
+     [
+      "fuego",
+      -160.9,
+      80.5,
+      0.18
+     ],
+     [
+      "fuego",
+      -130.1,
+      95.9,
+      0.14
+     ]
+    ],
+    "luz": [
+     -451.0,
+     -424.0,
+     812,
+     640
+    ]
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "horno_3",
+   "nombre": "Horno de dragones, nivel 3",
+   "categoria": "edificios",
+   "casillas": [
+    4,
+    4
+   ],
+   "sprite": {
+    "archivo": "edificios/horno_3.png",
+    "ancho": 1022,
+    "alto": 672,
+    "ancla": [
+     476.0,
+     431.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/horno_3.glb",
+    "triangulos": 71854
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -460.8,
+      -92.5,
+      0.8
+     ],
+     [
+      "luz",
+      0.0,
+      137.9,
+      0.8
+     ],
+     [
+      "luz",
+      460.8,
+      -92.5,
+      0.8
+     ],
+     [
+      "humo",
+      55.0,
+      -415.2,
+      1.2
+     ],
+     [
+      "fuego",
+      -194.1,
+      63.9,
+      0.13
+     ],
+     [
+      "fuego",
+      -160.9,
+      80.5,
+      0.18
+     ],
+     [
+      "fuego",
+      -130.1,
+      95.9,
+      0.14
+     ],
+     [
+      "humo",
+      31.0,
+      -157.3,
+      0.7
+     ],
+     [
+      "humo",
+      224.0,
+      -199.3,
+      0.7
+     ],
+     [
+      "humo",
+      247.2,
+      -303.9,
+      0.7
+     ]
+    ],
+    "luz": [
+     -472.0,
+     -423.0,
+     948,
+     644
+    ]
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "santuario_2",
+   "nombre": "Santuario del humo, nivel 2",
+   "categoria": "edificios",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "edificios/santuario_2.png",
+    "ancho": 500,
+    "alto": 420,
+    "ancla": [
+     222.0,
+     305.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/santuario_2.glb",
+    "triangulos": 17810
+   },
+   "vida": {
+    "puntos": [
+     [
+      "humo_lila",
+      0.0,
+      -316.7,
+      0.85
+     ],
+     [
+      "fuego_lila",
+      -189.4,
+      -87.8,
+      0.075
+     ],
+     [
+      "fuego_lila",
+      0.0,
+      6.9,
+      0.075
+     ],
+     [
+      "fuego_lila",
+      189.4,
+      -87.8,
+      0.075
+     ],
+     [
+      "fuego_lila",
+      0.0,
+      -182.5,
+      0.075
+     ]
+    ],
+    "quieto": true,
+    "mueve": [
+     [
+      -172.0,
+      -281.0,
+      344,
+      236
+     ],
+     [
+      -166.0,
+      -265.0,
+      332,
+      204
+     ],
+     [
+      -166.0,
+      -275.0,
+      332,
+      222
+     ]
+    ],
+    "luz": [
+     -214.0,
+     -281.0,
+     428,
+     368
+    ]
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "santuario_3",
+   "nombre": "Santuario del humo, nivel 3",
+   "categoria": "edificios",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "edificios/santuario_3.png",
+    "ancho": 500,
+    "alto": 434,
+    "ancla": [
+     222.0,
+     319.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/santuario_3.glb",
+    "triangulos": 20066
+   },
+   "vida": {
+    "puntos": [
+     [
+      "humo_lila",
+      0.0,
+      -316.7,
+      0.85
+     ],
+     [
+      "fuego_lila",
+      -189.4,
+      -87.8,
+      0.075
+     ],
+     [
+      "fuego_lila",
+      0.0,
+      6.9,
+      0.075
+     ],
+     [
+      "fuego_lila",
+      189.4,
+      -87.8,
+      0.075
+     ],
+     [
+      "fuego_lila",
+      0.0,
+      -182.5,
+      0.075
+     ]
+    ],
+    "quieto": true,
+    "mueve": [
+     [
+      -172.0,
+      -281.0,
+      344,
+      236
+     ],
+     [
+      -164.0,
+      -275.0,
+      328,
+      222
+     ],
+     [
+      -170.0,
+      -263.0,
+      340,
+      200
+     ],
+     [
+      -170.0,
+      -277.0,
+      340,
+      226
+     ],
+     [
+      -164.0,
+      -271.0,
+      328,
+      216
+     ]
+    ],
+    "luz": [
+     -214.0,
+     -319.0,
+     428,
+     404
+    ]
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "curanderia_2",
+   "nombre": "Curandería, nivel 2",
+   "categoria": "edificios",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "edificios/curanderia_2.png",
+    "ancho": 506,
+    "alto": 426,
+    "ancla": [
+     231.0,
+     308.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/curanderia_2.glb",
+    "triangulos": 29160
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -63.4,
+      -21.2,
+      0.55
+     ],
+     [
+      "humo",
+      74.2,
+      -287.0,
+      0.54
+     ]
+    ],
+    "luz": [
+     -207.0,
+     -164.0,
+     400,
+     236
+    ]
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "curanderia_3",
+   "nombre": "Curandería, nivel 3",
+   "categoria": "edificios",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "edificios/curanderia_3.png",
+    "ancho": 644,
+    "alto": 454,
+    "ancla": [
+     231.0,
+     336.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/curanderia_3.glb",
+    "triangulos": 40600
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -204.8,
+      -73.7,
+      0.8
+     ],
+     [
+      "luz",
+      0.0,
+      28.7,
+      0.8
+     ],
+     [
+      "luz",
+      204.8,
+      -73.7,
+      0.8
+     ],
+     [
+      "luz",
+      -63.4,
+      -21.2,
+      0.55
+     ],
+     [
+      "humo",
+      74.2,
+      -287.0,
+      0.54
+     ]
+    ],
+    "quieto": true,
+    "mueve": [
+     [
+      161.0,
+      -318.0,
+      58,
+      74
+     ]
+    ],
+    "luz": [
+     -223.0,
+     -278.0,
+     436,
+     384
+    ]
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "observatorio_2",
+   "nombre": "Observatorio, nivel 2",
+   "categoria": "edificios",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "edificios/observatorio_2.png",
+    "ancho": 542,
+    "alto": 402,
+    "ancla": [
+     229.0,
+     286.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/observatorio_2.glb",
+    "triangulos": 21796
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      -74.9,
+      1.4,
+      0.55
+     ],
+     [
+      "luz",
+      189.4,
+      -87.8,
+      0.7
+     ]
+    ],
+    "quieto": true,
+    "giros": [
+     {
+      "lado": 98,
+      "x": 189.4,
+      "y": -112.9,
+      "a": -2.0344,
+      "sx": 1.0,
+      "sy": 0.6124,
+      "b": 2.6555,
+      "vel": 0.7
+     }
+    ],
+    "luz": [
+     -211.0,
+     -272.0,
+     420,
+     364
+    ]
+   },
+   "atlas": "piezas_2"
   },
   {
    "id": "hornalla_huevo",
@@ -803,7 +4543,7 @@
     "triangulos": 8218
    },
    "retrato": "dragones/hornalla_huevo.png",
-   "atlas": "piezas_2"
+   "atlas": "piezas_3"
   },
   {
    "id": "hornalla_cria",
@@ -867,7 +4607,7 @@
     "triangulos": 26422
    },
    "retrato": "dragones/hornalla_cria.png",
-   "atlas": "piezas_1"
+   "atlas": "piezas_3"
   },
   {
    "id": "hornalla_adulto",
@@ -950,7 +4690,7 @@
     "triangulos": 27120
    },
    "retrato": "dragones/hornalla_adulto.png",
-   "atlas": "piezas_1"
+   "atlas": "piezas_2"
   },
   {
    "id": "nenufaria_huevo",
@@ -975,7 +4715,7 @@
     "triangulos": 11872
    },
    "retrato": "dragones/nenufaria_huevo.png",
-   "atlas": "piezas_2"
+   "atlas": "piezas_3"
   },
   {
    "id": "nenufaria_cria",
@@ -1039,7 +4779,7 @@
     "triangulos": 21378
    },
    "retrato": "dragones/nenufaria_cria.png",
-   "atlas": "piezas_1"
+   "atlas": "piezas_3"
   },
   {
    "id": "nenufaria_adulto",
@@ -1122,7 +4862,7 @@
     "triangulos": 22164
    },
    "retrato": "dragones/nenufaria_adulto.png",
-   "atlas": "piezas_1"
+   "atlas": "piezas_2"
   },
   {
    "id": "papalote_huevo",
@@ -1147,7 +4887,7 @@
     "triangulos": 9788
    },
    "retrato": "dragones/papalote_huevo.png",
-   "atlas": "piezas_2"
+   "atlas": "piezas_3"
   },
   {
    "id": "papalote_cria",
@@ -1211,7 +4951,7 @@
     "triangulos": 17942
    },
    "retrato": "dragones/papalote_cria.png",
-   "atlas": "piezas_1"
+   "atlas": "piezas_2"
   },
   {
    "id": "papalote_adulto",
@@ -1294,7 +5034,7 @@
     "triangulos": 18808
    },
    "retrato": "dragones/papalote_adulto.png",
-   "atlas": "piezas_1"
+   "atlas": "piezas_2"
   },
   {
    "id": "cerroverde_huevo",
@@ -1319,7 +5059,7 @@
     "triangulos": 10152
    },
    "retrato": "dragones/cerroverde_huevo.png",
-   "atlas": "piezas_2"
+   "atlas": "piezas_3"
   },
   {
    "id": "cerroverde_cria",
@@ -1383,7 +5123,7 @@
     "triangulos": 18102
    },
    "retrato": "dragones/cerroverde_cria.png",
-   "atlas": "piezas_2"
+   "atlas": "piezas_3"
   },
   {
    "id": "cerroverde_adulto",
@@ -1466,7 +5206,7 @@
     "triangulos": 20782
    },
    "retrato": "dragones/cerroverde_adulto.png",
-   "atlas": "piezas_1"
+   "atlas": "piezas_2"
   },
   {
    "id": "carambara_huevo",
@@ -1491,7 +5231,7 @@
     "triangulos": 7214
    },
    "retrato": "dragones/carambara_huevo.png",
-   "atlas": "piezas_2"
+   "atlas": "piezas_3"
   },
   {
    "id": "carambara_cria",
@@ -1555,7 +5295,7 @@
     "triangulos": 12228
    },
    "retrato": "dragones/carambara_cria.png",
-   "atlas": "piezas_1"
+   "atlas": "piezas_2"
   },
   {
    "id": "carambara_adulto",
@@ -1638,7 +5378,7 @@
     "triangulos": 12716
    },
    "retrato": "dragones/carambara_adulto.png",
-   "atlas": "piezas_1"
+   "atlas": "piezas_2"
   },
   {
    "id": "candil_huevo",
@@ -1663,7 +5403,7 @@
     "triangulos": 12018
    },
    "retrato": "dragones/candil_huevo.png",
-   "atlas": "piezas_2"
+   "atlas": "piezas_1"
   },
   {
    "id": "candil_cria",
@@ -1727,7 +5467,7 @@
     "triangulos": 22736
    },
    "retrato": "dragones/candil_cria.png",
-   "atlas": "piezas_1"
+   "atlas": "piezas_3"
   },
   {
    "id": "candil_adulto",
@@ -1810,7 +5550,7 @@
     "triangulos": 23682
    },
    "retrato": "dragones/candil_adulto.png",
-   "atlas": "piezas_1"
+   "atlas": "piezas_2"
   },
   {
    "id": "aldeano",
@@ -1874,7 +5614,7 @@
     "triangulos": 6172
    },
    "retrato": "gente/aldeano.png",
-   "atlas": "piezas_2"
+   "atlas": "piezas_3"
   },
   {
    "id": "aldeana",
@@ -1938,7 +5678,7 @@
     "triangulos": 6972
    },
    "retrato": "gente/aldeana.png",
-   "atlas": "piezas_2"
+   "atlas": "piezas_3"
   },
   {
    "id": "lancero",
@@ -2002,7 +5742,7 @@
     "triangulos": 7394
    },
    "retrato": "gente/lancero.png",
-   "atlas": "piezas_2"
+   "atlas": "piezas_3"
   },
   {
    "id": "arquera",
@@ -2066,7 +5806,7 @@
     "triangulos": 6678
    },
    "retrato": "gente/arquera.png",
-   "atlas": "piezas_2"
+   "atlas": "piezas_3"
   },
   {
    "id": "espadachina",
@@ -2130,7 +5870,7 @@
     "triangulos": 8538
    },
    "retrato": "gente/espadachina.png",
-   "atlas": "piezas_2"
+   "atlas": "piezas_3"
   },
   {
    "id": "jinete",
@@ -2194,7 +5934,7 @@
     "triangulos": 14136
    },
    "retrato": "gente/jinete.png",
-   "atlas": "piezas_1"
+   "atlas": "piezas_2"
   },
   {
    "id": "ollero",
@@ -2255,10 +5995,10 @@
    },
    "modelo": {
     "archivo": "gente/ollero.glb",
-    "triangulos": 10216
+    "triangulos": 10464
    },
    "retrato": "gente/ollero.png",
-   "atlas": "piezas_2"
+   "atlas": "piezas_3"
   },
   {
    "id": "maga",
@@ -2322,7 +6062,7 @@
     "triangulos": 7484
    },
    "retrato": "gente/maga.png",
-   "atlas": "piezas_1"
+   "atlas": "piezas_2"
   },
   {
    "id": "curandera",
@@ -2386,7 +6126,7 @@
     "triangulos": 7910
    },
    "retrato": "gente/curandera.png",
-   "atlas": "piezas_2"
+   "atlas": "piezas_3"
   },
   {
    "id": "cucharon",
@@ -2450,7 +6190,7 @@
     "triangulos": 5916
    },
    "retrato": "gente/cucharon.png",
-   "atlas": "piezas_1"
+   "atlas": "piezas_3"
   },
   {
    "id": "golem",
@@ -2578,7 +6318,7 @@
     "triangulos": 11944
    },
    "retrato": "resecos/cardoncho.png",
-   "atlas": "piezas_2"
+   "atlas": "piezas_3"
   },
   {
    "id": "espinajo",
@@ -2642,7 +6382,7 @@
     "triangulos": 9354
    },
    "retrato": "resecos/espinajo.png",
-   "atlas": "piezas_2"
+   "atlas": "piezas_3"
   },
   {
    "id": "zarzalobo",
@@ -2706,7 +6446,7 @@
     "triangulos": 10678
    },
    "retrato": "resecos/zarzalobo.png",
-   "atlas": "piezas_2"
+   "atlas": "piezas_3"
   },
   {
    "id": "polvorin",
@@ -2770,7 +6510,7 @@
     "triangulos": 12480
    },
    "retrato": "resecos/polvorin.png",
-   "atlas": "piezas_2"
+   "atlas": "piezas_3"
   },
   {
    "id": "pedrusco",
@@ -2834,7 +6574,7 @@
     "triangulos": 7770
    },
    "retrato": "resecos/pedrusco.png",
-   "atlas": "piezas_1"
+   "atlas": "piezas_2"
   },
   {
    "id": "rey_reseco",
@@ -2898,7 +6638,7 @@
     "triangulos": 14896
    },
    "retrato": "resecos/rey_reseco.png",
-   "atlas": "piezas_1"
+   "atlas": "piezas_2"
   },
   {
    "id": "gallina",
@@ -2943,7 +6683,7 @@
     "triangulos": 2916
    },
    "retrato": "animales/gallina.png",
-   "atlas": "piezas_2"
+   "atlas": "piezas_3"
   },
   {
    "id": "llama",
@@ -2988,7 +6728,7 @@
     "triangulos": 5408
    },
    "retrato": "animales/llama.png",
-   "atlas": "piezas_2"
+   "atlas": "piezas_3"
   },
   {
    "id": "cerdito",
@@ -3033,7 +6773,7 @@
     "triangulos": 3116
    },
    "retrato": "animales/cerdito.png",
-   "atlas": "piezas_2"
+   "atlas": "piezas_3"
   },
   {
    "id": "armadillo",
@@ -3078,7 +6818,7 @@
     "triangulos": 6720
    },
    "retrato": "animales/armadillo.png",
-   "atlas": "piezas_2"
+   "atlas": "piezas_3"
   },
   {
    "id": "roble",
@@ -3102,7 +6842,7 @@
     "archivo": "naturaleza/roble.glb",
     "triangulos": 4846
    },
-   "atlas": "piezas_1"
+   "atlas": "piezas_2"
   },
   {
    "id": "pino",
@@ -3126,6 +6866,7 @@
     "archivo": "naturaleza/pino.glb",
     "triangulos": 8434
    },
+   "vida": {},
    "atlas": "piezas_1"
   },
   {
@@ -3150,6 +6891,7 @@
     "archivo": "naturaleza/pino_nevado.glb",
     "triangulos": 9294
    },
+   "vida": {},
    "atlas": "piezas_1"
   },
   {
@@ -3174,7 +6916,8 @@
     "archivo": "naturaleza/abedul.glb",
     "triangulos": 4282
    },
-   "atlas": "piezas_1"
+   "vida": {},
+   "atlas": "piezas_2"
   },
   {
    "id": "palmera",
@@ -3198,7 +6941,8 @@
     "archivo": "naturaleza/palmera.glb",
     "triangulos": 12620
    },
-   "atlas": "piezas_1"
+   "vida": {},
+   "atlas": "piezas_2"
   },
   {
    "id": "sauce",
@@ -3222,7 +6966,8 @@
     "archivo": "naturaleza/sauce.glb",
     "triangulos": 17602
    },
-   "atlas": "piezas_1"
+   "vida": {},
+   "atlas": "piezas_2"
   },
   {
    "id": "jacaranda",
@@ -3246,7 +6991,8 @@
     "archivo": "naturaleza/jacaranda.glb",
     "triangulos": 5270
    },
-   "atlas": "piezas_1"
+   "vida": {},
+   "atlas": "piezas_2"
   },
   {
    "id": "ceibo",
@@ -3270,7 +7016,8 @@
     "archivo": "naturaleza/ceibo.glb",
     "triangulos": 4446
    },
-   "atlas": "piezas_1"
+   "vida": {},
+   "atlas": "piezas_2"
   },
   {
    "id": "otono",
@@ -3294,7 +7041,8 @@
     "archivo": "naturaleza/otono.glb",
     "triangulos": 4606
    },
-   "atlas": "piezas_1"
+   "vida": {},
+   "atlas": "piezas_2"
   },
   {
    "id": "naranjo",
@@ -3318,7 +7066,8 @@
     "archivo": "naturaleza/naranjo.glb",
     "triangulos": 4930
    },
-   "atlas": "piezas_1"
+   "vida": {},
+   "atlas": "piezas_2"
   },
   {
    "id": "cipres",
@@ -3342,7 +7091,8 @@
     "archivo": "naturaleza/cipres.glb",
     "triangulos": 2466
    },
-   "atlas": "piezas_1"
+   "vida": {},
+   "atlas": "piezas_2"
   },
   {
    "id": "arbol_seco",
@@ -3366,7 +7116,8 @@
     "archivo": "naturaleza/arbol_seco.glb",
     "triangulos": 4372
    },
-   "atlas": "piezas_1"
+   "vida": {},
+   "atlas": "piezas_2"
   },
   {
    "id": "hongo",
@@ -3379,10 +7130,10 @@
    "sprite": {
     "archivo": "naturaleza/hongo.png",
     "ancho": 248,
-    "alto": 212,
+    "alto": 214,
     "ancla": [
      105.0,
-     152.0
+     154.0
     ]
    },
    "animaciones": {},
@@ -3390,7 +7141,17 @@
     "archivo": "naturaleza/hongo.glb",
     "triangulos": 11082
    },
-   "atlas": "piezas_2"
+   "vida": {
+    "puntos": [
+     [
+      "esporas",
+      0.0,
+      -117.6,
+      1.0
+     ]
+    ]
+   },
+   "atlas": "piezas_3"
   },
   {
    "id": "cactus",
@@ -3403,10 +7164,10 @@
    "sprite": {
     "archivo": "naturaleza/cactus.png",
     "ancho": 222,
-    "alto": 226,
+    "alto": 224,
     "ancla": [
      74.0,
-     181.0
+     179.0
     ]
    },
    "animaciones": {},
@@ -3414,7 +7175,8 @@
     "archivo": "naturaleza/cactus.glb",
     "triangulos": 7990
    },
-   "atlas": "piezas_1"
+   "vida": {},
+   "atlas": "piezas_3"
   },
   {
    "id": "arbusto",
@@ -3438,7 +7200,8 @@
     "archivo": "naturaleza/arbusto.glb",
     "triangulos": 1324
    },
-   "atlas": "piezas_2"
+   "vida": {},
+   "atlas": "piezas_1"
   },
   {
    "id": "bayas",
@@ -3462,7 +7225,8 @@
     "archivo": "naturaleza/bayas.glb",
     "triangulos": 2924
    },
-   "atlas": "piezas_2"
+   "vida": {},
+   "atlas": "piezas_1"
   },
   {
    "id": "flores_a",
@@ -3486,7 +7250,8 @@
     "archivo": "naturaleza/flores_a.glb",
     "triangulos": 10330
    },
-   "atlas": "piezas_2"
+   "vida": {},
+   "atlas": "piezas_3"
   },
   {
    "id": "flores_b",
@@ -3510,7 +7275,8 @@
     "archivo": "naturaleza/flores_b.glb",
     "triangulos": 10330
    },
-   "atlas": "piezas_2"
+   "vida": {},
+   "atlas": "piezas_3"
   },
   {
    "id": "juncos",
@@ -3522,10 +7288,10 @@
    ],
    "sprite": {
     "archivo": "naturaleza/juncos.png",
-    "ancho": 232,
+    "ancho": 230,
     "alto": 196,
     "ancla": [
-     78.0,
+     76.0,
      160.0
     ]
    },
@@ -3534,7 +7300,8 @@
     "archivo": "naturaleza/juncos.glb",
     "triangulos": 3074
    },
-   "atlas": "piezas_2"
+   "vida": {},
+   "atlas": "piezas_3"
   },
   {
    "id": "tocon",
@@ -3556,9 +7323,10 @@
    "animaciones": {},
    "modelo": {
     "archivo": "naturaleza/tocon.glb",
-    "triangulos": 2328
+    "triangulos": 2448
    },
-   "atlas": "piezas_2"
+   "vida": {},
+   "atlas": "piezas_3"
   },
   {
    "id": "lena",
@@ -3582,7 +7350,8 @@
     "archivo": "naturaleza/lena.glb",
     "triangulos": 3048
    },
-   "atlas": "piezas_2"
+   "vida": {},
+   "atlas": "piezas_1"
   },
   {
    "id": "roca_a",
@@ -3606,7 +7375,8 @@
     "archivo": "naturaleza/roca_a.glb",
     "triangulos": 1128
    },
-   "atlas": "piezas_2"
+   "vida": {},
+   "atlas": "piezas_3"
   },
   {
    "id": "roca_b",
@@ -3630,7 +7400,8 @@
     "archivo": "naturaleza/roca_b.glb",
     "triangulos": 1606
    },
-   "atlas": "piezas_2"
+   "vida": {},
+   "atlas": "piezas_3"
   },
   {
    "id": "veta_oro",
@@ -3654,7 +7425,8 @@
     "archivo": "naturaleza/veta_oro.glb",
     "triangulos": 9320
    },
-   "atlas": "piezas_2"
+   "vida": {},
+   "atlas": "piezas_3"
   },
   {
    "id": "veta_cristal",
@@ -3678,7 +7450,23 @@
     "archivo": "naturaleza/veta_cristal.glb",
     "triangulos": 596
    },
-   "atlas": "piezas_2"
+   "vida": {
+    "puntos": [
+     [
+      "brillo",
+      0.0,
+      -86.2,
+      1.0
+     ]
+    ],
+    "luz": [
+     -92.0,
+     -150.0,
+     164,
+     176
+    ]
+   },
+   "atlas": "piezas_3"
   },
   {
    "id": "barro_fresco",
@@ -3702,7 +7490,8 @@
     "archivo": "naturaleza/barro_fresco.glb",
     "triangulos": 1418
    },
-   "atlas": "piezas_2"
+   "vida": {},
+   "atlas": "piezas_1"
   },
   {
    "id": "pozo",
@@ -3726,7 +7515,8 @@
     "archivo": "decoracion/pozo.glb",
     "triangulos": 3578
    },
-   "atlas": "piezas_1"
+   "vida": {},
+   "atlas": "piezas_2"
   },
   {
    "id": "fuente",
@@ -3750,7 +7540,17 @@
     "archivo": "decoracion/fuente.glb",
     "triangulos": 8664
    },
-   "atlas": "piezas_1"
+   "vida": {
+    "puntos": [
+     [
+      "agua",
+      0.0,
+      -128.5,
+      1.0
+     ]
+    ]
+   },
+   "atlas": "piezas_2"
   },
   {
    "id": "farol",
@@ -3774,7 +7574,23 @@
     "archivo": "decoracion/farol.glb",
     "triangulos": 1138
    },
-   "atlas": "piezas_2"
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      0.0,
+      -153.6,
+      1.5
+     ]
+    ],
+    "luz": [
+     -26.0,
+     -167.0,
+     48,
+     176
+    ]
+   },
+   "atlas": "piezas_3"
   },
   {
    "id": "banco",
@@ -3798,7 +7614,8 @@
     "archivo": "decoracion/banco.glb",
     "triangulos": 1076
    },
-   "atlas": "piezas_2"
+   "vida": {},
+   "atlas": "piezas_1"
   },
   {
    "id": "estatua",
@@ -3822,7 +7639,15 @@
     "archivo": "decoracion/estatua.glb",
     "triangulos": 4188
    },
-   "atlas": "piezas_1"
+   "vida": {
+    "luz": [
+     -59.0,
+     -173.0,
+     84,
+     64
+    ]
+   },
+   "atlas": "piezas_3"
   },
   {
    "id": "estandarte",
@@ -3845,6 +7670,17 @@
    "modelo": {
     "archivo": "decoracion/estandarte.glb",
     "triangulos": 722
+   },
+   "vida": {
+    "quieto": true,
+    "mueve": [
+     [
+      -35.0,
+      -217.0,
+      56,
+      136
+     ]
+    ]
    },
    "atlas": "piezas_1"
   },
@@ -3870,7 +7706,8 @@
     "archivo": "decoracion/carreta.glb",
     "triangulos": 3432
    },
-   "atlas": "piezas_2"
+   "vida": {},
+   "atlas": "piezas_3"
   },
   {
    "id": "barril",
@@ -3894,7 +7731,8 @@
     "archivo": "decoracion/barril.glb",
     "triangulos": 1048
    },
-   "atlas": "piezas_2"
+   "vida": {},
+   "atlas": "piezas_3"
   },
   {
    "id": "caja",
@@ -3918,6 +7756,7 @@
     "archivo": "decoracion/caja.glb",
     "triangulos": 2808
    },
+   "vida": {},
    "atlas": "piezas_2"
   },
   {
@@ -3942,7 +7781,35 @@
     "archivo": "decoracion/fogata.glb",
     "triangulos": 12792
    },
-   "atlas": "piezas_2"
+   "vida": {
+    "puntos": [
+     [
+      "fuego",
+      0.0,
+      -9.4,
+      0.15
+     ],
+     [
+      "fuego",
+      5.1,
+      1.1,
+      0.085
+     ],
+     [
+      "fuego",
+      -16.6,
+      -11.0,
+      0.09
+     ]
+    ],
+    "luz": [
+     -57.0,
+     -62.0,
+     112,
+     84
+    ]
+   },
+   "atlas": "piezas_3"
   },
   {
    "id": "cartel",
@@ -3955,10 +7822,10 @@
    "sprite": {
     "archivo": "decoracion/cartel.png",
     "ancho": 140,
-    "alto": 148,
+    "alto": 150,
     "ancla": [
      45.0,
-     128.0
+     130.0
     ]
    },
    "animaciones": {},
@@ -3966,7 +7833,8 @@
     "archivo": "decoracion/cartel.glb",
     "triangulos": 894
    },
-   "atlas": "piezas_2"
+   "vida": {},
+   "atlas": "piezas_1"
   },
   {
    "id": "cerca_x",
@@ -3990,7 +7858,8 @@
     "archivo": "decoracion/cerca_x.glb",
     "triangulos": 480
    },
-   "atlas": "piezas_2"
+   "vida": {},
+   "atlas": "piezas_3"
   },
   {
    "id": "cerca_y",
@@ -4014,7 +7883,8 @@
     "archivo": "decoracion/cerca_y.glb",
     "triangulos": 480
    },
-   "atlas": "piezas_2"
+   "vida": {},
+   "atlas": "piezas_1"
   },
   {
    "id": "puente",
@@ -4026,19 +7896,20 @@
    ],
    "sprite": {
     "archivo": "decoracion/puente.png",
-    "ancho": 406,
-    "alto": 256,
+    "ancho": 410,
+    "alto": 264,
     "ancla": [
      185.0,
-     160.0
+     168.0
     ]
    },
    "animaciones": {},
    "modelo": {
     "archivo": "decoracion/puente.glb",
-    "triangulos": 4052
+    "triangulos": 4852
    },
-   "atlas": "piezas_1"
+   "vida": {},
+   "atlas": "piezas_3"
   },
   {
    "id": "macetas",
@@ -4062,7 +7933,8 @@
     "archivo": "decoracion/macetas.glb",
     "triangulos": 5092
    },
-   "atlas": "piezas_2"
+   "vida": {},
+   "atlas": "piezas_1"
   },
   {
    "id": "arco_flores",
@@ -4074,19 +7946,20 @@
    ],
    "sprite": {
     "archivo": "decoracion/arco_flores.png",
-    "ancho": 304,
-    "alto": 302,
+    "ancho": 312,
+    "alto": 310,
     "ancla": [
-     95.0,
+     101.0,
      258.0
     ]
    },
    "animaciones": {},
    "modelo": {
     "archivo": "decoracion/arco_flores.glb",
-    "triangulos": 9456
+    "triangulos": 10968
    },
-   "atlas": "piezas_1"
+   "vida": {},
+   "atlas": "piezas_2"
   },
   {
    "id": "espantapajaros",
@@ -4110,7 +7983,8 @@
     "archivo": "decoracion/espantapajaros.glb",
     "triangulos": 2696
    },
-   "atlas": "piezas_2"
+   "vida": {},
+   "atlas": "piezas_3"
   },
   {
    "id": "totem",
@@ -4132,9 +8006,10 @@
    "animaciones": {},
    "modelo": {
     "archivo": "decoracion/totem.glb",
-    "triangulos": 6238
+    "triangulos": 6718
    },
-   "atlas": "piezas_2"
+   "vida": {},
+   "atlas": "piezas_3"
   },
   {
    "id": "pasto_1",
@@ -4443,7 +8318,7 @@
     "archivo": "iconos/i_moneda.glb",
     "triangulos": 1816
    },
-   "atlas": "piezas_2"
+   "atlas": "piezas_1"
   },
   {
    "id": "i_madera",
@@ -4467,7 +8342,7 @@
     "archivo": "iconos/i_madera.glb",
     "triangulos": 1524
    },
-   "atlas": "piezas_2"
+   "atlas": "piezas_3"
   },
   {
    "id": "i_piedra",
@@ -4491,7 +8366,7 @@
     "archivo": "iconos/i_piedra.glb",
     "triangulos": 1176
    },
-   "atlas": "piezas_2"
+   "atlas": "piezas_3"
   },
   {
    "id": "i_comida",
@@ -4515,7 +8390,7 @@
     "archivo": "iconos/i_comida.glb",
     "triangulos": 2352
    },
-   "atlas": "piezas_2"
+   "atlas": "piezas_1"
   },
   {
    "id": "i_barro",
@@ -4539,7 +8414,7 @@
     "archivo": "iconos/i_barro.glb",
     "triangulos": 960
    },
-   "atlas": "piezas_2"
+   "atlas": "piezas_1"
   },
   {
    "id": "i_brasa",
@@ -4563,7 +8438,7 @@
     "archivo": "iconos/i_brasa.glb",
     "triangulos": 80
    },
-   "atlas": "piezas_2"
+   "atlas": "piezas_1"
   },
   {
    "id": "i_humo",
@@ -4587,7 +8462,7 @@
     "archivo": "iconos/i_humo.glb",
     "triangulos": 2032
    },
-   "atlas": "piezas_2"
+   "atlas": "piezas_1"
   },
   {
    "id": "i_estrella",
@@ -4611,7 +8486,7 @@
     "archivo": "iconos/i_estrella.glb",
     "triangulos": 552
    },
-   "atlas": "piezas_2"
+   "atlas": "piezas_1"
   },
   {
    "id": "i_corazon",
@@ -4635,7 +8510,7 @@
     "archivo": "iconos/i_corazon.glb",
     "triangulos": 988
    },
-   "atlas": "piezas_2"
+   "atlas": "piezas_1"
   },
   {
    "id": "i_poblacion",
@@ -4659,7 +8534,7 @@
     "archivo": "iconos/i_poblacion.glb",
     "triangulos": 1884
    },
-   "atlas": "piezas_2"
+   "atlas": "piezas_1"
   },
   {
    "id": "i_reloj",
@@ -4683,7 +8558,7 @@
     "archivo": "iconos/i_reloj.glb",
     "triangulos": 1802
    },
-   "atlas": "piezas_2"
+   "atlas": "piezas_1"
   },
   {
    "id": "i_cofre",
@@ -4707,7 +8582,7 @@
     "archivo": "iconos/i_cofre.glb",
     "triangulos": 956
    },
-   "atlas": "piezas_2"
+   "atlas": "piezas_3"
   },
   {
    "id": "i_ataque",
@@ -4731,7 +8606,7 @@
     "archivo": "iconos/i_ataque.glb",
     "triangulos": 736
    },
-   "atlas": "piezas_2"
+   "atlas": "piezas_1"
   },
   {
    "id": "i_defensa",
@@ -4755,7 +8630,7 @@
     "archivo": "iconos/i_defensa.glb",
     "triangulos": 1362
    },
-   "atlas": "piezas_2"
+   "atlas": "piezas_3"
   },
   {
    "id": "i_construir",
@@ -4779,7 +8654,7 @@
     "archivo": "iconos/i_construir.glb",
     "triangulos": 416
    },
-   "atlas": "piezas_2"
+   "atlas": "piezas_1"
   },
   {
    "id": "i_mapa",
@@ -4803,7 +8678,7 @@
     "archivo": "iconos/i_mapa.glb",
     "triangulos": 1592
    },
-   "atlas": "piezas_2"
+   "atlas": "piezas_1"
   },
   {
    "id": "i_llave",
@@ -4827,7 +8702,7 @@
     "archivo": "iconos/i_llave.glb",
     "triangulos": 788
    },
-   "atlas": "piezas_2"
+   "atlas": "piezas_1"
   },
   {
    "id": "i_ajustes",
@@ -4851,7 +8726,7 @@
     "archivo": "iconos/i_ajustes.glb",
     "triangulos": 1440
    },
-   "atlas": "piezas_2"
+   "atlas": "piezas_1"
   },
   {
    "id": "i_huevo",
@@ -4875,7 +8750,7 @@
     "archivo": "iconos/i_huevo.glb",
     "triangulos": 3268
    },
-   "atlas": "piezas_2"
+   "atlas": "piezas_1"
   },
   {
    "id": "i_flecha",
@@ -4899,7 +8774,7 @@
     "archivo": "iconos/i_flecha.glb",
     "triangulos": 208
    },
-   "atlas": "piezas_2"
+   "atlas": "piezas_3"
   },
   {
    "id": "i_olla",
@@ -4923,7 +8798,7 @@
     "archivo": "iconos/i_olla.glb",
     "triangulos": 1264
    },
-   "atlas": "piezas_2"
+   "atlas": "piezas_1"
   },
   {
    "id": "i_fuego",

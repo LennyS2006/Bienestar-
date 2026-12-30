@@ -32,7 +32,7 @@ def batwing(g, s, bone, memb, S=(0, 0, 0), E=(.26, .12, .30), W=(.52, .0, .62), 
 
 def flame(loc, s, parent=None, c1='brasa', c2='brasa_fuerte'):
     """Llama: tres lenguas con el corazón más claro."""
-    g = grp('llama', loc, parent)
+    g = grp('llama', loc, parent); marca('fuego_lila' if c1 == 'luz_lila' else 'fuego', (0, 0, 0), g, s)
     for x, k, bend, m, y in ((0, 1, .16, c1, 0), (-.40, .60, -.12, c1, .05), (.42, .66, .20, c1, .02), (.02, .58, .10, c2, -.42), (-.26, .34, -.05, c2, -.36)):
         tube([(x*s, y*s, 0), (x*s, y*s, .42*s*k), ((x+bend)*s, y*s, 1.05*s*k), ((x-bend*.3)*s, y*s, 1.95*s*k)], [.26*s*k, .60*s*k, .36*s*k, .01*s], m, seg=12, n=5, parent=g)
 

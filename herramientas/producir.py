@@ -65,12 +65,27 @@ def glb(path, lista):
 
 def fijo(out, id):
     c, nom, cas, fn = TODO[id]; plano = c in ('terreno', 'iconos'); new_scene(); setup_render(32, threads=1, shadow=not plano); fn(); fusionar()
-    for d in ('hd', 'meta', 'retratos', 'modelos'): os.makedirs(f'{out}/{d}/{c}', exist_ok=True)
+    for d in ('hd', 'meta', 'retratos', 'modelos', 'vida'): os.makedirs(f'{out}/{d}/{c}', exist_ok=True)
     r = render(f'{out}/hd/{c}/{id}.png', shadow=not plano); M = dict(id=id, nombre=nom, categoria=c, casillas=cas, **r)
     if c in ('gente', 'resecos', 'animales', 'dragones'):
         render(f'{out}/retratos/{c}/{id}.png', k=1.4 if id.endswith('adulto') else 2.2)
-    if c != 'terreno': M['triangulos'] = glb(f'{out}/modelos/{c}/{id}.glb', anims(id))
+    if c not in ('terreno', 'iconos', 'gente', 'resecos', 'animales', 'dragones'): M['vida'] = vida(f'{out}/vida/{c}/{id}', r)
+    if c != 'terreno':
+        for o in [o for o in bpy.data.objects if o.type == 'MESH' and max(abs(v) for v in o.matrix_world.to_scale()) < .01]: bpy.data.objects.remove(o)      # los cuadros de las telas que no se ven
+        M['triangulos'] = glb(f'{out}/modelos/{c}/{id}.glb', anims(id))
+    if 'vida' in M:
+        brilla = any(PAL[m.name.split('.')[0]][1] in ('glow', 'glowsoft') or m.name.split('.')[0] == 'cristal' for o in bpy.data.objects if o.type == 'MESH' for m in o.data.materials if m)
+        if brilla: M['vida']['luz'] = solo_luz(f'{out}/vida/{c}/{id}_luz.png')
     M['animaciones'] = anims(id); json.dump(M, open(f'{out}/meta/{c}/{id}.json', 'w'), ensure_ascii=False); print('OK', id, M.get('triangulos'), flush=True)
+
+def vida(ruta, r):
+    """Capas para el juego: lo quieto, lo que ondea, lo que gira, los puntos con humo o fuego y las luces de noche."""
+    V = dict(puntos=puntos()); caja = screen_bounds(shadow=1.0)
+    if MUEVE or GIRA:
+        ruedas = [(de_frente(f'{ruta}_rueda{i}.png', g), v) for i, (g, v) in enumerate(GIRA)]; solo_quieto(); q = render(f'{ruta}_quieto.png', bounds=caja); assert (q['w'], q['h']) == (r['w'], r['h']); V['quieto'] = True
+        if ruedas: V['giros'] = [dict(m, vel=v) for m, v in ruedas]
+        if MUEVE: V['mueve'] = solo_movil(f'{ruta}_mueve', r); [fn(0) for _, fn in MUEVE]
+    return V
 
 def modelo(out, id):
     """Solo vuelve a exportar el GLB."""

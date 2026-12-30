@@ -7,6 +7,7 @@ type Toma = number[];
 const TIMBRES = TABLA.timbres as Record<Timbre, Toma[]>;
 const GOLPES = TABLA.golpes as Record<Golpe, Toma>;
 const EFECTOS = TABLA.efectos as Record<string, Toma[]>;
+const AMBIENTES = TABLA.ambientes as Record<string, Toma>;
 
 const FUERZA: Record<string, number> = { X: 1, x: .62, o: .3 };
 const VOL_GOLPE: Record<Golpe, number> = { udu_hondo: .62, udu_tapa: .34, udu_dedo: .22, semilla: .24, semilla_f: .3, tambor_g: .62, tambor_m: .46, tambor_a: .34 };
@@ -167,6 +168,7 @@ class Sonido {
   private ultima = new Map<string, number>();
   private recientes: number[] = [];
   private despierto = true;
+  private vueltas = new Map<string, { f: AudioBufferSourceNode; g: GainNode; v: number }>();
 
   /** Carga la cinta y empieza a escuchar al juego. Si el teléfono no puede, el juego sigue en silencio. */
   async iniciar(): Promise<void> {
@@ -178,6 +180,7 @@ class Sonido {
       this.efectos = ctx.createGain(); this.efectos.connect(freno);
       this.musica = ctx.createGain(); this.musica.gain.value = VOLUMEN; this.musica.connect(freno);
       app.avisos.en('sonido', (id) => this.oye(id));
+      app.avisos.en('ambiente', (m) => this.ambiente(m));
       // el navegador no deja sonar nada hasta que alguien toca la pantalla
       const abre = () => { if (this.despierto && ctx.state === 'suspended') void this.ajustar(); };
       for (const e of ['pointerup', 'touchend', 'keydown', 'mousedown']) addEventListener(e, abre, { passive: true });
@@ -214,6 +217,28 @@ class Sonido {
     this.suena = cual;
     this.banda = cual ? new Banda(ctx, this.cinta, this.musica, MUSICAS[cual]!) : null;
     this.banda?.programar(ctx.currentTime + 1.4);
+  }
+
+  /** Lluvia, viento, olas y grillos: cada uno da vueltas sin costura al volumen que le toca. */
+  private ambiente(mezcla: Record<string, number>): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.cinta || ctx.state !== 'running') return;
+    const t = ctx.currentTime;
+    for (const id of Object.keys(AMBIENTES)) {
+      const v = app.ajustes.efectos ? mezcla[id] ?? 0 : 0;
+      let q = this.vueltas.get(id);
+      if (v < 0.01 && !q) continue;
+      if (!q) {
+        const [i, d] = AMBIENTES[id] as [number, number], f = ctx.createBufferSource(), g = ctx.createGain();
+        f.buffer = this.cinta; f.loop = true; f.loopStart = i; f.loopEnd = i + d;
+        g.gain.value = 0;
+        f.connect(g); g.connect(this.efectos);
+        f.start(t, i + Math.random() * d);
+        this.vueltas.set(id, q = { f, g, v: 0 });
+      }
+      if (Math.abs(q.v - v) > 0.004) { q.v = v; q.g.gain.setTargetAtTime(v, t, .8); }
+      else if (v < 0.01) { this.vueltas.delete(id); q.f.stop(t + 3); const g = q.g; setTimeout(() => g.disconnect(), 3500); }
+    }
   }
 
   private efecto(id: string): void {

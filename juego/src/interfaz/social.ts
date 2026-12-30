@@ -1,5 +1,5 @@
 import { comparte, enAndroid } from '../android';
-import { app, avisar, intentar, suena } from '../app';
+import { app, avisar, intentar, suena, type Ajustes } from '../app';
 import { aldeaDeNana } from '../datos/aldea_nana';
 import { nombreAldea } from '../datos/nombres';
 import type { Juego } from '../nucleo/juego';
@@ -117,12 +117,13 @@ async function saludar(ui: Interfaz, v: Visita, clave: string): Promise<void> {
 let formulario: 'crear' | 'entrar' | null = null, ocupado = false;
 
 export function panelAjustes(ui: Interfaz): Panel {
-  const llave = (k: 'musica' | 'efectos' | 'vibrar', texto: string) => h('label', { class: 'llave' }, h('span', null, texto), h('input', { type: 'checkbox', checked: app.ajustes[k], al: { change: (e) => { app.ajustes[k] = (e.target as HTMLInputElement).checked; suena('ajuste'); } } }));
+  const llave = (k: keyof Ajustes, texto: string, luego?: () => void) => h('label', { class: 'llave' }, h('span', null, texto), h('input', { type: 'checkbox', checked: app.ajustes[k], al: { change: (e) => { app.ajustes[k] = (e.target as HTMLInputElement).checked; suena('ajuste'); luego?.(); } } }));
   formulario = null;
   return {
     titulo: 'Ajustes', icono: 'i_ajustes', clase: 'alto',
     cuerpo: () => [
-      h('div', { class: 'bloques' }, llave('musica', 'Música'), llave('efectos', 'Efectos'), llave('vibrar', 'Vibración')),
+      h('div', { class: 'bloques' }, llave('musica', 'Música'), llave('efectos', 'Efectos'), llave('vibrar', 'Vibración'),
+        llave('cielo', 'Día y noche'), llave('clima', 'Lluvia, nieve y viento'), llave('liviano', 'Dibujo sencillo, para teléfonos lentos', () => void ui.mostrarAldea())),
       h('h3', null, 'Tu partida'), ...cuenta(ui),
       h('h3', null, 'El juego'),
       h('p', { class: 'nota' }, 'Barro y Brasa es un juego original. Su mundo, sus personajes, sus dibujos y su música se hicieron para él.'),

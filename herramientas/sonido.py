@@ -196,7 +196,43 @@ def efectos():
     pon('soplo_corteza', 0, cuarto(junta(1.3, (0, bramido(.55, 105, .5), .38), (.20, terron(120, .4), .9), (.28, terron(98, .4), .8), (.22, grano(46, .95, (300, 1500), (.02, .06)), .9))))
     pon('soplo_hielo', -1, cuarto(junta(1.5, (0, bramido(.5, 175, .15), .22), (.08, soplido(1.0, 3200, 7600, 2, .3), .55), (.16, grano(44, 1.1, (2300, 7200), (.03, .14), 1.0), .5), (.2, escala((98, 95, 93, 90), .10, 1.2), .4))))
     pon('soplo_destello', -1, cuarto(junta(1.5, (0, bramido(.45, 205, .1), .2), (.10, escala((86, 90, 93, 98, 102), .045, 1.2), .75), (.10, soplido(.6, 1500, 6500, 2, .25), .4), (.36, moneda(1.5), .3))))
+    # por ahí
+    pon('pajarito', -15, trino((0, 3300, 4300, .09, .8), (.14, 4300, 3500, .10, 1), (.29, 3600, 4700, .08, .9), (.42, 4600, 3300, .16, .8)), trino((0, 2700, 3100, .16, .9), (.24, 3100, 2500, .22, 1)), trino(*[(i*.085, 4000+90*i, 3500+60*i, .055, .6+.05*i) for i in range(7)]), trino((0, 2300, 2350, .22, .8), (.30, 2900, 2750, .26, 1), (.62, 2350, 2200, .20, .7)))
+    pon('gaviota', -16, trino((0, 1500, 1150, .26, .8), (.34, 1650, 1100, .34, 1), (.76, 1500, 1050, .30, .7)), trino((0, 1300, 1700, .18, .7), (.20, 1700, 1050, .46, 1)))
+    pon('buho', -15, cuarto(junta(1.5, (0, forma(ocarina(57, .30), .03, .12), .8), (.42, forma(ocarina(57, .20), .03, .08), .6), (.66, forma(ocarina(55, .62), .04, .3), 1)), T=.7, g=.3))
+    pon('rana', -17, *[junta(.5, *[(i*.15, modos(.09, np.array([1, 2.1, 3.2])*f, [1, .6, .3], [.05, .035, .02])*np.clip(np.sin(2*np.pi*70*eje(.09)), 0, 1), .8) for i in range(k)]) for f, k in ((620, 2), (540, 3))])
+    pon('trueno', -5, trueno(), trueno(4.2))
+    pon('pez', -14, junta(.35, (0, filtro(ruido(.2), 'band', (500, 3000))*np.exp(-eje(.2)/.04), .8), (.06, modos(.12, [720], [1], [.05]), .5), (.12, modos(.12, [980], [1], [.04]), .4)))
     return E
+
+# ------------------------------------------------------------ ambiente
+def vuelta(s, forma_):
+    """Ruido que empalma consigo mismo: se da forma a su espectro, que es circular. forma_: ganancia según la frecuencia."""
+    n = seg(s); X = np.fft.rfft(azar.standard_normal(n)); f = np.fft.rfftfreq(n, 1/SR); return np.fft.irfft(X*forma_(f), n)
+banda = lambda a, b, k=2: (lambda f: 1/np.sqrt((1+(a/np.maximum(f, 1))**(2*k))*(1+(f/b)**(2*k))))
+def ambientes():
+    """id -> (volumen, sonido que da vueltas sin costura)"""
+    A = {}
+    ciclo = lambda s, k, fase=0: np.sin(2*np.pi*k*eje(s)/s+fase)
+    s = 4.0; x = vuelta(s, banda(900, 7500, 1))+vuelta(s, banda(180, 700))*.8; n = len(x)
+    for _ in range(420):      # gotas sueltas, unas más cerca que otras
+        c = modos(.03, [azar.uniform(1400, 5200)], [1], [azar.uniform(.008, .022)])*azar.uniform(.5, 3.2); i = azar.integers(n); x[np.arange(i, i+len(c)) % n] += c
+    A['lluvia'] = (-27, x)
+    s = 6.0; A['viento'] = (-29, vuelta(s, banda(180, 520))*(1+.55*ciclo(s, 1)+.25*ciclo(s, 3, 1))+vuelta(s, banda(700, 1200, 3))*.32*(1+.8*ciclo(s, 2, 2)))
+    s = 7.0; w = np.clip(ciclo(s, 1, -1.2), 0, 1)**1.4; v = np.clip(ciclo(s, 1, 1.9), 0, 1)**1.6; A['olas'] = (-32, vuelta(s, banda(240, 1100, 1))*(.16+w)+vuelta(s, banda(1500, 6500, 1))*(.05+v)*.55)
+    s = 4.0; t = eje(s); y = np.zeros(len(t))
+    for f, g, veces, corre, vol in ((4150, 34, 5, 0, 1), (4480, 31, 4, .45, .6), (3860, 28, 3, .9, .45)):      # tres grillos que no se ponen de acuerdo
+        fase = ((t/s*veces+corre) % 1); chirr = np.clip(np.sin(np.pi*np.clip(fase/.42, 0, 1)), 0, 1)**.5; y += vol*np.sin(2*np.pi*round(f*s)/s*t)*chirr*np.clip(np.sin(2*np.pi*round(g*s)/s*t), 0, 1)
+    A['grillos'] = (-36, y)
+    return A
+def trino(*n):
+    """Pajarito: silbidos cortos que suben o bajan (inicio, de, a, duración, volumen)."""
+    p = []
+    for t, a, b, d, v in n:
+        k = np.linspace(0, 1, seg(d)); F = a*(b/a)**k*(1+.012*np.sin(2*np.pi*38*k*d)); f = 2*np.pi*np.cumsum(F)/SR; p.append((t, (np.sin(f)+.12*np.sin(2*f))*np.sin(np.pi*k)**.8, v))
+    return cuarto(junta(max(t+d for t, _, _, d, _ in n)+.08, *p), T=.6, g=.3, cola=.4)
+def trueno(s=3.6):
+    t = eje(s); x = filtro(ruido(s), 'low', 150)*2.4+filtro(ruido(s), 'low', 480)*.7; e = sum(a*np.exp(-np.clip(t-i, 0, None)/d)*(t >= i) for i, a, d in ((0, .8, .22), (.18, 1, .5), (.62, .7, .7), (1.2, .4, 1.0))); return forma(satura(x*e, 1.6), .02, .6)
 
 # ------------------------------------------------------------ volumen parejo
 def sonoridad(x, v=.18):
@@ -220,6 +256,9 @@ def main(proy, wav=None):
     for n, fn in GOLPES.items(): tabla['golpes'][n] = graba(ajusta(fn(), -21))
     E = efectos()
     for n, (d, v) in E.items(): tabla['efectos'][n] = [graba(ajusta(x, -17+d)) for x in v]
+    tabla['ambientes'] = {}
+    for n, (d, x) in ambientes().items():      # se graba un poco de más en las dos puntas, para que el corte caiga donde empalma
+        x = x-x.mean(); x = x*db(d-sonoridad(x)); m = seg(.06); i = t+.06; cinta.extend([x[-m:], x, x[:m], np.zeros(seg(.05))]); t += (len(x)+2*m+seg(.05))/SR; tabla['ambientes'][n] = [round(i, 5), round(len(x)/SR, 5)]
     y = np.concatenate(cinta); print(f'{len(E)} efectos, {t:.1f} s, pico {np.abs(y).max():.2f}')
     os.makedirs(f'{proy}/public/recursos', exist_ok=True); ruta = f'{proy}/public/recursos/sonido.mp3'
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-map_metadata', '-1', '-c:a', 'libmp3lame', '-q:a', '2', '-compression_level', '0', ruta], input=y.astype('<f4').tobytes(), check=True)

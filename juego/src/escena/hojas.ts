@@ -8,9 +8,31 @@ export interface Dibujo {
   tam: number[];
   ancla: number[];
   anim?: Partial<Record<Accion, { cuadro: number[]; ancla: number[]; fps: number }>>;
+  vida?: Vida;
 }
-export const DIBUJOS = recursos.piezas as Record<string, Dibujo>;
+export interface Giro { lado: number; x: number; y: number; a: number; sx: number; sy: number; b: number; vel: number }
+/** Lo que se mueve en un dibujo quieto. Todo en píxeles desde el punto de apoyo. */
+export interface Vida {
+  /** humo, fuego, luz, chispas: [tipo, x, y, tamaño] */
+  puntos?: [string, number, number, number][];
+  /** telas y otras cosas de 8 cuadros: [x, y, ancho, alto] */
+  mueve?: number[][];
+  giros?: Giro[];
+  /** resplandor de noche: [x, y, ancho, alto] */
+  luz?: number[];
+}
+export const DIBUJOS = recursos.piezas as unknown as Record<string, Dibujo>;
 export const CUADROS = 6;
+/** cuadros de lo que ondea */
+export const ONDAS = 8;
+
+/** Parte en cuadros las tiras de lo que se mueve. */
+export function cuadrosDeVida(t: Phaser.Textures.Texture): void {
+  for (const [id, d] of Object.entries(DIBUJOS)) d.vida?.mueve?.forEach((_, n) => {
+    const f = t.frames as unknown as Record<string, Phaser.Textures.Frame>, q = f[`${id}~m${n}`];
+    if (q) for (let k = 0; k < ONDAS; k++) t.add(`${id}~m${n}~${k}`, q.sourceIndex, q.cutX + (q.cutWidth / ONDAS) * k, q.cutY, q.cutWidth / ONDAS, q.cutHeight);
+  });
+}
 
 /** Carga una imagen ya decodificada, para que el primer dibujo no dé un tirón. */
 export async function imagen(url: string): Promise<HTMLImageElement> {

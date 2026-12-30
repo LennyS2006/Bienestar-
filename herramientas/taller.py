@@ -108,8 +108,27 @@ def mat(name):
 
 # --------------------------------------------------------------- objetos
 _cur = {'root': None}
+MARCAS, MUEVE, GIRA = [], [], []
+def marca(tipo, loc, parent=None, s=1.0):
+    """Punto que el juego anima: humo, fuego, luz, chispa, agua..."""
+    MARCAS.append((tipo, parent, Vector(loc), s))
+def mueve(g, fn):
+    """El grupo g se mueve: fn(k) lo pone en el cuadro k de los CICLO que tiene la vuelta."""
+    MUEVE.append((g, fn))
+def gira(g, vel=1.0):
+    """Rueda, engranaje o aspas: el juego la hace girar en su plano XZ, a vel radianes por segundo."""
+    GIRA.append((g, vel))
+CICLO = 8
+def movil(o):
+    """¿Está dentro de un grupo que se mueve?"""
+    G = {g for g, _ in MUEVE} | {g for g, _ in GIRA}
+    while o:
+        if o in G: return True
+        o = o.parent
+    return False
+
 def new_scene():
-    bpy.ops.wm.read_factory_settings(use_empty=True); reset_materials()
+    bpy.ops.wm.read_factory_settings(use_empty=True); reset_materials(); MARCAS.clear(); MUEVE.clear(); GIRA.clear()
     r = bpy.data.objects.new('raiz', None); bpy.context.scene.collection.objects.link(r); _cur['root'] = r
     return r
 def root(): return _cur['root']
@@ -413,3 +432,93 @@ def render(path, bounds=None, k=1.0, shadow=True, multiple=2):
     s.render.resolution_x, s.render.resolution_y = round(W*k), round(H*k); s.render.resolution_percentage = 100
     s.render.filepath = path; bpy.ops.render.render(write_still=True); limpiar(path)
     return dict(w=round(W*k), h=round(H*k), ax=round(-x0*k, 1), ay=round((H+y0)*k, 1))
+
+# --------------------------------------------------------------- pases que usa el juego
+def puntos():
+    """Marcas proyectadas en la pantalla: (tipo, x, y, escala) en píxeles HD desde el ancla."""
+    bpy.context.view_layer.update(); out = []
+    for t, par, loc, s in MARCAS:
+        p = (par or root()).matrix_world @ loc; out.append([t, round(p.dot(RIGHT)*PPU, 1), round(-p.dot(UP)*PPU, 1), round(s, 3)])
+    return out
+
+def solo_quieto():
+    """Lo que se mueve deja su sombra pero no se dibuja: va aparte, encima."""
+    G = {g for g, _ in GIRA}
+    for o in bpy.data.objects:
+        if o.type != 'MESH' or not movil(o): continue
+        o.visible_camera = False; o.visible_glossy = False; q = o
+        while q:      # lo que gira tampoco deja sombra: se vería quieta
+            if q in G: o.visible_shadow = o.visible_diffuse = False
+            q = q.parent
+
+def solo_movil(ruta, medida):
+    """Una tira de CICLO cuadros por cada cosa que se mueve; lo quieto solo tapa. Devuelve los recortes dentro del dibujo completo."""
+    from PIL import Image
+    s = bpy.context.scene; r = s.render; W, H, ax, ay = medida['w'], medida['h'], medida['ax'], medida['ay']; par = lambda v: int(v)//2*2; out = []
+    dentro = lambda o, g: o is not None and (o is g or dentro(o.parent, g)); mallas = [o for o in bpy.data.objects if o.type == 'MESH']; C = {}
+    for g, _ in MUEVE: C.setdefault(g.parent if g.name.startswith('tela') else g, []).append(g)      # las telas de un mismo paño van juntas
+    grupos = [[o for o in mallas if any(dentro(o, g) for g in L)] for L in C.values()]; todos = {o for G in grupos for o in G}
+    for o in mallas:
+        if o.name.startswith('piso_sombra'): o.hide_render = True
+        elif o not in todos and o.visible_camera: o.is_holdout = True
+    for n, G in enumerate(grupos):
+        for o in todos: o.visible_camera = o in G
+        B = None
+        for k in range(CICLO):
+            for _, fn in MUEVE: fn(k)
+            bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+            for o in G:
+                e = o.evaluated_get(dg); c = len(e.data.vertices)
+                if not c or max(abs(v) for v in o.matrix_world.to_scale()) < .01: continue
+                co = np.empty(c*3); e.data.vertices.foreach_get('co', co); M = np.array(e.matrix_world); P = co.reshape(-1, 3) @ M[:3, :3].T+M[:3, 3]
+                X, Y = P @ np.array(RIGHT)*PPU, P @ np.array(UP)*PPU; b = (X.min(), Y.min(), X.max(), Y.max()); B = b if B is None else (min(B[0], b[0]), min(B[1], b[1]), max(B[2], b[2]), max(B[3], b[3]))
+        x0, y0 = max(0, par(B[0]+ax-3)), max(0, par(ay-B[3]-3)); x1, y1 = min(W, par(B[2]+ax+5)), min(H, par(ay-B[1]+5))
+        r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = (x0+.5)/W, (x1+.5)/W, (H-y1+.5)/H, (H-y0+.5)/H      # medio píxel de más: Blender corta los decimales
+        tira = Image.new('RGBA', ((x1-x0)*CICLO, y1-y0)); path = f'{ruta}{n}.png'
+        for k in range(CICLO):
+            for _, fn in MUEVE: fn(k)
+            bpy.context.view_layer.update(); r.filepath = path; bpy.ops.render.render(write_still=True); im = Image.open(path).convert('RGBA'); assert im.size == (x1-x0, y1-y0), (im.size, x1-x0, y1-y0); tira.paste(im, (k*(x1-x0), 0))
+        tira.save(path); out.append([x0, y0, x1-x0, y1-y0])
+    r.use_border = r.use_crop_to_border = False
+    for o in mallas: o.is_holdout = False; o.hide_render = False
+    return out
+
+def solo_luz(path, k=.25, fuerza=7.0):
+    """Cuánto ilumina de noche lo que brilla: superficies blancas y nada de sol. Se guarda sobre negro."""
+    s = bpy.context.scene; s.world.node_tree.nodes['Background'].inputs['Strength'].default_value = 0
+    for o in bpy.data.objects:
+        if o.type == 'LIGHT': o.data.energy = 0
+        if o.type == 'MESH': o.visible_camera = True; o.hide_render = o.name.startswith('piso_sombra')
+    for m in bpy.data.materials:
+        b = m.node_tree and m.node_tree.nodes.get('Principled BSDF')
+        if not b: continue
+        fin = PAL[m.name.split('.')[0]][1]; hexc = PAL[m.name.split('.')[0]][0]
+        if fin.startswith('glow'): b.inputs['Emission Strength'].default_value = fuerza
+        elif fin == 'crystal': b.inputs['Emission Strength'].default_value = .5
+        else:
+            for l in list(b.inputs['Base Color'].links): m.node_tree.links.remove(l)
+            b.inputs['Base Color'].default_value = (.8, .8, .8, 1); b.inputs['Metallic'].default_value = 0; b.inputs['Coat Weight'].default_value = 0; b.inputs['Roughness'].default_value = 1
+    r = s.render; w, h = r.resolution_x, r.resolution_y; r.resolution_x, r.resolution_y = max(1, round(w*k)), max(1, round(h*k)); s.cycles.samples = 96; s.cycles.adaptive_threshold = .02
+    r.filepath = path; bpy.ops.render.render(write_still=True); r.resolution_x, r.resolution_y = w, h
+    from PIL import Image
+    a = np.array(Image.open(path).convert('RGBA')).astype(np.float32); a[..., :3] *= a[..., 3:]/255; Image.fromarray(a[..., :3].astype(np.uint8)).save(path); return int(a[..., :3].max())
+
+def de_frente(path, g, k=1.0):
+    """Una rueda vista de frente, para hacerla girar en el juego. Devuelve tamaño y la matriz que la pone en su lugar."""
+    s = bpy.context.scene; ver = set()
+    def baja(o):
+        ver.add(o); [baja(c) for c in o.children]
+    baja(g); oculto = [o for o in bpy.data.objects if o.type == 'MESH' and o not in ver and not o.hide_render]
+    for o in oculto: o.hide_render = True
+    for o in ver: o.visible_camera = True
+    bpy.context.view_layer.update(); M = g.matrix_world.copy(); R = M.to_3x3().normalized(); ex, ey, ez = (R @ Vector(v) for v in ((1, 0, 0), (0, 1, 0), (0, 0, 1))); c = M.translation; rad_ = 0; dg = bpy.context.evaluated_depsgraph_get()
+    for o in ver:
+        if o.type == 'MESH': rad_ = max(rad_, max(math.hypot((p-c).dot(ex), (p-c).dot(ez)) for p in (o.evaluated_get(dg).matrix_world @ v.co for v in o.evaluated_get(dg).data.vertices)))
+    lado = math.ceil(rad_*PPU*k+3)*2; cam = s.camera; antes = (cam.location.copy(), cam.rotation_euler.copy(), cam.data.ortho_scale, s.render.resolution_x, s.render.resolution_y)
+    cam.matrix_world = Matrix.Translation(c-ey*20) @ Matrix((ex, ez, -ey)).transposed().to_4x4(); cam.data.ortho_scale = lado/PPU/k; s.render.resolution_x = s.render.resolution_y = lado; s.render.filepath = path; bpy.ops.render.render(write_still=True)
+    cam.location, cam.rotation_euler, cam.data.ortho_scale, s.render.resolution_x, s.render.resolution_y = antes
+    for o in oculto: o.hide_render = False
+    A = np.array([[ex.dot(RIGHT), -ez.dot(RIGHT)], [-ex.dot(UP), ez.dot(UP)]]); U, S, Vt = np.linalg.svd(A)
+    if np.linalg.det(U) < 0: U[:, 1] *= -1; S[1] *= -1
+    if np.linalg.det(Vt) < 0: Vt[1] *= -1; S[1] *= -1
+    return dict(lado=lado, x=round(c.dot(RIGHT)*PPU, 1), y=round(-c.dot(UP)*PPU, 1), a=round(math.atan2(U[1, 0], U[0, 0]), 4), sx=round(float(S[0]), 4), sy=round(float(S[1]), 4), b=round(math.atan2(Vt[1, 0], Vt[0, 0]), 4))

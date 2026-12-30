@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
 import './interfaz/estilo.css';
 import { engancharAndroid, quitarPortada } from './android';
-import { app } from './app';
+import { app, type Ajustes } from './app';
 import { nombreAldea } from './datos/nombres';
 import { Aldea } from './escena/aldea';
 import { Campo } from './escena/campo';
+import { ponMomento } from './escena/cielo';
 import { cargarLaminas } from './escena/fabricar';
 import { escribe, lee } from './guardado';
 import { h } from './interfaz/dom';
@@ -20,7 +21,7 @@ const PARTIDA = 'barro-y-brasa', AJUSTES = 'barro-y-brasa:ajustes';
 async function cargar(): Promise<Juego> {
   try {
     const a = JSON.parse((await lee(AJUSTES)) ?? '{}');
-    for (const k of ['musica', 'efectos', 'vibrar'] as const) if (typeof a[k] === 'boolean') app.ajustes[k] = a[k];
+    for (const k of Object.keys(app.ajustes) as (keyof Ajustes)[]) if (typeof a[k] === 'boolean') app.ajustes[k] = a[k];
     const e = sanear(JSON.parse((await lee(PARTIDA)) ?? 'null'));
     if (e) return new Juego(e);
   } catch { /* no se pudo leer: se empieza otra */ }
@@ -37,7 +38,7 @@ function crearMotor(): Phaser.Game {
     parent: 'mundo',
     backgroundColor: '#3a8bc9',
     scale: { mode: Phaser.Scale.NONE, width: Math.round(innerWidth * k), height: Math.round(innerHeight * k), zoom: 1 / k },
-    render: { antialias: true, powerPreference: 'high-performance', roundPixels: false },
+    render: { antialias: true, powerPreference: 'high-performance', roundPixels: false, mipmapFilter: 'LINEAR_MIPMAP_LINEAR' },
     input: { activePointers: 3, windowEvents: false },
     audio: { noAudio: true },
     banner: false,
@@ -86,7 +87,7 @@ async function arrancar(): Promise<void> {
     atras: () => ui.atras(),
     activa: (si) => { if (si === despierto) return; despierto = si; sonido.activa(si); if (si) app.juego.revisar(); else { guardar(); nube.despedida(); } },
   });
-  if (import.meta.env.DEV || import.meta.env.VITE_EMULADOR) Object.assign(window, { app, ui, nube });
+  if (import.meta.env.DEV || import.meta.env.VITE_EMULADOR) Object.assign(window, { app, ui, nube, ponMomento });
 
   void sonido.iniciar();
   carga.classList.add('sale');

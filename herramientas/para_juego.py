@@ -63,6 +63,17 @@ def atlas(nombre, imagenes, calidad=90):
     return [(t['size']['w'], t['size']['h']) for t in texturas]
 
 
+def piso():
+    """Texturas del suelo: cada una se repite cada 4 casillas; las duras van de a cuatro en una sola."""
+    for t in ('pasto', 'florido', 'tierra', 'arena', 'nieve', 'seco'):
+        Image.open(f'{ARTE}/suelo/{t}.png').convert('RGB').save(f'{SALIDA}/piso-{t}.webp', quality=84, method=6)
+    duro = Image.new('RGB', (512, 512))
+    for n, t in enumerate(('losa', 'camino', 'cultivo', 'mosaico')):
+        duro.paste(Image.open(f'{ARTE}/suelo/{t}.png').convert('RGB'), (n % 2 * 256, n // 2 * 256))
+    duro.save(f'{SALIDA}/piso-duro.webp', quality=88, method=6)
+    Image.open(f'{ARTE}/suelo/ruido.png').convert('RGB').save(f'{SALIDA}/piso-ruido.webp', lossless=True, method=6)
+
+
 def miniatura(im, ancho, alto):
     im = im.crop(im.getbbox())
     k = min(ancho / im.width, alto / im.height, 1)
@@ -85,7 +96,18 @@ def main():
     sd = lambda p: abrir(f"{ARTE}/sprites/sd/{p['sprite']['archivo']}")
     hd = lambda p: abrir(f"{ARTE}/sprites/hd/{p['sprite']['archivo']}")
 
-    print('mundo', atlas('mundo', [(p['id'], sd(p)) for p in quietas]))
+    capa = lambda p, q: abrir(f"{ARTE}/vida/{p['categoria']}/{p['id']}_{q}.png")
+    mundo, luces = [], []
+    for p in quietas:
+        v = p.get('vida', {})
+        mundo.append((p['id'], capa(p, 'quieto') if v.get('quieto') else sd(p)))
+        mundo += [(f"{p['id']}~m{n}", capa(p, f'mueve{n}')) for n in range(len(v.get('mueve', [])))]
+        mundo += [(f"{p['id']}~r{n}", capa(p, f'rueda{n}')) for n in range(len(v.get('giros', [])))]
+        if 'luz' in v:
+            luces.append((p['id'], capa(p, 'luz')))
+    print('mundo', atlas('mundo', mundo))
+    print('luces', atlas('luces', luces, 80))
+    piso()
     print('suelo', atlas('suelo', [(p['id'], sd(p)) for p in CATALOGO if p['categoria'] == 'terreno'], 94))
 
     # interfaz: miniaturas e iconos en una sola lámina, para usarlos como fondo en la página
@@ -109,6 +131,20 @@ def main():
             continue
         s = p['sprite']
         ficha[p['id']] = dict(nombre=p['nombre'], casillas=p['casillas'], tam=media([s['ancho'], s['alto']]), ancla=media(s['ancla']))
+        v = p.get('vida')
+        if v:
+            m = lambda l: [round(n / 2, 1) for n in l]
+            f = {}
+            if 'puntos' in v:
+                f['puntos'] = [[t, round(x / 2, 1), round(y / 2, 1), k] for t, x, y, k in v['puntos']]
+            if 'mueve' in v:
+                f['mueve'] = [m(q) for q in v['mueve']]
+            if 'giros' in v:
+                f['giros'] = [dict(g, lado=g['lado'] / 2, x=round(g['x'] / 2, 1), y=round(g['y'] / 2, 1)) for g in v['giros']]
+            if 'luz' in v:
+                f['luz'] = m(v['luz'])
+            if f:
+                ficha[p['id']]['vida'] = f
         if p['animaciones']:
             ficha[p['id']]['anim'] = {a: dict(cuadro=media(h['cuadro']), ancla=media(h['ancla']), fps=h['fps']) for a, h in p['animaciones'].items()}
     os.makedirs(os.path.dirname(FICHA), exist_ok=True)

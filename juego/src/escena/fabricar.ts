@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import recursos from '../datos/recursos.json';
 import mundo from '../datos/mundo.json';
 import suelo from '../datos/suelo.json';
-import { imagen } from './hojas';
+import luces from '../datos/luces.json';
+import { cuadrosDeVida, imagen } from './hojas';
 
 export const PALETA = { barro: 0xa84a27, barroHondo: 0x7a3118, crema: 0xfbf1de, verde: 0x1f8a83, mostaza: 0xe8a82e, noche: 0x2b1a14, mar: 0x3f93cf, rojo: 0xc8372d };
 const ICONOS = ['i_moneda', 'i_madera', 'i_piedra', 'i_comida', 'i_barro', 'i_brasa', 'i_humo', 'i_estrella', 'i_corazon', 'i_poblacion', 'i_reloj', 'i_cofre', 'i_ataque', 'i_defensa', 'i_construir', 'i_huevo', 'i_flecha', 'i_olla', 'i_fuego'];
@@ -23,13 +24,20 @@ function degradado(c: Lienzo, r: number, paradas: [number, string][]) {
   c.fillRect(0, 0, r * 2, r * 2);
 }
 
+const PISO = ['pasto', 'florido', 'tierra', 'arena', 'nieve', 'seco', 'duro', 'ruido'];
+
 /** Trae las láminas principales. `avance` recibe de 0 a 1. */
 export async function cargarLaminas(juego: Phaser.Game, avance: (n: number) => void): Promise<void> {
+  const paginas = { mundo, suelo, luces } as unknown as Record<string, { textures: { image: string; frames: unknown[] }[] }>;
+  const urls = [...Object.values(paginas).flatMap((a) => a.textures.map((t) => t.image)), 'interfaz.webp', ...PISO.map((t) => `piso-${t}.webp`)];
   let n = 0;
-  const trae = async (url: string) => { const i = await imagen(url); avance(++n / 4); return i; };
-  const [m, s, i] = await Promise.all([trae('recursos/mundo-0.webp'), trae('recursos/suelo-0.webp'), trae('recursos/interfaz.webp')]);
-  juego.textures.addAtlasJSONArray('mundo', m, mundo);
-  juego.textures.addAtlasJSONArray('suelo', s, suelo);
+  const traidas = new Map<string, HTMLImageElement>();
+  await Promise.all(urls.map(async (u) => { traidas.set(u, await imagen(`recursos/${u}`)); avance(++n / (urls.length + 1)); }));
+  for (const [k, a] of Object.entries(paginas)) juego.textures.addAtlasJSONArray(k, a.textures.map((t) => traidas.get(t.image)!) as unknown as HTMLImageElement, a.textures.map((t) => ({ frames: t.frames })));
+  for (const t of PISO) juego.textures.addImage(`piso-${t}`, traidas.get(`piso-${t}.webp`)!);
+  juego.textures.get('piso-duro').setFilter(Phaser.Textures.FilterMode.LINEAR);      // sin versiones reducidas
+  cuadrosDeVida(juego.textures.get('mundo'));
+  const i = traidas.get('interfaz.webp')!;
   await document.fonts.load('700 40px Grandstander').catch(() => []);
   fabricar(juego, i);
   avance(1);
@@ -76,6 +84,23 @@ function fabricar(juego: Phaser.Game, lamina: HTMLImageElement): void {
   lienzo(juego, 'punto', 64, 64, (c) => degradado(c, 32, [[0, 'rgba(255,255,255,1)'], [0.35, 'rgba(255,255,255,.75)'], [1, 'rgba(255,255,255,0)']]));
   lienzo(juego, 'bola', 32, 32, (c) => { c.fillStyle = '#fff'; c.beginPath(); c.arc(16, 16, 14, 0, 7); c.fill(); });
   lienzo(juego, 'tiesto', 24, 24, (c) => { c.fillStyle = '#fff'; c.beginPath(); c.moveTo(3, 6); c.lineTo(18, 2); c.lineTo(22, 15); c.lineTo(9, 22); c.closePath(); c.fill(); });
+  // una bocanada de humo: varias bolas blandas juntas
+  lienzo(juego, 'bocanada', 128, 128, (c) => { for (const [x, y, r] of [[64, 66, 40], [44, 58, 26], [84, 56, 27], [58, 84, 26], [82, 80, 24]]) { c.save(); c.translate(x - r, y - r); degradado(c, r, [[0, 'rgba(255,255,255,.62)'], [0.6, 'rgba(255,255,255,.34)'], [1, 'rgba(255,255,255,0)']]); c.restore(); } });
+  lienzo(juego, 'gota', 8, 72, (c) => { const g = c.createLinearGradient(0, 0, 0, 72); g.addColorStop(0, 'rgba(225,242,255,0)'); g.addColorStop(1, 'rgba(225,242,255,1)'); c.fillStyle = g; c.fillRect(2, 0, 4, 72); });
+  lienzo(juego, 'hoja', 40, 24, (c) => { c.fillStyle = '#fff'; c.beginPath(); c.moveTo(2, 12); c.quadraticCurveTo(18, -4, 38, 12); c.quadraticCurveTo(18, 28, 2, 12); c.fill(); c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 2; c.beginPath(); c.moveTo(4, 12); c.lineTo(34, 12); c.stroke(); });
+  lienzo(juego, 'arcoiris', 1024, 520, (c) => { const g = c.createRadialGradient(512, 520, 400, 512, 520, 508); ['rgba(150,90,220,0)', 'rgba(150,90,220,.7)', 'rgba(80,140,240,.75)', 'rgba(80,200,140,.75)', 'rgba(250,230,90,.8)', 'rgba(250,160,70,.8)', 'rgba(235,80,70,.7)', 'rgba(235,80,70,0)'].forEach((q, i) => g.addColorStop(i / 7, q)); c.fillStyle = g; c.fillRect(0, 0, 1024, 520); const f = c.createLinearGradient(0, 300, 0, 520); f.addColorStop(0, 'rgba(0,0,0,0)'); f.addColorStop(1, 'rgba(0,0,0,1)'); c.globalCompositeOperation = 'destination-out'; c.fillStyle = f; c.fillRect(0, 300, 1024, 220); });
+  // un pájaro visto de costado, con las alas arriba, al medio y abajo
+  const ave = lienzo(juego, 'pajaro', 192, 64, (c) => [-20, -4, 14].forEach((a, i) => {
+    c.save(); c.translate(i * 64 + 32, 34); c.lineJoin = 'round';
+    c.fillStyle = '#f7efe2'; c.beginPath(); c.moveTo(-24, -3); c.quadraticCurveTo(-6, -8, 12, -6); c.quadraticCurveTo(24, -6, 26, 0); c.quadraticCurveTo(12, 9, -8, 5); c.closePath(); c.fill();
+    c.fillStyle = '#e8892e'; c.beginPath(); c.moveTo(25, -3); c.lineTo(31, 1); c.lineTo(24, 2); c.fill();
+    c.fillStyle = '#d9cbb8'; c.beginPath(); c.moveTo(8, -3); c.lineTo(-4, a); c.lineTo(-14, a * 0.92); c.lineTo(-8, 0); c.closePath(); c.fill();
+    c.fillStyle = '#5a4336'; c.beginPath(); c.moveTo(-4, a); c.lineTo(-14, a * 0.92); c.lineTo(-10, a * 0.55); c.closePath(); c.fill();
+    c.restore();
+  }));
+  [0, 1, 2].forEach((k) => ave.add(String(k), 0, k * 64, 0, 64, 64));
+  lienzo(juego, 'mariposa', 40, 36, (c) => { c.fillStyle = '#fff'; for (const d of [-1, 1]) { c.beginPath(); c.ellipse(20 + d * 9, 12, 9, 11, d * 0.5, 0, 7); c.ellipse(20 + d * 7, 25, 6, 8, -d * 0.4, 0, 7); c.fill(); } c.fillStyle = 'rgba(0,0,0,.35)'; for (const d of [-1, 1]) { c.beginPath(); c.arc(20 + d * 11, 10, 3, 0, 7); c.fill(); } c.fillStyle = '#3a2418'; c.fillRect(18.5, 6, 3, 24); });
+  lienzo(juego, 'pez', 56, 30, (c) => { const g = c.createLinearGradient(0, 4, 0, 26); g.addColorStop(0, '#e8892e'); g.addColorStop(1, '#ffe0b0'); c.fillStyle = g; c.beginPath(); c.moveTo(54, 15); c.quadraticCurveTo(34, -2, 14, 13); c.lineTo(2, 4); c.lineTo(5, 15); c.lineTo(2, 26); c.lineTo(14, 17); c.quadraticCurveTo(34, 32, 54, 15); c.fill(); c.fillStyle = '#2b1a14'; c.beginPath(); c.arc(44, 13, 2.4, 0, 7); c.fill(); });
   lienzo(juego, 'nube', 512, 256, (c) => { c.scale(2, 1); degradado(c, 128, [[0, 'rgba(20,40,60,.55)'], [0.5, 'rgba(20,40,60,.32)'], [1, 'rgba(20,40,60,0)']]); });
   lienzo(juego, 'anillo', 256, 128, (c) => { c.scale(1, 0.5); c.lineWidth = 12; c.strokeStyle = '#fff'; c.beginPath(); c.arc(128, 128, 116, 0, 7); c.stroke(); c.globalAlpha = 0.25; c.fillStyle = '#fff'; c.fill(); });
   lienzo(juego, 'rombo', 132, 68, (c) => { c.fillStyle = '#fff'; c.beginPath(); c.moveTo(2, 34); c.lineTo(66, 2); c.lineTo(130, 34); c.lineTo(66, 66); c.closePath(); c.globalAlpha = 0.45; c.fill(); c.globalAlpha = 1; c.lineWidth = 3; c.strokeStyle = '#fff'; c.stroke(); });

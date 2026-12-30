@@ -19,12 +19,20 @@ export type AvisosApp = {
   pincel: string | null;
   aviso: { texto: string; tipo?: 'bien' | 'mal' };
   sonido: string;
+  /** volumen de cada sonido de fondo */
+  ambiente: Record<string, number>;
 };
 
 export interface Ajustes {
   musica: boolean;
   efectos: boolean;
   vibrar: boolean;
+  /** pasan el día y la noche */
+  cielo: boolean;
+  /** lluvia, nieve y viento */
+  clima: boolean;
+  /** dibujo sencillo, para teléfonos lentos */
+  liviano: boolean;
 }
 
 /** Lo que comparten la interfaz, las escenas y la nube. */
@@ -32,7 +40,7 @@ export const app = {
   avisos: new Emisor<AvisosApp>(),
   juego: null as unknown as Juego,
   motor: null as unknown as Phaser.Game,
-  ajustes: { musica: true, efectos: true, vibrar: true } as Ajustes,
+  ajustes: { musica: true, efectos: true, vibrar: true, cielo: true, clima: true, liviano: false } as Ajustes,
 };
 
 export const suena = (id: string) => app.avisos.emitir('sonido', id);

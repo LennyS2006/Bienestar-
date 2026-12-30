@@ -2,15 +2,14 @@ import Phaser from 'phaser';
 import { REGIONES } from '../datos/misiones';
 import { ANCHO, LARGO, type Batalla } from '../nucleo/batalla';
 import { azar } from '../nucleo/util';
+import { app } from '../app';
 import { Combate } from './combate';
 import { fuenteCifras } from './fabricar';
 import { ponPieza } from './hojas';
-import { Suelo } from './suelo';
+import { Piso } from './piso';
 
 const H = 64 * Math.SQRT2, V = 32 * Math.SQRT2;
 const FONDO = [0xb99a63, 0xc9b37c, 0xb9cfdc];
-/** un velo sobre el suelo, para que resalten quienes pelean */
-const VELO = [0xdcc3a4, 0xf0dfc4, 0xdfe8f0];
 
 /**
  * El campo de una misión. La batalla avanza de abajo hacia arriba con el teléfono parado
@@ -20,6 +19,7 @@ export class Campo extends Phaser.Scene {
   b!: Batalla;
   combate!: Combate;
   margen = { arriba: 0, abajo: 0 };
+  private piso!: Piso;
   private parado = true;
   private adornos: Phaser.GameObjects.Image[] = [];
   private avisaLista!: () => void;
@@ -51,22 +51,20 @@ export class Campo extends Phaser.Scene {
 
   create() {
     fuenteCifras(this);
+    app.avisos.emitir('ambiente', {});
     const region = this.b.mision!.region, reg = REGIONES[region];
     this.cameras.main.setBackgroundColor(FONDO[region]);
     this.parado = this.scale.height > this.scale.width;
-    const r = azar(this.b.mision!.nombre.length * 977 + region);
-    const suelo = new Suelo(this, 4200);
-    for (let s = -40; s <= 40; s++) for (let y = -40; y <= 40; y++) {
-      const x = s + y;
-      const u = x + y, v = x - y;
-      if (Math.abs(u) > 27 || Math.abs(v) > 40) continue;
-      const m = Math.sin(x * 0.55 + region) + Math.cos(y * 0.6 - x * 0.18) + r() * 0.5;
-      suelo.pon(m > 1.35 ? reg.mezcla : reg.suelo, x, y, VELO[region]);
-    }
+    const n = this.b.mision!.nombre.length * 7 + region;
+    const tipo = (x: number, y: number) => {
+      const m = Math.sin(x * 0.42 + n) + Math.cos(y * 0.47 - x * 0.18 + n * 0.3) + Math.sin((x + y) * 0.21 + n * 1.7) * 0.6;
+      return m > 1.25 ? reg.mezcla : reg.suelo;
+    };
+    this.piso = new Piso(this, { x0: -40, y0: -40, w: 80, h: 80, mar: false, tipo, niebla: () => 0 }, { velo: 0.6 });
     this.combate = new Combate(this, this.b, { punto: this.punto });
     this.acomodar();
     this.scale.on('resize', this.acomodar, this);
-    this.events.once('shutdown', () => { this.scale.off('resize', this.acomodar, this); this.combate.destruir(); });
+    this.events.once('shutdown', () => { this.scale.off('resize', this.acomodar, this); this.combate.destruir(); this.piso.destruir(); });
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
       if (p.getDistance() > 24 * (window.devicePixelRatio || 1)) return;
       const c = this.cameras.main;
@@ -135,5 +133,6 @@ export class Campo extends Phaser.Scene {
     dt = Math.min(dt, 120);
     this.combate.actualizar(dt);
     if (!this.combate.pausa) this.seguir(dt);
+    this.piso.actualizar(dt);
   }
 }
