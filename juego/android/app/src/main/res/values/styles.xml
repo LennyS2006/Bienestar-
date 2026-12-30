@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="AppTheme" parent="Theme.AppCompat.NoActionBar">
+        <item name="colorPrimary">@color/barro</item>
+        <item name="colorPrimaryDark">@color/barro</item>
+        <item name="colorAccent">@color/mostaza</item>
+    </style>
+
+    <!-- Mientras se juega -->
+    <style name="AppTheme.NoActionBar" parent="AppTheme">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:windowBackground">@color/barro</item>
+    </style>
+
+    <!-- Portada, mientras arranca -->
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/barro</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/arranque</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+    </style>
+</resources>

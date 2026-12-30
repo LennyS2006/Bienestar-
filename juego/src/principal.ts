@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import './interfaz/estilo.css';
-import { engancharAndroid } from './android';
+import { engancharAndroid, quitarPortada } from './android';
 import { app } from './app';
 import { nombreAldea } from './datos/nombres';
 import { Aldea } from './escena/aldea';
@@ -46,6 +46,7 @@ function crearMotor(): Phaser.Game {
 }
 
 async function arrancar(): Promise<void> {
+  quitarPortada();
   const carga = document.getElementById('carga')!;
   const tubo = carga.querySelector<HTMLElement>('.tubo i')!;
   app.juego = await cargar();

@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -p . && vite build",
     "test": "vitest run",
-    "balance": "node herramientas/correr.mjs ./herramientas/balance.ts"
+    "reglas": "npx --yes firebase-tools@15 emulators:exec --only firestore --project demo-barro \"vitest run pruebas/reglas.test.ts\"",
+    "balance": "node herramientas/correr.mjs ./herramientas/balance.ts",
+    "android": "npm run build && cap sync android"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.1",
@@ -15,6 +17,7 @@
     "@capacitor/core": "^9.2.1",
     "@capacitor/haptics": "^9.0.0",
     "@capacitor/preferences": "^9.0.3",
+    "@capacitor/share": "^9.0.3",
     "@capacitor/splash-screen": "^9.0.3",
     "@fontsource-variable/nunito-sans": "^6.0.1",
     "@fontsource/grandstander": "^6.0.1",

@@ -1,3 +1,4 @@
+import { comparte } from '../android';
 import { app, avisar, intentar, suena } from '../app';
 import { aldeaDeNana } from '../datos/aldea_nana';
 import { nombreAldea } from '../datos/nombres';
@@ -75,7 +76,7 @@ async function recoger(ui: Interfaz): Promise<void> {
 
 async function compartir(): Promise<void> {
   const texto = `Visita mi aldea en Barro y Brasa. Mi código es ${nube.codigo}`;
-  if (navigator.share) { await navigator.share({ text: texto }).catch(() => {}); return; }
+  if (await comparte(texto)) return;
   try { await navigator.clipboard.writeText(nube.codigo!); avisar('Código copiado', 'bien'); } catch { avisar(`Tu código es ${nube.codigo}`); }
 }
 
