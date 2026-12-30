@@ -6,13 +6,14 @@ Se puede jugar entero sin internet y sin Firebase. La nube agrega tres cosas: co
 
 ## Qué trae
 
-- **La aldea.** 29 construcciones con cinco niveles que van cambiando de aspecto, y 40 adornos. Hay día y noche, lluvia, nieve, vecinos y animales.
-- **La campaña.** Seis regiones con cuatro batallas y un jefe cada una. Los jefes avisan dónde van a golpear, para que muevas a tu gente. Después sigue la Grieta Honda, que no termina.
+- **La aldea.** Una isla de 48 por 48 casillas que se abre de a parcelas, con 29 construcciones de cinco niveles que van cambiando de aspecto y 40 adornos. Hay día y noche, lluvia, nieve, vecinos y animales.
+- **La campaña.** Seis regiones con cuatro batallas y un jefe cada una. Cada batalla es una isla con bosque y caminos: tu gente desembarca en la playa y hay que llevarla hasta la aldea de los Resecos, con guardias y una carreta perdida en el medio. Después sigue la Grieta Honda, que no termina.
+- **Campamentos.** Cada tanto unos Resecos se instalan al lado de la aldea y se llevan una parte de las cosechas, hasta que lleves a tu gente a sacarlos.
 - **Fortalezas.** Doce para tomar. Tú eliges quién baja, dónde y cuándo.
 - **Desafíos amistosos.** Contra las aldeas de otras personas o tres rivales nuevos cada día, con seis ligas. Nadie pierde nada de lo que construyó.
 - **Dragones.** Once especies. Cinco solo nacen al juntar dos adultos en el Nidal.
 - **Héroes.** Cuatro, cada uno con su poder.
-- **Metas.** 36 encargos, 30 logros de tres estrellas y tareas nuevas cada día.
+- **Metas.** 37 encargos, 31 logros de tres estrellas y tareas nuevas cada día.
 
 ## Instalarlo en un teléfono
 
@@ -58,7 +59,7 @@ npm run dev         # abre el juego en el navegador
 npm test            # reglas del juego, batallas, música y formato de la nube
 npm run reglas      # prueba las reglas de Firestore en el emulador (necesita Java 21)
 npm run balance     # simula cientos de batallas y muestra qué ejército gana cada misión
-npm run balance 8 crater    # solo una región, 8 veces cada batalla; «fuerte» mide las fortalezas
+npm run balance 8 crater    # solo una región, 8 veces cada batalla; «fuerte» mide las fortalezas y «campamento», los campamentos
 npm run android     # pasa el juego al proyecto de Android
 ```
 
@@ -72,6 +73,7 @@ Cuando cambia la parte de Android, GitHub instala la app en teléfonos emulados 
 | `src/datos` | Edificios, tropas, misiones, fortalezas, encargos, logros, nombres y música. Aquí se cambian precios, tiempos y textos |
 | `src/escena` | Lo que dibuja Phaser: la aldea, el campo de batalla, los asaltos, el cielo y el agua |
 | `src/interfaz` | Menús, paneles y ventanas |
+| `src/fluidez.ts` | Mide cada cuadro y baja la resolución en los teléfonos que van lentos |
 | `src/nube` | Firebase |
 | `android` | El proyecto de Android |
 

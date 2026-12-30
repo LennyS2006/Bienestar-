@@ -1,6 +1,10 @@
 /** Lo que se lee mientras carga el juego. */
 export const CONSEJOS: string[] = [
   'Los animales contestan si los tocas.',
+  'En una isla enemiga, toca el suelo y tu gente camina hasta ahí. Las flechas muestran por dónde seguir.',
+  'Los guardias no te ven de lejos. Llega con todos juntos.',
+  'En cada isla hay una carreta perdida. Está al final de un desvío.',
+  'Si unos Resecos acampan cerca, sácalos pronto: se llevan una parte de cada cosecha.',
   'Cuando el suelo se pone rojo, saca a tu gente de ahí.',
   'Un dragón con hambre no crece. Toca la burbuja de comida.',
   'En un asalto, rompe primero las torres que le tiran a los grupos.',

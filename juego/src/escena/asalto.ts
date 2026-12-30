@@ -98,8 +98,8 @@ export class Asalto extends Phaser.Scene {
   /** El acercamiento más lejano deja ver todo el lugar. */
   private medir() {
     const L = this.b.plano!.lado, W = this.scale.width, H = this.scale.height - this.margen.arriba - this.margen.abajo;
-    this.gestos.zoomMin = Phaser.Math.Clamp(Math.min(W / (L * 128 * 0.8), H / (L * 64 * 0.86)), 0.16, 1);
-    this.gestos.zoomMax = Math.max(1.5, this.gestos.zoomMin * 4);
+    this.gestos.zoomMin = Phaser.Math.Clamp(Math.min(W / (L * 128 * 0.8), H / (L * 64 * 0.86)), 0.08 / this.scale.zoom, 0.5 / this.scale.zoom);
+    this.gestos.zoomMax = Math.max(0.75 / this.scale.zoom, this.gestos.zoomMin * 4);
   }
 
   /** Aleja la cámara para mirar por dónde conviene entrar. */

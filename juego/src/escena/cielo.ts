@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DIBUJOS } from './hojas';
+import { acerca } from './iso';
 
 /** Un dibujo que puede alumbrar, humear o echar chispas. */
 export interface Fuente { img: Phaser.GameObjects.Image; dibujo: string; apagada?: boolean }
@@ -176,7 +177,7 @@ export class Cielo {
       this.ponTiempo('despejado', 110 + Math.random() * 170);
     }
     this.fuerza += ((cae && this.hasta > 0 ? 1 : 0) - this.fuerza) * Math.min(1, s * 0.45);
-    const t = this.e.time.now / 1000, menos = this.op.liviano ? 0.45 : 1, k = 1 / v.z;
+    const t = this.e.time.now / 1000, menos = this.op.liviano ? 0.45 : 1, k = 1 / acerca(this.e);
     // gotas, copos y hojas viven en la pantalla: al salir por abajo vuelven a entrar por arriba, en otro sitio
     const llueve = this.tiempo === 'lluvia' ? this.fuerza * menos : 0;
     this.cae(this.gotas, 'gota', 170 * llueve, (g, i, p) => {

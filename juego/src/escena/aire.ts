@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { acerca } from './iso';
 
 /** Un número entre 0 y 1 que siempre es el mismo para el mismo par. */
 const suerte = (a: number, b: number): number => { const s = Math.sin(a * 91.7 + b * 237.3) * 24634.6345; return s - Math.floor(s); };
@@ -44,7 +45,7 @@ export class Aire {
 
   actualizar(): void {
     const c = this.e.cameras.main, w = c.width / c.zoom, h = c.height / c.zoom, x0 = c.scrollX + (c.width - w) / 2, y0 = c.scrollY + (c.height - h) / 2;
-    const t = this.e.time.now / 1000, k = 1 / c.zoom;
+    const t = this.e.time.now / 1000, k = 1 / acerca(this.e);
     this.grupos.forEach(({ q, l }, g) => l.forEach((o, i) => {
       const f = 0.75 + 0.5 * suerte(i, g + 1), dir = Math.abs(q.vy) > Math.abs(q.vx);
       const n = (dir ? Math.abs(q.vy) : Math.abs(q.vx)) * t * f + ((i * 0.618034) % 1), v = n % 1, r = Math.floor(n);

@@ -184,7 +184,7 @@ export const FORTALEZAS: Fortaleza[] = [
     ],
   },
   {
-    id: 'fuerte-8', region: 3, nombre: 'El Laberinto Blanco', texto: 'Quien lo hizo tampoco sabe salir. Romper paredes no es trampa.', pide: 'salina-4', nivel: 9.5, guardias: [['salitroso', 6], ['pedrusco', 3]], cria: 'garzon', botin: { oro: 1700, piedra: 1300, madera: 1300, brasa: 12 }, xp: 440, laureles: 22,
+    id: 'fuerte-8', region: 3, nombre: 'El Laberinto Blanco', texto: 'Quien lo hizo tampoco sabe salir. Romper paredes no es trampa.', pide: 'salina-4', nivel: 15, guardias: [['salitroso', 6], ['pedrusco', 3]], cria: 'garzon', botin: { oro: 1700, piedra: 1300, madera: 1300, brasa: 12 }, xp: 440, laureles: 22,
     plano: [
       '..BB......HH......',
       '..BB..TT..HH...BB.',

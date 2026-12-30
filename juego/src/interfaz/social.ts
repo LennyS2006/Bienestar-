@@ -152,7 +152,7 @@ async function saludar(ui: Interfaz, v: Visita, clave: string): Promise<void> {
 let formulario: 'crear' | 'entrar' | null = null, ocupado = false;
 
 export function panelAjustes(ui: Interfaz): Panel {
-  const llave = (k: keyof Ajustes, texto: string, luego?: () => void) => h('label', { class: 'llave' }, h('span', null, texto), h('input', { type: 'checkbox', checked: app.ajustes[k], al: { change: (e) => { app.ajustes[k] = (e.target as HTMLInputElement).checked; suena('ajuste'); luego?.(); } } }));
+  const llave = (k: keyof Ajustes, texto: string, luego?: () => void) => h('label', { class: 'llave' }, h('span', null, texto), h('input', { type: 'checkbox', checked: app.ajustes[k], al: { change: (e) => { app.ajustes[k] = (e.target as HTMLInputElement).checked; if (k === 'liviano') app.ajustes.aMano = true; suena('ajuste'); luego?.(); } } }));
   formulario = null;
   return {
     titulo: 'Ajustes', icono: 'i_ajustes', clase: 'alto',

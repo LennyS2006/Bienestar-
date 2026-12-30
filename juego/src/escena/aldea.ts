@@ -19,7 +19,7 @@ import { Fauna } from './fauna';
 import { Gestos } from './gestos';
 import { DIBUJOS, ponPieza } from './hojas';
 import { Isla, NIEBLA, dibujoDe } from './isla';
-import { aCasillaX, aCasillaY, aPantallaX, aPantallaY, enPantalla } from './iso';
+import { aCasillaX, aCasillaY, aPantallaX, aPantallaY, acerca, enPantalla } from './iso';
 import { Obras } from './obras';
 import { Paseante } from './paseantes';
 import { Vivo } from './vivo';
@@ -402,7 +402,7 @@ export class Aldea extends Phaser.Scene {
 
   /** Un número que sube y se desvanece. */
   private sube(v: Vista, texto: string, icono: string, espera = 0) {
-    const k = Phaser.Math.Clamp(0.62 / this.gestos.zoom, 0.55, 1.5), y = Math.max(this.alto(v), v.img.y - 210);
+    const k = Phaser.Math.Clamp(0.62 / acerca(this), 0.55, 1.5), y = Math.max(this.alto(v), v.img.y - 210);
     const t = this.add.bitmapText(8 * k, 0, 'cifras', texto).setOrigin(0, 0.5).setScale(k), i = this.add.image(0, 0, 'iconos', icono).setScale(0.55 * k).setOrigin(1, 0.5);
     const c = this.add.container(v.img.x - t.width * k * 0.3, y, [i, t]).setDepth(980).setAlpha(espera ? 0 : 1);
     this.tweens.add({ targets: c, y: y - 90 * k, alpha: { from: 1, to: 0, ease: 'Expo.easeIn' }, delay: espera, duration: 1100, ease: 'Cubic.easeOut', onComplete: () => c.destroy() });
@@ -794,7 +794,8 @@ export class Aldea extends Phaser.Scene {
   // ------------------------------------------------------------ cada cuadro
 
   zoomBase(): number {
-    return Phaser.Math.Clamp(Math.min(this.scale.width, this.scale.height) / 1000, 0.42, 1.35);
+    const k = 1 / this.scale.zoom;
+    return Phaser.Math.Clamp(Math.min(this.scale.width, this.scale.height) / 1000, 0.21 * k, 0.675 * k);
   }
 
   private medir() {
@@ -842,7 +843,7 @@ export class Aldea extends Phaser.Scene {
     this.seg += dt;
     if (this.seg > 500) { this.seg = 0; this.pulso(); }
     if (this.sucio) this.rehacer();
-    const t = this.time.now / 1000, esc = Phaser.Math.Clamp(0.6 / this.gestos.zoom, 0.62, 1.5);
+    const t = this.time.now / 1000, esc = Phaser.Math.Clamp(0.6 / acerca(this), 0.62, 1.5);
     if (this.combate) { this.combate.actualizar(dt); this.obras?.actualizar(t, dt); this.compania?.actualizar(dt, this.combate.pausa); }
     else {
       const una = (l: [number, number][]) => (l.length ? l[Math.floor(Math.random() * l.length)] : null);

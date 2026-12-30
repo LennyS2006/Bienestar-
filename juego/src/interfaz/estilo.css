@@ -371,6 +371,7 @@ small { font-size: 13px; line-height: 1.3; }
 .ventana.gana h2 { font-size: 36px; }
 .ventana .acciones { justify-content: center; }
 .ventana .renglon { justify-content: center; }
+.botin { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 18px; }
 .botin .precio { gap: 8px 18px; justify-content: center; }
 .botin .cuanto b { font-size: 22px; }
 .botin-huevo { display: grid; justify-items: center; gap: 4px; font-weight: 700; }

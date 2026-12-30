@@ -18,6 +18,7 @@ import { croquis } from './croquis';
 import { boton, cuenta, dib, estrellas, h, hoy, precio, retrato } from './dom';
 import type { Interfaz } from './interfaz';
 import { botinPosible, resumenEnemigos } from './mapa';
+import { isleta } from './isleta';
 import { Planito } from './planito';
 
 const PRONOSTICOS: [number, string, string][] = [[0.99, 'Van con ventaja', 'bien'], [0.7, 'Pelea favorable', 'bien'], [0.35, 'Pelea pareja', 'medio'], [0.01, 'Muy difícil', 'mal'], [-1, 'Así no alcanza', 'mal']];
@@ -59,6 +60,12 @@ export class BatallaUI {
     };
   }
 
+  /** Lo que tapan las barras durante la pelea, según cómo esté el teléfono. */
+  margen(): { arriba: number; abajo: number } {
+    const k = 1 / app.motor.scale.zoom;
+    return { arriba: 74 * k, abajo: (innerWidth > innerHeight ? 92 : this.plano ? 190 : 150) * k };
+  }
+
   /** Elegir quiénes van. `id` es una misión, 'defensa', 'campamento', una fortaleza o 'desafio' (con su rival). */
   preparar(id: string, rival: Rival | null = null): void {
     const j = app.juego, f = fortalezaPorId(id), k = id === 'campamento' ? j.e.campamento : null, banda = k && bandaDe(k.grado, k.semilla), m = id === 'defensa' || k || f || rival ? null : misionPorId(id)!;
@@ -70,7 +77,7 @@ export class BatallaUI {
     this.heroes = j.heroesListos().sort((a, b) => Number(b === j.e.lider) - Number(a === j.e.lider) || j.e.heroes[b]!.nivel - j.e.heroes[a]!.nivel).slice(0, j.maxHeroes());
     const enemigos: [ResecoId | TropaId, number][] = plano ? plano.guardias : banda ? banda.guardias : m ? [...m.enemigos, ...(m.refuerzos ?? []).map(([, t, n]) => [t, n] as [ResecoId, number])] : oleadas(j.e.defensas).lista.flatMap((o) => o.grupo);
     const veces = j.e.estrellas[id] ?? 0, tomas = f ? j.e.asaltos[f.id] ?? 0 : 0, repite = rival !== null && j.desafiada(rival.clave, hoy());
-    const vista = plano && croquis(plano, rival?.j);
+    const vista = plano ? croquis(plano, rival?.j) : m && isleta(m);
     this.ui.abrir({
       titulo: plano?.nombre ?? m?.nombre ?? (banda ? 'Resecos acampando' : 'Defender la aldea'), icono: f ? 'i_fortaleza' : rival ? 'i_laurel' : m || banda ? 'i_ataque' : 'i_defensa', clase: 'alto preparar', alCerrar: () => { this.turno++; this.hilo?.postMessage(null); },
       cuerpo: () => {
@@ -165,20 +172,19 @@ export class BatallaUI {
     this.ui.raiz.append(cortina);
     suena(plano ? 'musica:asalto' : 'musica:batalla');
     await new Promise((r) => setTimeout(r, 260));
-    const s = app.motor.scene, k = 1 / app.motor.scale.zoom, ancha = innerWidth > innerHeight;
+    const s = app.motor.scene;
     try {
       soltarHojas(app.motor, b.tipos());
       if (!defensa && !this.rival) await Promise.all([cerca ? null : cargarSuelos(app.motor, Object.values(reg.texturas ?? {})), cargarFuerte(app.motor)]);
-      const margen = { arriba: 74 * k, abajo: (ancha ? 92 : plano ? 190 : 150) * k };
       if (cerca) {
-        this.ui.aldea.gestos.margen = margen;
+        this.ui.margenes();
         await this.ui.aldea.defender(b);
         this.combate = this.ui.aldea.combate;
       } else {
         s.sleep('Aldea');
         const c = plano ? this.ui.asalto : this.ui.campo;
         const creada = new Promise<void>((r) => c.events.once('create', () => r()));
-        c.margen = margen;
+        c.margen = this.margen();
         s.start(plano ? 'Asalto' : 'Campo', { b, aldea: this.rival?.j });
         await creada;
         await c.lista;

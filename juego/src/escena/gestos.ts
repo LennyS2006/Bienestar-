@@ -32,14 +32,31 @@ export class Gestos {
   private pellizco: { d: number; x: number; y: number } | null = null;
   private viaje: { x: number; y: number; z: number; t: number; dura: number; x0: number; y0: number; z0: number } | null = null;
 
+  /** píxeles de la página por píxel del lienzo cuando se tomaron estas medidas */
+  private lienzo: number;
+
   constructor(private readonly escena: Phaser.Scene, private readonly limite: Caja) {
-    const e = escena.input;
+    const e = escena.input, s = escena.scale;
+    this.lienzo = s.zoom;
+    s.on('resize', this.ajustar, this);
+    escena.events.once('shutdown', () => s.off('resize', this.ajustar, this));
     if (e.manager.pointers.length < 3) e.addPointer(1);
     e.on('pointerdown', this.baja, this);
     e.on('pointermove', this.mueve, this);
     e.on('pointerup', this.sube, this);
     e.on('pointerupoutside', this.sube, this);
     e.on('wheel', (p: Phaser.Input.Pointer, _o: unknown, _dx: number, dy: number) => { if (this.activos) this.acercar(Math.exp(-dy * 0.0012), p.x, p.y); });
+  }
+
+  /** Si cambió la resolución del lienzo, todo se mide de nuevo para que en la pantalla se vea igual. */
+  private ajustar() {
+    const f = this.lienzo / this.escena.scale.zoom, m = this.margen, v = this.viaje;
+    if (Math.abs(f - 1) < 1e-6) return;
+    this.lienzo = this.escena.scale.zoom;
+    this.zoom *= f; this.zoomMin *= f; this.zoomMax *= f;
+    m.arriba *= f; m.abajo *= f;
+    if (v) { v.z *= f; v.z0 *= f; }
+    this.soltar();
   }
 
   private get W() { return this.escena.scale.width; }

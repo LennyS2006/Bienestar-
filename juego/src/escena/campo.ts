@@ -80,7 +80,7 @@ export class Campo extends Phaser.Scene {
 
   private medir() {
     const L = this.q.lado, q = this.compania, { W, A } = q.pantalla;
-    this.gestos.zoomMin = Phaser.Math.Clamp(Math.min(W / (L * MEDIO_ANCHO * 1.7), A / (L * MEDIO_ALTO * 1.9)), 0.14, q.cerca);
+    this.gestos.zoomMin = Phaser.Math.Clamp(Math.min(W / (L * MEDIO_ANCHO * 1.7), A / (L * MEDIO_ALTO * 1.9)), 0.07 / this.scale.zoom, q.cerca);
     this.gestos.zoomMax = q.cerca * 1.9;
     if (q.vuelo > 0) this.gestos.irA((L * MEDIO_ANCHO * 2) / 2, 0, this.gestos.zoomMin, 0);
     else { q.seguir(0); this.gestos.actualizar(0); }

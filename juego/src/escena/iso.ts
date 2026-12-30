@@ -1,3 +1,4 @@
+import type Phaser from 'phaser';
 /** Proyección isométrica 2:1. Una casilla mide 128 × 64 píxeles del mundo. */
 export const MEDIO_ANCHO = 64;
 export const MEDIO_ALTO = 32;
@@ -25,3 +26,9 @@ export function rumbo(dx: number, dy: number, antes: number): number {
 }
 /** Un punto de la aldea en la pantalla, con el orden en que se dibuja. */
 export const enPantalla = (x: number, y: number) => ({ sx: aPantallaX(x, y), sy: aPantallaY(x, y), prof: x - y });
+
+/**
+ * Cuánto acerca la cámara, medido en la pantalla y no en el lienzo: así los globos, la lluvia y las hojas
+ * se ven del mismo tamaño aunque el juego baje la resolución. Con dos píxeles por punto da lo mismo que el zoom.
+ */
+export const acerca = (e: Phaser.Scene): number => e.cameras.main.zoom * e.scale.zoom * 2;

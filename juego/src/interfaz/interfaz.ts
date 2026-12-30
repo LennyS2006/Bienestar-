@@ -222,7 +222,14 @@ export class Interfaz {
 
   /** Dice a la cámara qué parte de la pantalla queda tapada. */
   margenes(): void {
-    const g = app.motor?.scene?.isActive('Aldea') && this.aldea.gestos;
+    const s = app.motor?.scene;
+    if (!s) return;
+    if (this.batalla.enCurso) {
+      const g = s.isActive('Aldea') ? this.aldea.gestos : s.isActive('Campo') ? this.campo.gestos : s.isActive('Asalto') ? this.asalto.gestos : null;
+      if (g) Object.assign(g.margen, this.batalla.margen());
+      return;
+    }
+    const g = s.isActive('Aldea') && this.aldea.gestos;
     if (!g) return;
     const k = 1 / app.motor.scale.zoom, ancha = innerWidth > innerHeight;
     const hoja = this.hoja && !ancha ? this.hoja.getBoundingClientRect().height : 0;

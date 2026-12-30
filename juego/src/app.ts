@@ -35,6 +35,8 @@ export interface Ajustes {
   clima: boolean;
   /** dibujo sencillo, para teléfonos lentos */
   liviano: boolean;
+  /** el dibujo sencillo ya se eligió a mano: el juego no lo cambia solo */
+  aMano: boolean;
 }
 
 /** Lo que comparten la interfaz, las escenas y la nube. */
@@ -42,7 +44,7 @@ export const app = {
   avisos: new Emisor<AvisosApp>(),
   juego: null as unknown as Juego,
   motor: null as unknown as Phaser.Game,
-  ajustes: { musica: true, efectos: true, vibrar: true, cielo: true, clima: true, liviano: false } as Ajustes,
+  ajustes: { musica: true, efectos: true, vibrar: true, cielo: true, clima: true, liviano: false, aMano: false } as Ajustes,
 };
 
 export const suena = (id: string) => app.avisos.emitir('sonido', id);

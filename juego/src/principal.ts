@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import './interfaz/estilo.css';
 import { engancharAndroid, quitarPortada } from './android';
-import { app, type Ajustes } from './app';
+import { app, avisar, suena, type Ajustes } from './app';
 import { CONSEJOS } from './datos/consejos';
 import { nombreAldea } from './datos/nombres';
 import { Aldea } from './escena/aldea';
@@ -9,6 +9,7 @@ import { Asalto } from './escena/asalto';
 import { Campo } from './escena/campo';
 import { ponMomento } from './escena/cielo';
 import { cargarLaminas } from './escena/fabricar';
+import { ESCALONES, Ritmo } from './fluidez';
 import { escribe, lee } from './guardado';
 import { h, hoy } from './interfaz/dom';
 import { Interfaz } from './interfaz/interfaz';
@@ -18,20 +19,49 @@ import type { Estado } from './nucleo/tipos';
 import { nube } from './nube/nube';
 import { sonido } from './sonido';
 
-const PARTIDA = 'barro-y-brasa', AJUSTES = 'barro-y-brasa:ajustes';
+const PARTIDA = 'barro-y-brasa', AJUSTES = 'barro-y-brasa:ajustes', PANTALLA = 'barro-y-brasa:pantalla';
 
 async function cargar(): Promise<Juego> {
   try {
     const a = JSON.parse((await lee(AJUSTES)) ?? '{}');
     for (const k of Object.keys(app.ajustes) as (keyof Ajustes)[]) if (typeof a[k] === 'boolean') app.ajustes[k] = a[k];
+    const p = JSON.parse((await lee(PANTALLA)) ?? '{}');
+    if (ESCALONES[p.escalon]) escalon = p.dia === hoy() ? p.escalon : Math.max(0, p.escalon - 1);
     const e = sanear(JSON.parse((await lee(PARTIDA)) ?? 'null'));
     if (e) return new Juego(e);
   } catch { /* no se pudo leer: se empieza otra */ }
   return new Juego(estadoInicial(Date.now()));
 }
 
+/** Cuánto se bajó la resolución para que el juego ande parejo en este teléfono. */
+let escalon = 0;
 /** Píxeles del lienzo por píxel de la página. Más de 2 no se nota y gasta batería. */
-const finura = () => Math.min(window.devicePixelRatio || 1, 2);
+const finura = () => { const p = window.devicePixelRatio || 1; return Math.max(Math.min(p, 2) * ESCALONES[escalon], Math.min(p, 0.75)); };
+/** Pone el lienzo del tamaño de la pantalla. `margenes` avisa qué parte tapan las barras. */
+function acomodar(motor: Phaser.Game, margenes?: () => void): void {
+  const z = finura(), s = motor.scale;
+  s.setZoom(1 / z);
+  margenes?.();
+  s.resize(Math.round(innerWidth * z), Math.round(innerHeight * z));
+  // cuando la escala es justo 1, Phaser no cambia el tamaño del lienzo en la página: al repetirla se corrige
+  s.setZoom(1 / z);
+}
+
+/** Va midiendo los cuadros y baja la resolución si hace falta. Mañana prueba de nuevo con un poco más. */
+function cuidarRitmo(motor: Phaser.Game, ui: Interfaz): Ritmo {
+  const ritmo = new Ritmo(escalon, (n) => {
+    escalon = n;
+    acomodar(motor, () => ui.margenes());
+    escribe(PANTALLA, JSON.stringify({ escalon, dia: hoy() }));
+  }, () => {
+    if (app.ajustes.liviano || app.ajustes.aMano) return;
+    app.ajustes.liviano = true;
+    suena('ajuste');
+    avisar('Puse el dibujo sencillo para que ande más parejo. Se cambia en Ajustes');
+  });
+  motor.events.on('prestep', () => ritmo.cuadro(motor.loop.rawDelta));
+  return ritmo;
+}
 
 function crearMotor(): Phaser.Game {
   const k = finura();
@@ -46,7 +76,6 @@ function crearMotor(): Phaser.Game {
     banner: false,
     autoFocus: false,
   });
-  addEventListener('resize', () => { const z = finura(); motor.scale.setZoom(1 / z); motor.scale.resize(Math.round(innerWidth * z), Math.round(innerHeight * z)); });
   return motor;
 }
 
@@ -69,6 +98,7 @@ async function arrancar(): Promise<void> {
   await lista;
 
   const ui = new Interfaz();
+  addEventListener('resize', () => acomodar(motor, () => ui.margenes()));
   let guardado = '';
   const guardar = () => { const t = JSON.stringify(app.juego.e); if (t !== guardado) { guardado = t; escribe(PARTIDA, t); } };
   const escuchar = () => { ui.conectar(); app.juego.avisos.en('cambio', () => nube.cambio()); };
@@ -94,6 +124,8 @@ async function arrancar(): Promise<void> {
     activa: (si) => { if (si === despierto) return; despierto = si; sonido.activa(si); if (si) { app.juego.revisar(); app.juego.prepararDia(hoy()); } else { guardar(); nube.despedida(); } },
   });
   if (import.meta.env.DEV || import.meta.env.VITE_EMULADOR) Object.assign(window, { app, ui, nube, ponMomento });
+  // mientras se programa, el dibujo no cambia solo
+  if (!import.meta.env.DEV || location.search.includes('ritmo')) { const r = cuidarRitmo(motor, ui); if (import.meta.env.DEV) Object.assign(window, { ritmo: r }); }
 
   void sonido.iniciar();
   await minimo;
