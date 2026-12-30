@@ -37,12 +37,13 @@ async function cargar(): Promise<Juego> {
 let escalon = 0;
 /** Píxeles del lienzo por píxel de la página. Más de 2 no se nota y gasta batería. */
 const finura = () => { const p = window.devicePixelRatio || 1; return Math.max(Math.min(p, 2) * ESCALONES[escalon], Math.min(p, 0.75)); };
-/** Pone el lienzo del tamaño de la pantalla. `margenes` avisa qué parte tapan las barras. */
+const escenario = document.getElementById('escenario')!;
+/** Pone el lienzo del tamaño del escenario. `margenes` avisa qué parte tapan las barras. */
 function acomodar(motor: Phaser.Game, margenes?: () => void): void {
   const z = finura(), s = motor.scale;
   s.setZoom(1 / z);
   margenes?.();
-  s.resize(Math.round(innerWidth * z), Math.round(innerHeight * z));
+  s.resize(Math.round(escenario.clientWidth * z), Math.round(escenario.clientHeight * z));
   // cuando la escala es justo 1, Phaser no cambia el tamaño del lienzo en la página: al repetirla se corrige
   s.setZoom(1 / z);
 }
@@ -69,7 +70,7 @@ function crearMotor(): Phaser.Game {
     type: Phaser.AUTO,
     parent: 'mundo',
     backgroundColor: '#3a8bc9',
-    scale: { mode: Phaser.Scale.NONE, width: Math.round(innerWidth * k), height: Math.round(innerHeight * k), zoom: 1 / k },
+    scale: { mode: Phaser.Scale.NONE, width: Math.round(escenario.clientWidth * k), height: Math.round(escenario.clientHeight * k), zoom: 1 / k },
     render: { antialias: true, powerPreference: 'high-performance', roundPixels: false, mipmapFilter: 'LINEAR_MIPMAP_LINEAR' },
     input: { activePointers: 3, windowEvents: false },
     audio: { noAudio: true },

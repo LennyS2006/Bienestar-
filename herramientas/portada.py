@@ -158,7 +158,8 @@ def al_juego(out):
     d = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
     for f in TAM:
         if not os.path.exists(f'{out}/{f}_gente.png'): continue
-        for n in ('cielo', 'aldea', 'dragon', 'gente'): im = Image.open(f'{out}/{f}_{n}.png'); im.save(f'{d}/juego/public/portada/{f}_{n}.webp', quality=74 if n == 'cielo' else 82, method=6)
+        # el juego es horizontal: la alta queda solo como lámina
+        for n in ('cielo', 'aldea', 'dragon', 'gente') if f == 'ancha' else (): im = Image.open(f'{out}/{f}_{n}.png'); im.save(f'{d}/juego/public/portada/{f}_{n}.webp', quality=74 if n == 'cielo' else 82, method=6)
         Image.open(f'{out}/{f}.png').convert('RGB').save(f'{d}/arte/portada_{f}.jpg', quality=88)
 
 if __name__ == '__main__':

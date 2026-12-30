@@ -2,6 +2,8 @@
 
 Un juego original de aldeas, dragones y batallas para teléfonos. Está hecho con [Phaser](https://phaser.io), guarda en la nube con [Firebase](https://firebase.google.com) y se empaqueta para Android con [Capacitor](https://capacitorjs.com). El arte sale de la carpeta [`arte/`](../arte) de este repositorio.
 
+El juego es horizontal. En Android la pantalla queda fija acostada, para cualquiera de los dos lados. En una página web vertical se dibuja girado en un teléfono y con forma horizontal en una computadora.
+
 Se puede jugar entero sin internet y sin Firebase. La nube agrega tres cosas: copia de la partida, cuentas para cambiar de teléfono y visitas entre personas.
 
 ## Qué trae
@@ -65,7 +67,7 @@ npm run android     # pasa el juego al proyecto de Android
 
 Después de `npm run android`, abre `juego/android` con Android Studio para probarlo en un teléfono conectado.
 
-Cuando cambia la parte de Android, GitHub instala la app en teléfonos emulados y la usa: toca los botones, la gira, la cierra, la vuelve a abrir y recupera una aldea desde la nube. Lo hace [`pruebas/android/probar.mjs`](pruebas/android/probar.mjs), que también sirve con un teléfono conectado por cable.
+Cuando cambia la parte de Android, GitHub instala la app en teléfonos emulados y la usa: toca los botones, revisa que siga horizontal aunque se gire el teléfono, pelea contra un campamento, la cierra, la vuelve a abrir y recupera una aldea desde la nube. Lo hace [`pruebas/android/probar.mjs`](pruebas/android/probar.mjs), que también sirve con un teléfono conectado por cable.
 
 | Carpeta | Contenido |
 | --- | --- |

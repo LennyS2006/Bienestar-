@@ -29,7 +29,7 @@ export function panelEncargos(ui: Interfaz, cual?: Vista): Panel {
 function encargos(ui: Interfaz): HTMLElement[] {
   const j = app.juego, l = j.encargosActivos();
   if (!l.length) return [h('p', { class: 'nota' }, 'Cumpliste todos los encargos de Nana Greda. Las grietas hondas te esperan en el mapa.')];
-  return [h('ul', { class: 'lista' }, l.map((q) => {
+  return [h('ul', { class: 'lista dos' }, l.map((q) => {
     const listo = j.cumplido(q);
     return h('li', { class: `encargo ${listo ? 'listo' : ''}` }, h('strong', null, q.titulo), h('small', null, q.texto), barra(j.avance(q) / q.meta), h('div', { class: 'renglon' }, h('span', { class: 'junto' }, precio(q.premio, true, 18), q.huevo && h('span', { class: 'cuanto' }, dib(`${q.huevo}_huevo`, 26), h('b', null, 'un huevo'))),
       listo ? boton('Cobrar', () => ui.cobrar(q.id), { clase: 'chico verde' }) : boton('Ir', () => ui.ir(q), { clase: 'chico claro' })));
@@ -43,7 +43,7 @@ function hoy(ui: Interfaz): (HTMLElement | false)[] {
   return [
     h('section', { class: `defensa cofre ${listo ? 'listo' : ''} ${d.cofre ? 'apagada' : ''}` }, dib('i_cofre', 54), h('div', { class: 'medio' }, h('strong', null, 'Cofre del día'), h('small', null, d.cofre ? 'Ya lo abriste. Mañana hay otro.' : `Cobra las tres tareas para abrirlo. Llevas ${n} de ${d.tareas.length}.`), !d.cofre && precio(j.premioCofre(), true, 16)),
       listo && boton('Abrir', () => { const c = intentar(() => j.cobrarCofre()); if (c) { suena('cofre'); void ui.premio('El cofre del día', c); } }, { clase: 'chico' })),
-    h('ul', { class: 'lista' }, j.tareas().map((t) => {
+    h('ul', { class: 'lista dos' }, j.tareas().map((t) => {
       const v = j.avanceTarea(t), hecha = d.hechas.includes(t.id), esta = v >= t.meta && !hecha;
       return h('li', { class: `encargo ${esta ? 'listo' : ''} ${hecha ? 'hecho' : ''}` }, h('span', { class: 'junto' }, dib(t.icono, 28), h('strong', null, t.texto)), barra(v / t.meta), h('div', { class: 'renglon' }, precio(j.premioTarea(), true, 18),
         hecha ? h('b', null, 'Hecha') : esta ? boton('Cobrar', () => { const c = intentar(() => j.cobrarTarea(t.id)); if (c) { suena('moneda'); avisar(d.hechas.length >= d.tareas.length ? '¡Se puede abrir el cofre!' : 'Una tarea menos', 'bien'); } }, { clase: 'chico verde' }) : h('b', null, `${v} de ${t.meta}`)));
@@ -58,6 +58,6 @@ function logros(): HTMLElement[] {
   const total = l.reduce((s, q) => s + q.n, 0);
   l.sort((a, b) => Number(b.listo) - Number(a.listo) || Number(a.n > 2) - Number(b.n > 2) || b.v / b.meta - a.v / a.meta);
   return [h('p', { class: 'nota' }, `Tienes ${total} de ${LOGROS.length * 3} medallas. Los logros no vencen.`),
-    h('ul', { class: 'lista' }, l.map(({ q, n, meta, v, listo }) => h('li', { class: `linea logro ${listo ? 'lista-ya' : ''} ${n > 2 ? 'hecho' : ''}` }, dib(q.icono, 42, 46), h('div', { class: 'medio' }, h('strong', null, q.nombre), h('small', null, q.texto.replace('#', String(meta))), barra(v / meta)),
+    h('ul', { class: 'lista dos' }, l.map(({ q, n, meta, v, listo }) => h('li', { class: `linea logro ${listo ? 'lista-ya' : ''} ${n > 2 ? 'hecho' : ''}` }, dib(q.icono, 42, 46), h('div', { class: 'medio' }, h('strong', null, q.nombre), h('small', null, q.texto.replace('#', String(meta))), barra(v / meta)),
       h('div', { class: 'lado' }, estrellas(n, 15), listo ? boton('Cobrar', () => { const c = intentar(() => j.cobrarLogro(q.id)); if (c) { suena('logro'); avisar(`«${q.nombre}»: +${c.brasa} brasas`, 'bien'); } }, { clase: 'chico verde' }) : n > 2 ? h('small', null, 'Completo') : h('span', { class: 'cuanto' }, h('small', null, `${v}/${meta}`), dib('i_brasa', 16), h('b', null, String(PREMIO_LOGRO[n])))))))];
 }

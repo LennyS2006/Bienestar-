@@ -63,7 +63,7 @@ export class BatallaUI {
   /** Lo que tapan las barras durante la pelea, según cómo esté el teléfono. */
   margen(): { arriba: number; abajo: number } {
     const k = 1 / app.motor.scale.zoom;
-    return { arriba: 74 * k, abajo: (innerWidth > innerHeight ? 92 : this.plano ? 190 : 150) * k };
+    return { arriba: 74 * k, abajo: 92 * k };
   }
 
   /** Elegir quiénes van. `id` es una misión, 'defensa', 'campamento', una fortaleza o 'desafio' (con su rival). */
@@ -85,7 +85,7 @@ export class BatallaUI {
         const nadie = !Object.values(this.tropas).some(Boolean) && !this.dragones.length && !this.heroes.length;
         const quien = (Object.keys(j.e.heroes) as HeroeId[]);
         this.pronosticar(id);
-        return [
+        return [h('div', { class: 'columna' },
           h('p', { class: 'lema' }, f ? f.texto : rival ? 'Un desafío es amistoso: la otra aldea no pierde nada. Se gana más cuanto más llegue tu gente.' : m ? m.texto : banda ? 'Se instalaron al lado de la aldea y se llevan una parte de cada cosecha. Tu gente sale de la plaza y tú la llevas hasta ahí. Derriba también sus tiendas.' : 'La grieta se abre en la aldea. Tus torres y murallas también pelean. Si cae la Gran Tinaja, los Resecos se llevan una parte de lo guardado.'),
           vista,
           f ? h('div', { class: 'renglon' }, h('span', { class: 'junto' }, estrellas(tomas, 20), h('small', null, tomas ? 'Cada estrella nueva paga' : 'Hasta')), h('span', { class: 'junto' }, precio(botinPosible(f), true, 18), tomas < 3 && laureles(Math.round((f.laureles * (3 - tomas)) / 3), 18))) : null,
@@ -93,7 +93,8 @@ export class BatallaUI {
           m ? h('div', { class: 'renglon' }, h('span', { class: 'junto' }, veces ? estrellas(veces, 20) : null, h('small', null, veces ? 'Ya la ganaste: el premio es menor' : 'Premio')), h('span', { class: 'junto' }, precio(m.premio, true, 18), m.huevo && !veces ? h('span', { class: 'cuanto' }, dib(`${m.huevo}_huevo`, 26), h('b', null, 'un huevo')) : null)) : null,
           banda ? h('div', { class: 'renglon' }, h('small', null, 'Lo que tienen guardado'), precio(banda.premio, true, 18)) : null,
           f ? h('div', { class: 'fila-fotos' }, this.resumenObras(plano!)) : null,
-          h('h3', null, rival ? 'Quiénes la cuidan' : f ? 'Guardias' : m ? `Enemigos en ${REGIONES[m.region].nombre}` : banda ? 'Quiénes son' : 'Vienen en oleadas'), resumenEnemigos(enemigos),
+          h('h3', null, rival ? 'Quiénes la cuidan' : f ? 'Guardias' : m ? `Enemigos en ${REGIONES[m.region].nombre}` : banda ? 'Quiénes son' : 'Vienen en oleadas'), resumenEnemigos(enemigos)),
+        h('div', { class: 'columna' },
           h('h3', null, 'Quiénes van'),
           !hay.length && !listos.length && !quien.length ? h('p', { class: 'nota' }, 'No hay nadie listo. Entrena tropas en el cuartel.') : null,
           h('ul', { class: 'van' }, quien.map((q) => {
@@ -107,7 +108,7 @@ export class BatallaUI {
             const pon = (v: number) => { this.tropas[t] = Math.max(0, Math.min(max, v)); suena('paso'); this.ui.refrescar(true); };
             return h('li', { class: n ? '' : 'queda' }, retrato(t, 54), h('strong', null, TROPAS[t].nombre), h('div', { class: 'cantidad' }, h('button', { type: 'button', 'aria-label': `Quitar ${TROPAS[t].nombre}`, al: { click: () => pon(n - 1) } }, '−'), h('b', null, `${n}/${max}`), h('button', { type: 'button', 'aria-label': `Agregar ${TROPAS[t].nombre}`, al: { click: () => pon(n + 1) } }, '+')));
           }), cansados.map((d) => h('li', { class: 'queda' }, retrato(`${d.especie}_adulto`, 54), h('strong', null, DRAGONES[d.especie].nombre), h('small', null, j.ocupado(d) ?? ['Descansa ', cuenta(d.descansa!)])))),
-          h('footer', { class: 'pie' }, h('p', { class: 'pronostico', id: 'pronostico' }, h('small', null, 'Pronóstico'), h('b', null, nadie ? '—' : 'Calculando…')), boton(f ? '¡Al asalto!' : rival ? '¡A jugar!' : '¡A pelear!', () => void this.empezar(id), { clase: 'grande', no: nadie ? 'Elige quiénes van' : null })),
+          h('footer', { class: 'pie' }, h('p', { class: 'pronostico', id: 'pronostico' }, h('small', null, 'Pronóstico'), h('b', null, nadie ? '—' : 'Calculando…')), boton(f ? '¡Al asalto!' : rival ? '¡A jugar!' : '¡A pelear!', () => void this.empezar(id), { clase: 'grande', no: nadie ? 'Elige quiénes van' : null }))),
         ];
       },
     });

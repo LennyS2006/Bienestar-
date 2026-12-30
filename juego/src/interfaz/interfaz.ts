@@ -231,9 +231,8 @@ export class Interfaz {
     }
     const g = s.isActive('Aldea') && this.aldea.gestos;
     if (!g) return;
-    const k = 1 / app.motor.scale.zoom, ancha = innerWidth > innerHeight;
-    const hoja = this.hoja && !ancha ? this.hoja.getBoundingClientRect().height : 0;
-    g.margen = { arriba: 90 * k, abajo: Math.max(hoja, 96) * k };
+    const k = 1 / app.motor.scale.zoom, hoja = this.hoja;
+    g.margen = { arriba: 54 * k, abajo: (hoja ? 0 : 70) * k, der: (hoja?.offsetWidth ?? 0) * k };
   }
 
   // ------------------------------------------------------------ paneles
@@ -270,11 +269,15 @@ export class Interfaz {
 
   private pintarPanel(): void {
     if (!this.panel || !this.hoja) return;
-    const c = this.hoja.querySelector<HTMLElement>('.cuerpo')!, y = c.scrollTop, x = c.querySelector('.pestanas')?.scrollLeft ?? 0;
-    c.replaceChildren(...this.panel.cuerpo().flat().filter((n): n is Node => n instanceof Node));
+    const c = this.hoja.querySelector<HTMLElement>('.cuerpo')!, y = c.scrollTop, columnas = [...c.querySelectorAll('.columna')].map((e) => e.scrollTop);
+    const antes = this.hoja.querySelector(':scope > .pestanas'), tx = antes?.scrollLeft ?? 0, ty = antes?.scrollTop ?? 0;
+    const nodos = this.panel.cuerpo().flat().filter((n): n is Node => n instanceof Node), p = nodos[0] instanceof HTMLElement && nodos[0].classList.contains('pestanas') ? nodos.shift() as HTMLElement : null;
+    antes?.remove();
+    this.hoja.classList.toggle('con-pestanas', Boolean(p));
+    if (p) { c.before(p); p.scrollLeft = tx; p.scrollTop = ty; }
+    c.replaceChildren(...nodos);
     c.scrollTop = y;
-    const p = c.querySelector('.pestanas');
-    if (p) p.scrollLeft = x;
+    c.querySelectorAll('.columna').forEach((e, i) => { e.scrollTop = columnas[i] ?? 0; });
   }
 
   /** Lleva el panel abierto al principio. */
@@ -429,7 +432,7 @@ export class Interfaz {
   private async regalo(): Promise<void> {
     const j = app.juego, dia = hoy(), n = j.regaloPendiente(dia);
     if (!n) return;
-    const si = await this.ventana('Regalo de hoy', [h('ol', { class: 'dias' }, Array.from({ length: 7 }, (_, i) => h('li', { class: i + 1 < n ? 'pasado' : i + 1 === n ? 'hoy' : '' }, h('small', null, `Día ${i + 1}`), precio(j.premioDia(i + 1), true, 18)))), h('p', { class: 'nota' }, 'Vuelve mañana para el siguiente. Si faltas un día, la cuenta empieza otra vez.')], [{ texto: 'Tomar', clase: 'verde' }]);
+    const si = await this.ventana('Regalo de hoy', [h('ol', { class: 'dias' }, Array.from({ length: 7 }, (_, i) => h('li', { class: i + 1 < n ? 'pasado' : i + 1 === n ? 'hoy' : '' }, h('small', null, `Día ${i + 1}`), precio(j.premioDia(i + 1), true, 18)))), h('p', { class: 'nota' }, 'Vuelve mañana para el siguiente. Si faltas un día, la cuenta empieza otra vez.')], [{ texto: 'Tomar', clase: 'verde' }], 'regalo');
     if (si !== 0) return;
     if (intentar(() => j.tomarRegalo(dia))) suena('cofre');
   }

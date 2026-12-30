@@ -12,8 +12,8 @@ export class Gestos {
   zoom = 1;
   zoomMin = 0.4;
   zoomMax = 2;
-  /** alto en píxeles que tapan las barras de arriba y abajo */
-  margen = { arriba: 0, abajo: 0 };
+  /** píxeles que tapan las barras de arriba y abajo, y el panel de la derecha */
+  margen: { arriba: number; abajo: number; der?: number } = { arriba: 0, abajo: 0 };
   activos = true;
   /** milisegundos con el dedo quieto para que cuente como «mantener» */
   espera = 420;
@@ -54,7 +54,7 @@ export class Gestos {
     if (Math.abs(f - 1) < 1e-6) return;
     this.lienzo = this.escena.scale.zoom;
     this.zoom *= f; this.zoomMin *= f; this.zoomMax *= f;
-    m.arriba *= f; m.abajo *= f;
+    m.arriba *= f; m.abajo *= f; m.der = (m.der ?? 0) * f;
     if (v) { v.z *= f; v.z0 *= f; }
     this.soltar();
   }
@@ -82,10 +82,11 @@ export class Gestos {
 
   irA(x: number, y: number, zoom = this.zoom, dura = 450) {
     this.vx = this.vy = 0;
-    // el centro visible no es el de la pantalla: abajo suele haber un panel
+    // el centro visible no es el de la pantalla: suele haber un panel a la derecha
     const z = Phaser.Math.Clamp(zoom, this.zoomMin, this.zoomMax);
     const dy = (this.margen.abajo - this.margen.arriba) / 2 / z;
-    this.viaje = { x, y: y + dy, z, t: 0, dura, x0: this.x, y0: this.y, z0: this.zoom };
+    const dx = (this.margen.der ?? 0) / 2 / z;
+    this.viaje = { x: x + dx, y: y + dy, z, t: 0, dura, x0: this.x, y0: this.y, z0: this.zoom };
     if (!dura) this.actualizar(1);
   }
 

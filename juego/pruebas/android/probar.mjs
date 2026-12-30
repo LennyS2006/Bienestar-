@@ -1,15 +1,16 @@
 /**
  * Instala el APK en un Android conectado (o emulado), lo abre y lo usa como lo usaría una persona.
  *
- *   node pruebas/android/probar.mjs RUTA.apk [completa|portada|viejo|nube]
+ *   node pruebas/android/probar.mjs RUTA.apk [completa|campo|portada|viejo|nube]
  *
  * completa  versión de prueba: entra al WebView y revisa el juego por dentro
+ * campo     abre una partida de la versión anterior, espera el campamento, lleva a la tropa y pelea, todo tocando
  * portada   versión para la tienda, que no deja entrar: solo mira que abra y que no falle
  * viejo     teléfono con un WebView demasiado antiguo: tiene que explicar cómo actualizarlo
  * nube      versión armada con VITE_EMULADOR=127.0.0.1: cuenta y copia contra el emulador de Firebase de esta máquina
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 const [, , apk, modo = 'completa'] = process.argv;
 const APP = 'com.barroybrasa.juego';
@@ -26,14 +27,14 @@ try { ({ default: sharp } = await import('sharp')); } catch { /* sin sharp no ha
 const captura = () => execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 28 });
 /** Parte de la mitad de abajo de la pantalla, de 0 a 1, del color del papel: el cartel de bienvenida. La portada y la carga no tienen nada así. */
 async function cartel() {
-  const d = await sharp(captura()).resize(60, 120, { fit: 'fill' }).extract({ left: 0, top: 60, width: 60, height: 60 }).removeAlpha().raw().toBuffer();
+  const d = await sharp(captura()).resize(120, 60, { fit: 'fill' }).extract({ left: 0, top: 30, width: 120, height: 30 }).removeAlpha().raw().toBuffer();
   let n = 0;
   for (let i = 0; i < d.length; i += 3) if (d[i] > 235 && d[i + 1] > 222 && d[i + 2] > 195 && d[i] - d[i + 2] > 10) n++;
   return n / (d.length / 3);
 }
 /** Si en la pantalla hay letras claras y nada oscuro: la página de aviso, y no la portada con el dragón. */
 async function seLeeElAviso() {
-  const d = await sharp(captura()).resize(240, 480, { fit: 'fill' }).removeAlpha().raw().toBuffer();
+  const d = await sharp(captura()).resize(480, 240, { fit: 'fill' }).removeAlpha().raw().toBuffer();
   let claro = 0, oscuro = 0;
   for (let i = 0; i < d.length; i += 3) { if (Math.min(d[i], d[i + 1], d[i + 2]) > 150) claro++; if (Math.max(d[i], d[i + 1], d[i + 2]) < 75) oscuro++; }
   return claro > 700 && oscuro < 250;
@@ -98,6 +99,51 @@ async function toca(v, sel) {
 
 async function hasta(v, codigo, s = 30) { for (let i = 0; i < s * 2; i++) { if (await v.mira(codigo)) return true; await espera(500); } return false; }
 
+/** El juego es horizontal: así tiene que verse siempre, ocupando toda la pantalla. */
+const ACOSTADO = 'innerWidth > innerHeight && Math.abs(document.querySelector("canvas").getBoundingClientRect().width - innerWidth) < 2';
+const cuadros = (v) => v.mira(`new Promise((r) => { let n = 0; const t = performance.now(); const f = () => { n++; performance.now() - t < 3000 ? requestAnimationFrame(f) : r(Math.round(n / 3)); }; requestAnimationFrame(f); })`);
+const hay = (sel) => `Boolean(document.querySelector(${JSON.stringify(sel)}))`;
+/** Cierra los diálogos que haya, tocándolos. */
+async function calla(v) { for (let i = 0; i < 14 && (await v.mira(hay('.velo.bajo'))); i++) await toca(v, '.velo.bajo'); }
+
+/** Una partida de la versión anterior, con la isla chica: se abre entera, llega un campamento y la tropa va a sacarlo. */
+async function probarCampamento() {
+  const vieja = JSON.parse(readFileSync(new URL('./partida-vieja.json', import.meta.url), 'utf8')), clave = 'barro-y-brasa';
+  const guardada = (codigo) => `Capacitor.nativePromise('Preferences', 'get', { key: '${clave}' }).then((r) => { const e = JSON.parse(r.value ?? '{}'); return ${codigo}; })`;
+  const cuenta = (e) => ['choza', 'huerta', 'cuartel', 'horno', 'muralla', 'fuente'].map((t) => e.piezas.filter((q) => q.t === t).length).join();
+  let v = await entrar(), puesta = false;
+  if (!(await listo(v))) throw new Error('el juego no terminó de cargar');
+  // la app guarda la suya cada tanto: se cambia y se cierra enseguida
+  for (let i = 0; i < 4 && !puesta; i++) {
+    await v.mira(`Capacitor.nativePromise('Preferences', 'set', { key: '${clave}', value: ${JSON.stringify(JSON.stringify(vieja))} })`);
+    await espera(500); v.cierra(); sh(`am force-stop ${APP}`); await espera(800); abre();
+    v = await entrar();
+    if (!(await listo(v))) throw new Error('la partida de antes no terminó de cargar');
+    puesta = JSON.stringify((await partida(v))?.nombre) === JSON.stringify(vieja.nombre);
+  }
+  await hasta(v, guardada('e.version === 2'), 40);
+  const nueva = await partida(v);
+  paso('abre la partida de la versión anterior con todo lo construido', puesta && nueva.version === 2 && cuenta(nueva) === cuenta(vieja), `${vieja.piezas.length} piezas antes, ${nueva?.piezas?.length} ahora`);
+
+  console.log('  cuadros por segundo al empezar:', await cuadros(v));
+  let llego = false;
+  for (let i = 0; i < 100 && !llego; i++) { await calla(v); llego = await v.mira(`${hay('.suelto.campamento')} && !${hay('.velo')}`); if (!llego) await espera(1000); }
+  paso('unos Resecos acampan cerca de la aldea', llego); await foto('campamento');
+  console.log('  después de acomodarse:', JSON.stringify(await v.mira(`({ pantalla: localStorage.getItem('barro-y-brasa:pantalla'), lienzo: document.querySelector('canvas').width + ' × ' + document.querySelector('canvas').height, ajustes: JSON.parse(localStorage.getItem('barro-y-brasa:ajustes') ?? '{}') })`)), 'cuadros por segundo:', await cuadros(v));
+
+  paso('se abre el panel para ir a sacarlos', (await toca(v, '.suelto.campamento')) && (await hasta(v, hay('.hoja.preparar .pie .boton')))); await espera(1500); await foto('preparar');
+  await toca(v, '.hoja.preparar .pie .boton');
+  paso('empieza la marcha', await hasta(v, hay('.hud-batalla'))); await espera(2500); await calla(v);
+  for (const n of [1, 2]) { const boton = `.hud-batalla .junto .interruptor:nth-child(${n})`; if (!(await v.mira(hay(`${boton}.activo`)))) { await toca(v, boton); await hasta(v, hay(`${boton}.activo`), 10); } }
+  await espera(5000); await foto('marcha'); console.log('  cuadros por segundo en la pelea:', await cuadros(v));
+  let fin = false;
+  for (let i = 0; i < 24 && !fin; i++) { fin = await hasta(v, hay('.ventana'), 10); if (i === 1 && !fin) await foto('pelea'); }
+  paso('la pelea termina', fin, fin ? await v.mira(`document.querySelector('.ventana h2')?.textContent`) : ''); await espera(1200); await foto('resultado');
+  await toca(v, '.ventana .boton');
+  paso('el campamento se va', await hasta(v, guardada('!e.campamento && e.cuenta.campamento === 1'), 40)); await calla(v); await foto('final');
+  v.cierra();
+}
+
 /** Cuenta, copia y recuperación de la aldea desde la app. */
 async function probarNube() {
   const correo = 'prueba@example.com', clave = 'barro-de-prueba';
@@ -107,6 +153,11 @@ async function probarNube() {
   let v = await nueva();
   paso('la app se conecta con Firebase', await hasta(v, conectada), await v.mira('nube.situacion'));
   await v.mira(`(() => { const j = app.juego; j.e.encargos = ['cosecha', 'choza', 'barro']; while (j.nivel < 4) j.e.xp += 50; j.e.brasa = 77; j.avisos.emitir('cambio'); })()`);
+  // con el teclado abierto queda poco alto: el renglón que se escribe tiene que seguir a la vista
+  await calla(v); await toca(v, '.ajustes'); await v.mira(`[...document.querySelectorAll('.hoja .boton')].find((b) => b.textContent.includes('Crear cuenta'))?.click()`); await espera(700);
+  await v.mira(`document.getElementById('cuenta-correo')?.scrollIntoView({ block: 'center' })`); await toca(v, '#cuenta-correo'); await espera(3500); sh('input text hola'); await espera(1500); await foto('teclado');
+  console.log('  con el teclado:', JSON.stringify(await v.mira(`(() => { const e = document.activeElement, r = e.getBoundingClientRect(); return { campo: e.id, escrito: e.value, arriba: Math.round(r.top), abajo: Math.round(r.bottom), alto: innerHeight, aLaVista: Math.round(visualViewport.height) }; })()`)));
+  sh('input keyevent 4'); await espera(900); await v.mira('ui.cerrar()');
   await v.mira(`nube.crearCuenta('${correo}', '${clave}')`);
   const uid = await v.mira('nube.uid'), nombre = await v.mira('app.juego.e.nombre.join()');
   paso('crea la cuenta y copia la partida', JSON.parse((await enLaNube(uid))?.datos?.stringValue ?? '{}').brasa === 77);
@@ -155,6 +206,8 @@ try {
     paso('la app sigue al frente', alFrente());
   } else if (modo === 'nube') {
     await probarNube();
+  } else if (modo === 'campo') {
+    await probarCampamento();
   } else {
     let v = await entrar();
     if (modo === 'viejo') {
@@ -168,19 +221,22 @@ try {
       paso('termina de cargar', true, `${Math.round(await v.mira('performance.now()'))} ms desde que abrió la página`);
       await espera(2500); await foto('bienvenida');
       console.log('  página:', JSON.stringify(await v.mira(`({ plataforma: Capacitor.getPlatform(), navegador: navigator.userAgent.match(/Chrome\\/\\d+/)?.[0], ancho: innerWidth, alto: innerHeight, dpr: devicePixelRatio, bordes: ['top', 'right', 'bottom', 'left'].map((l) => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;height:env(safe-area-inset-' + l + ', 0px)'; document.body.append(d); const h = d.getBoundingClientRect().height; d.remove(); return h; }), lienzo: (({ width, height }) => [width, height])(document.querySelector('canvas')), enLinea: navigator.onLine })`)));
-      console.log('  cuadros por segundo:', await v.mira(`new Promise((r) => { let n = 0; const t = performance.now(); const f = () => { n++; performance.now() - t < 3000 ? requestAnimationFrame(f) : r(Math.round(n / 3)); }; requestAnimationFrame(f); })`));
+      console.log('  cuadros por segundo:', await cuadros(v));
       paso('el sonido se puede leer', await v.mira(`fetch('recursos/sonido.mp3').then((r) => r.arrayBuffer()).then((b) => new OfflineAudioContext(1, 1, 48000).decodeAudioData(b)).then((x) => x.duration > 60)`));
       for (let i = 0; i < 6 && (await v.mira(`Boolean(document.querySelector('.velo'))`)); i++) { await toca(v, '.velo'); }
       paso('el diálogo de bienvenida se cierra al tocar', !(await v.mira(`Boolean(document.querySelector('.velo'))`)));
       await foto('aldea');
-      paso('se abre el panel de construir', (await toca(v, '[data-id=construir]')) && (await v.mira(`Boolean(document.querySelector('.hoja'))`)));
+      paso('se abre el panel de construir', (await toca(v, '[data-id=construir]')) && (await hasta(v, hay('.hoja'), 10)));
       await foto('construir');
-      sh('input keyevent 4'); await espera(900);
-      paso('el botón atrás cierra el panel', !(await v.mira(`Boolean(document.querySelector('.hoja'))`)) && alFrente());
-      sh('settings put system accelerometer_rotation 0'); sh('settings put system user_rotation 1'); await espera(3500);
-      const giro = await v.mira('[innerWidth, innerHeight, document.querySelector("canvas").getBoundingClientRect().width]');
-      paso('se acomoda al girar el teléfono', giro[0] > giro[1] && Math.abs(giro[2] - giro[0]) < 2, giro.join(' × ')); await foto('acostado');
-      sh('settings put system user_rotation 0'); await espera(2500);
+      sh('input keyevent 4');
+      paso('el botón atrás cierra el panel', (await hasta(v, `!${hay('.hoja')}`, 10)) && alFrente());
+      paso('el juego se ve horizontal', await v.mira(ACOSTADO), await v.mira('innerWidth + " × " + innerHeight'));
+      sh('settings put system accelerometer_rotation 0');
+      for (const [r, como] of [[1, 'acostado'], [3, 'acostado para el otro lado'], [0, 'parado']]) {
+        sh(`settings put system user_rotation ${r}`); await espera(2500);
+        paso(`sigue horizontal con el teléfono ${como}`, await hasta(v, ACOSTADO, 10), await v.mira('innerWidth + " × " + innerHeight'));
+      }
+      await foto('parado'); console.log('  cuadros por segundo después de acomodarse:', await cuadros(v), await v.mira(`localStorage.getItem('barro-y-brasa:pantalla')`));
       sh('input keyevent 4'); await espera(1500);
       paso('atrás sin nada abierto deja la app en segundo plano', !alFrente());
       abre(); await espera(1500);

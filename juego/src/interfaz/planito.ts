@@ -20,7 +20,7 @@ export class Planito {
     }
     g.putImageData(img, 0, 0);
     this.nodo = h('canvas', { class: 'planito', width: W, height: H, role: 'img', 'aria-label': 'Mapa del lugar', al: { click: (e: Event) => {
-      const c = this.nodo.getBoundingClientRect(), p = e as MouseEvent, u = ((p.clientX - c.left) / c.width) * 2 * L, v = ((p.clientY - c.top) / c.height - 0.5) * 2 * L;
+      const p = e as MouseEvent, u = (p.offsetX / this.nodo.clientWidth) * 2 * L, v = (p.offsetY / this.nodo.clientHeight - 0.5) * 2 * L;
       alTocar((u + v) / 2, (u - v) / 2);
     } } }) as HTMLCanvasElement;
     this.pintar();
