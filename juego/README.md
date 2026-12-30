@@ -1,0 +1,109 @@
+# Barro y Brasa, el juego
+
+Un juego original de aldeas, dragones y batallas para teléfonos. Está hecho con [Phaser](https://phaser.io), guarda en la nube con [Firebase](https://firebase.google.com) y se empaqueta para Android con [Capacitor](https://capacitorjs.com). El arte sale de la carpeta [`arte/`](../arte) de este repositorio.
+
+Se puede jugar entero sin internet y sin Firebase. La nube agrega tres cosas: copia de la partida, cuentas para cambiar de teléfono y visitas entre personas.
+
+## Instalarlo en un teléfono
+
+Cada cambio que se sube a GitHub arma la app solo:
+
+1. En la pestaña **Actions** del repositorio, abre la última ejecución de **Android**.
+2. Abajo, en **Artifacts**, baja `barro-y-brasa.apk`. Hay que tener la sesión de GitHub iniciada.
+3. Ábrelo en el teléfono y acepta instalar una app de origen desconocido.
+
+Funciona desde Android 8. Si Android dice que la app «no se instaló», borra la versión anterior y prueba otra vez. Pasa cuando cambia la firma de prueba, y borrar la app borra la partida que no esté en la nube.
+
+## Conectar Firebase
+
+1. Crea un proyecto en la [consola de Firebase](https://console.firebase.google.com). El plan gratuito alcanza para empezar.
+2. **Authentication → Método de acceso:** activa **Anónimo** y **Correo electrónico/contraseña**.
+3. **Firestore Database → Crear base de datos:** elige la región más cercana a quienes van a jugar, porque no se puede cambiar después. Empieza en modo de producción.
+4. **Firestore Database → Reglas:** borra lo que haya, pega el contenido de [`firestore.rules`](firestore.rules) y publica. Sin este paso el juego no puede guardar.
+5. **Configuración del proyecto → Tus apps:** agrega una app **web** (también para Android: el juego usa esa conexión) y copia los datos de `firebaseConfig` en [`src/nube/config.ts`](src/nube/config.ts).
+
+Esos datos no son secretos, porque viajan dentro de la app. Lo que protege las partidas son las reglas. Lo que nunca debe subirse es una clave de cuenta de servicio (un JSON con `private_key`); este juego no la necesita.
+
+**Cuánto alcanza gratis.** Firestore regala 20 000 escrituras y 50 000 lecturas por día ([precios](https://firebase.google.com/pricing)). El juego copia la partida cada dos minutos y solo si cambió, así que son unas 60 escrituras por hora de juego de cada persona. Si se acaba la cuota, el juego sigue andando y guarda en el teléfono.
+
+## Qué se guarda y dónde
+
+| Dónde | Qué | Quién lo ve |
+| --- | --- | --- |
+| En el teléfono | La partida completa, cada 8 segundos | Solo esa persona |
+| `partidas/{uid}` | Copia de la partida, con un número que sube de a uno | Solo su dueño |
+| `aldeas/{uid}` | Nombre, nivel, encanto y la forma de la aldea | Quien tenga sesión |
+| `aldeas/{uid}/regalos` | Un regalo por vecino y por día | El dueño de la aldea |
+
+Los nombres de las aldeas se eligen de una lista, así nadie puede escribir insultos ni datos personales. Desde **Ajustes** se puede borrar la cuenta con todo lo que guarda.
+
+## Trabajar en el juego
+
+Hace falta Node 24.
+
+```
+cd juego
+npm install
+npm run dev         # abre el juego en el navegador
+npm test            # reglas del juego, batallas, música y formato de la nube
+npm run reglas      # prueba las reglas de Firestore en el emulador (necesita Java 21)
+npm run balance     # simula cientos de batallas y muestra qué ejército gana cada misión
+npm run android     # pasa el juego al proyecto de Android
+```
+
+Después de `npm run android`, abre `juego/android` con Android Studio para probarlo en un teléfono conectado.
+
+| Carpeta | Contenido |
+| --- | --- |
+| `src/nucleo` | Las reglas, sin pantalla: aldea, economía, dragones y batallas |
+| `src/datos` | Edificios, tropas, misiones, encargos, nombres y música. Aquí se cambian precios, tiempos y textos |
+| `src/escena` | Lo que dibuja Phaser: la aldea y el campo de batalla |
+| `src/interfaz` | Menús, paneles y ventanas |
+| `src/nube` | Firebase |
+| `android` | El proyecto de Android |
+
+La música y los efectos los hace [`herramientas/sonido.py`](../herramientas/sonido.py) con cuentas, sin grabaciones. El ícono sale de [`herramientas/icono.py`](../herramientas/icono.py).
+
+## Publicarlo en Google Play
+
+1. **Haz tu llave de firma** y guárdala fuera del repositorio, con una copia. Los archivos `*.jks` y `key.properties` ya están en `.gitignore`.
+
+   ```
+   cd juego/android
+   keytool -genkeypair -keystore app/tienda.jks -alias tienda -keyalg RSA -keysize 2048 -validity 10000
+   ```
+
+2. Crea `juego/android/key.properties`:
+
+   ```
+   storeFile=tienda.jks
+   storePassword=…
+   keyAlias=tienda
+   keyPassword=…
+   ```
+
+3. **Arma el paquete.** El número tiene que subir en cada versión:
+
+   ```
+   cd juego && npm run android && cd android
+   BARRO_VERSION=2 ./gradlew bundleRelease
+   ```
+
+   Queda en `app/build/outputs/bundle/release/app-release.aab`.
+
+Antes de enviarlo, ten en cuenta:
+
+- El identificador `com.barroybrasa.juego` no se puede cambiar una vez publicado. Está en `capacitor.config.ts` y en `android/app/build.gradle`.
+- Las cuentas personales nuevas tienen que hacer una [prueba cerrada con 12 personas durante 14 días](https://support.google.com/googleplay/android-developer/answer/14151465).
+- Google pide una política de privacidad y, como el juego tiene cuentas, [una página web para pedir que se borren](https://support.google.com/googleplay/android-developer/answer/13327111). El borrado dentro de la app ya está.
+- Busca el nombre «Barro y Brasa» en el registro de marcas de tu país y en la tienda.
+
+## Límites de esta versión
+
+- El progreso se calcula en el teléfono. Las reglas impiden tocar partidas ajenas, pero alguien con conocimientos podría hacer trampa en la suya. Antes de agregar compras o competencias con premios, esos cálculos tienen que pasar a un servidor.
+- Las visitas no son en vivo: se ve la última copia de la aldea del vecino.
+- No hay compras ni anuncios.
+
+## Licencias
+
+Phaser y Capacitor usan la licencia MIT; Firebase, Apache 2.0; las letras Grandstander y Nunito Sans, la SIL Open Font License. Los avisos están en **Ajustes → Licencias** dentro del juego.

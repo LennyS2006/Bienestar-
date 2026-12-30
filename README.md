@@ -1,6 +1,8 @@
 # Barro y Brasa
 
-Paquete de arte original para un juego móvil de aldea isométrica con dragones.
+Un juego original de aldeas y dragones para Android, y el paquete de arte con el que está hecho.
+
+**El juego está en [`juego/`](juego).** Ahí se explica cómo instalarlo, conectarlo a Firebase y publicarlo. Lo que sigue es la guía del arte.
 
 ![Aldea de ejemplo hecha con las piezas del paquete](arte/aldea.jpg)
 

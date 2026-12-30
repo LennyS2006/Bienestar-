@@ -90,9 +90,12 @@ jobs:
         env:
           IMAGEN: system-images;android-${{ matrix.api }};google_apis;x86_64
         run: |
+          export PATH=$PATH:$ANDROID_HOME/platform-tools ANDROID_AVD_HOME=$HOME/avd
+          echo $ANDROID_HOME/platform-tools >> $GITHUB_PATH
+          mkdir -p $ANDROID_AVD_HOME
           T=$ANDROID_HOME/cmdline-tools/latest/bin
-          $T/sdkmanager --install emulator "$IMAGEN" < /dev/null | tail -3
-          echo no | $T/avdmanager create avd -n prueba -k "$IMAGEN" -d pixel_5
+          $T/sdkmanager --install emulator "$IMAGEN" < /dev/null > sdk.log || { tail -5 sdk.log; exit 1; }
+          echo no | $T/avdmanager create avd -n prueba -k "$IMAGEN" -d pixel_5 > /dev/null
           nohup $ANDROID_HOME/emulator/emulator -avd prueba -no-window -no-audio -no-boot-anim -no-snapshot -memory 3072 -gpu swiftshader_indirect > emulador.log 2>&1 &
           timeout 240 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done; input keyevent 82'
       - run: npm install --no-save --prefix juego sharp@0.34 2>&1 | tail -2
