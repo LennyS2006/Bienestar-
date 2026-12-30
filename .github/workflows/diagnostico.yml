@@ -17,9 +17,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { api: '37.2', arreglo: gl }
-          - { api: '37.0', arreglo: gl }
-          - { api: '36.1', arreglo: gl }
+          - { api: '37.2', arreglo: memoria, canal: 0, extra: '-feature GLDirectMem,GLDMA,GLDMA2' }
+          - { api: '37.2', arreglo: lectura, canal: 0, extra: '-feature ReadColorBufferDma,GLReadColorBufferDma' }
+          - { api: '37.2', arreglo: nuevo, canal: 3, extra: '' }
+          - { api: '36.1', arreglo: nuevo, canal: 3, extra: '' }
+          - { api: '37.0', arreglo: memoria, canal: 0, extra: '-feature GLDirectMem,GLDMA,GLDMA2' }
     name: Android ${{ matrix.api }} ${{ matrix.arreglo }}
     steps:
       - uses: actions/checkout@v7
@@ -46,19 +48,18 @@ jobs:
           echo $ANDROID_HOME/platform-tools >> $GITHUB_PATH
           mkdir -p $ANDROID_AVD_HOME
           T=$ANDROID_HOME/cmdline-tools/latest/bin
-          $T/sdkmanager --install emulator "$IMAGEN" < /dev/null > sdk.log || { tail -5 sdk.log; exit 1; }
+          E=$ANDROID_HOME/emulator
+          grep Revision $E/source.properties || true
+          $T/sdkmanager --channel=${{ matrix.canal }} --install emulator "$IMAGEN" < /dev/null > sdk.log || { tail -5 sdk.log; exit 1; }
+          grep Revision $E/source.properties
+          grep -iE 'dma|directmem|colorbuffer' $E/lib/advancedFeatures*.ini $ANDROID_HOME/system-images/*/*/*/advancedFeatures.ini | head -30 || true
+          for l in $(grep -rlai 'color_buffer_dma\|ColorBufferDma' $E/lib64 $E/qemu/linux-x86_64 2> /dev/null | head -5); do echo "$l"; strings -a $l | grep -iE 'color_?buffer_?dma' | sort -u | head -8; done
           echo no | $T/avdmanager create avd -n prueba -k "$IMAGEN" -d pixel_5 > /dev/null
           sed -i '/^disk.dataPartition.size/d' $ANDROID_AVD_HOME/prueba.avd/config.ini
           echo 'disk.dataPartition.size=6G' >> $ANDROID_AVD_HOME/prueba.avd/config.ini
-          nohup $ANDROID_HOME/emulator/emulator -avd prueba -no-window -no-audio -no-boot-anim -no-snapshot -memory 4096 -gpu swiftshader_indirect ${{ matrix.arreglo == 'sinvulkan' && '-feature -Vulkan' || '' }} > emulador.log 2>&1 &
-          adb wait-for-device
-          for i in $(seq 60); do [ "$(adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
-          for i in $(seq 20); do adb root 2>&1 | grep -E 'restarting|already' && break; sleep 2; done
-          sleep 3; adb wait-for-device
-          adb shell 'id -u; setprop debug.renderengine.backend skiaglthreaded; setprop debug.hwui.renderer skiagl; stop; sleep 2; start; getprop debug.renderengine.backend'
-          sleep 10
-          timeout 240 adb wait-for-device shell 'n=0; while [ $n -lt 5 ]; do if [ "$(getprop sys.boot_completed)" = 1 ] && [ "$(am get-started-user-state 0 2> /dev/null)" = RUNNING_UNLOCKED ] && service check window | grep -q ": found"; then n=$((n+1)); else n=0; fi; sleep 2; done; input keyevent 82'
+          nohup $E/emulator -avd prueba -no-window -no-audio -no-boot-anim -no-snapshot -memory 4096 -gpu swiftshader_indirect ${{ matrix.extra }} > emulador.log 2>&1 &
+          timeout 180 adb wait-for-device shell 'n=0; while [ $n -lt 5 ]; do if [ "$(getprop sys.boot_completed)" = 1 ] && [ "$(am get-started-user-state 0 2> /dev/null)" = RUNNING_UNLOCKED ] && service check window | grep -q ": found"; then n=$((n+1)); else n=0; fi; sleep 2; done; input keyevent 82'
       - run: npm install --no-save --prefix juego sharp@0.34 2>&1 | tail -2
       - run: node juego/pruebas/android/probar.mjs apk/app-debug.apk completa
       - if: always()
-        run: grep -iE "gpu|vulkan|render|gles|swift|lava" emulador.log | head -30; adb logcat -d -v brief | grep -iE "surfaceflinger.*(F/|abort)|F/libc|FATAL EXCEPTION" | head -20; adb logcat -b crash -d -v brief | grep -A12 "Abort message" | head -40
+        run: grep -iE "version|feature|unknown|gpu|selected" emulador.log | head -30; adb logcat -d -v brief | grep -iE "surfaceflinger.*(F/|abort)|F/libc|FATAL EXCEPTION" | head -20; adb logcat -b crash -d -v brief | grep -A12 "Abort message" | head -40
