@@ -1,0 +1,367 @@
+import { app, avisar, intentar, suena } from '../app';
+import type { Encargo } from '../datos/encargos';
+import { nombreAldea } from '../datos/nombres';
+import { DRAGONES } from '../datos/tropas';
+import type { Aldea } from '../escena/aldea';
+import type { Campo } from '../escena/campo';
+import { RECURSOS, type Costo, type Pieza } from '../nucleo/tipos';
+import { corto } from '../nucleo/util';
+import { BatallaUI } from './batalla';
+import { ICONO, barra, boton, dib, estrellas, h, hoy, latido, precio, retrato } from './dom';
+import { abrirEn, nombreDe, panelConstruir, panelDragones, panelEncargos, panelMapa, panelParcela, panelPieza, panelTropas } from './paneles';
+import { panelAjustes, panelVecinos } from './social';
+
+export interface Panel {
+  titulo: string;
+  icono?: string;
+  clase?: string;
+  pieza?: number;
+  cuerpo: () => (Node | false | null | undefined | (Node | false)[])[];
+  alCerrar?: () => void;
+}
+
+/** Todo lo que no es el mundo: barras, paneles, avisos y diálogos. Es HTML encima del lienzo. */
+export class Interfaz {
+  readonly raiz = document.getElementById('interfaz')!;
+  readonly batalla = new BatallaUI(this);
+  private panel: Panel | null = null;
+  private hoja: HTMLElement | null = null;
+  private hud!: HTMLElement;
+  private avisos = h('div', { class: 'avisos', role: 'status', 'aria-live': 'polite' });
+  private barraModo = h('div', { class: 'modo oculta' });
+  private dedo = false;
+  private pendiente = false;
+  private antes: Partial<Record<string, number>> = {};
+  private dialogando = false;
+
+  constructor() {
+    this.raiz.append(this.barraModo, this.avisos);
+    this.armarHud();
+    // no se rehace un panel con el dedo apoyado: se perdería el toque
+    addEventListener('pointerdown', () => { this.dedo = true; }, true);
+    for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => { setTimeout(() => { this.dedo = false; if (this.pendiente) this.refrescar(); }, 60); }, true);
+
+    const a = app.avisos;
+    a.en('aviso', ({ texto, tipo }) => this.aviso(texto, tipo));
+    a.en('tocaPieza', (p) => { if (p) this.abrir(panelPieza(this, p.id)); else this.cerrar(); });
+    a.en('tocaParcela', (i) => { const no = app.juego.porQueNoAmpliar(i); if (app.juego.parcelaVecina(i)) this.abrir(panelParcela(this, i)); else if (no) avisar(no); });
+    a.en('tocaDragon', (d) => { if ((d.hambre ?? 0) <= app.juego.ahora() && !app.juego.porQueNoAlimentar(d)) { intentar(() => app.juego.alimentar(d.id)); suena('come'); } else this.abrir(panelDragones(this, d.id)); });
+    a.en('colocando', (c) => {
+      if (!c) { this.modo(null); return; }
+      this.modo([h('p', null, h('strong', null, nombreDe(c.t)), h('small', { class: c.no ? 'falta' : '' }, c.no ?? (c.moviendo ? 'Arrástralo a su nuevo lugar' : 'Arrástralo hasta donde quieras'))), h('div', { class: 'acciones' }, boton('Cancelar', () => this.aldea.cancelar(), { clase: 'claro' }), boton(c.moviendo ? 'Dejar aquí' : 'Construir aquí', () => this.aldea.confirmar(), { clase: 'verde', no: c.no }))]);
+    });
+    a.en('pincel', (t) => { if (t) this.modo([h('p', null, h('strong', null, t === 'goma' ? 'Quitar' : nombreDe(t)), h('small', null, t === 'goma' ? 'Toca adornos, cercas o murallas' : 'Arrastra el dedo para ponerlo. Con dos dedos mueves el mapa')), h('div', { class: 'acciones' }, boton('Listo', () => this.aldea.cancelar(), { clase: 'verde' }))]); else this.modo(null); });
+
+    setInterval(() => { latido(this.raiz); this.pintarHud(); }, 500);
+  }
+
+  /** Escucha a la partida actual. Se llama de nuevo si se carga otra. */
+  conectar(): void {
+    const v = app.juego.avisos;
+    v.en('cambio', () => { this.pintarHud(); this.refrescar(); });
+    v.en('nivel', (n) => { this.aviso(`¡Nivel ${n}! Ganaste 5 brasas`, 'bien'); suena('nivel'); });
+    v.en('encargo', (q) => { suena('encargo'); this.aviso(`Encargo cumplido: ${q.titulo}`, 'bien'); });
+    v.en('dragon', ({ que, d }) => {
+      const n = DRAGONES[d.especie].nombre;
+      if (que === 'nace') { suena('nace'); void this.dialogo([`¡Nació ${n}! ${DRAGONES[d.especie].texto}`, ...this.unaVez('nace', ['Tiene hambre. Toca la burbuja de comida para alimentarlo: cuando coma seis veces será adulto y podrá pelear.'])]); }
+      if (que === 'crece') { suena('nace'); void this.dialogo([`¡${n} ya es adulto! En batalla puede usar «${DRAGONES[d.especie].soplo.nombre}». ${DRAGONES[d.especie].soplo.texto}`]); }
+      if (que === 'sube') { suena('nivel'); this.aviso(`${n} subió a nivel ${d.nivel}`, 'bien'); }
+    });
+    v.en('termina', (p) => this.alTerminar(p));
+    this.antes = {};
+    this.pintarHud();
+  }
+
+  get aldea(): Aldea {
+    return app.motor.scene.getScene('Aldea') as Aldea;
+  }
+
+  get campo(): Campo {
+    return app.motor.scene.getScene('Campo') as Campo;
+  }
+
+  // ------------------------------------------------------------ barras
+
+  private armarHud(): void {
+    const redondo = (id: string, icono: string, texto: string, fn: () => void) => h('button', { type: 'button', class: `medalla ${id}`, 'data-id': id, al: { click: () => { suena('toque'); fn(); } } }, h('span', { class: 'disco' }, dib(icono, id === 'construir' ? 44 : 34)), h('span', { class: 'rotulo' }, texto));
+    this.hud = h('div', { class: 'hud' },
+      h('header', { class: 'arriba' },
+        h('div', { class: 'quien' }, h('button', { type: 'button', class: 'nivel-aldea', 'aria-label': 'Ajustes', al: { click: () => { suena('toque'); this.abrir(panelAjustes(this)); } } }, dib('i_estrella', 42), h('b', { id: 'h-nivel' }, '1')), h('div', { class: 'nombre' }, h('strong', { id: 'h-nombre' }), h('span', { class: 'barra xp' }, h('i', { id: 'h-xp' }))),
+          h('span', { class: 'ficha-rec brasa', id: 'r-brasa' }, dib('i_brasa', 26), h('b')), h('button', { type: 'button', class: 'ajustes', 'aria-label': 'Ajustes', al: { click: () => { suena('toque'); this.abrir(panelAjustes(this)); } } }, dib('i_ajustes', 30))),
+        h('div', { class: 'recursos' }, RECURSOS.map((r) => h('span', { class: 'ficha-rec', id: `r-${r}` }, dib(ICONO[r], 24), h('b'))))),
+      h('div', { class: 'costado izq' }, h('button', { type: 'button', class: 'encargo-actual', id: 'h-encargo', al: { click: () => this.tocarEncargo() } })),
+      h('div', { class: 'costado der', id: 'h-lado' }),
+      h('nav', { class: 'muelle', 'aria-label': 'Menú' },
+        redondo('encargos', 'i_estrella', 'Encargos', () => this.abrir(panelEncargos(this))),
+        redondo('dragones', 'i_huevo', 'Dragones', () => this.abrir(panelDragones(this))),
+        redondo('construir', 'i_construir', 'Construir', () => this.abrir(panelConstruir(this))),
+        redondo('mapa', 'i_mapa', 'Mapa', () => this.abrir(panelMapa(this))),
+        redondo('vecinos', 'i_poblacion', 'Vecinos', () => this.abrir(panelVecinos(this)))));
+    this.raiz.prepend(this.hud);
+  }
+
+  private texto(id: string, t: string): void {
+    const e = document.getElementById(id);
+    if (e && e.textContent !== t) e.textContent = t;
+  }
+
+  pintarHud(): void {
+    const j = app.juego;
+    if (!j) return;
+    this.texto('h-nivel', String(j.nivel));
+    this.texto('h-nombre', nombreAldea(j.e.nombre));
+    document.getElementById('h-xp')!.style.transform = `scaleX(${j.avanceNivel.toFixed(3)})`;
+    const tope = j.guarda();
+    for (const r of [...RECURSOS, 'brasa'] as const) {
+      const n = r === 'brasa' ? j.e.brasa : j.e.rec[r], e = document.getElementById(`r-${r}`)!;
+      if (this.antes[r] === n) continue;
+      const sube = n > (this.antes[r] ?? n);
+      this.antes[r] = n;
+      e.querySelector('b')!.textContent = corto(n);
+      e.classList.toggle('lleno', r !== 'brasa' && n >= tope);
+      if (sube) { e.classList.remove('late'); void e.offsetWidth; e.classList.add('late'); }
+    }
+    document.getElementById('r-piedra')!.classList.toggle('oculta', j.tinaja < 2 && j.e.rec.piedra < 1);
+
+    const l = j.encargosActivos(), q = l.find((x) => j.cumplido(x)) ?? l[0], b = document.getElementById('h-encargo')!;
+    const firma = q ? `${q.id}:${j.avance(q)}` : '';
+    if (b.dataset.firma !== firma) {
+      b.dataset.firma = firma;
+      b.classList.toggle('oculta', !q);
+      if (q) { const listo = j.cumplido(q); b.classList.toggle('listo', listo); b.replaceChildren(dib('i_estrella', 26), h('span', null, h('strong', null, listo ? '¡Encargo cumplido!' : q.titulo), h('small', null, listo ? 'Toca para cobrar' : `${q.texto}${q.meta > 1 ? ` (${j.avance(q)}/${q.meta})` : ''}`))); }
+    }
+    const pend = l.filter((x) => j.cumplido(x)).length;
+    this.globo('encargos', pend);
+    const pide = j.e.dragones.filter((d) => d.fase !== 'huevo' && !j.porQueNoAlimentar(d)).length + (j.nidos() && Object.values(j.e.huevos).some(Boolean) && !j.e.dragones.some((d) => d.fase === 'huevo') ? 1 : 0);
+    this.globo('dragones', pide);
+    this.lado();
+  }
+
+  private globo(id: string, n: number): void {
+    const m = this.hud.querySelector<HTMLElement>(`[data-id=${id}]`)!;
+    let g = m.querySelector('.globo');
+    if (!n) { g?.remove(); return; }
+    if (!g) { g = h('span', { class: 'globo' }); m.append(g); }
+    if (g.textContent !== String(n)) g.textContent = String(n);
+  }
+
+  /** Botones que aparecen solo cuando hacen falta. */
+  private lado(): void {
+    const j = app.juego, caja = document.getElementById('h-lado')!;
+    const quiero: [string, string, string, () => void][] = [];
+    if (j.regaloPendiente(hoy()) && j.e.encargos.length >= 3) quiero.push(['regalo', 'i_cofre', 'Regalo', () => this.regalo()]);
+    if (!j.porQueNoDefender()) quiero.push(['grieta', 'i_defensa', 'Defender', () => this.prepararBatalla('defensa')]);
+    if (j.boteListo()) quiero.push(['bote', 'i_cofre', 'Bote', () => { const p = j.hechos('embarcadero')[0]; this.aldea.irA(p.id); this.abrir(panelPieza(this, p.id)); }]);
+    if (j.tiene('cuartel')) quiero.push(['tropas', 'i_ataque', `${j.cupoUsado()}/${j.cupo()}`, () => this.abrir(panelTropas(this))]);
+    if (app.motor?.scene?.isActive('Aldea') && this.aldea.maduras() >= 3) quiero.push(['cosecha', 'i_comida', 'Cosechar', () => this.aldea.cosecharTodo()]);
+    const firma = quiero.map(([id, , t]) => id + t).join('|');
+    if (caja.dataset.firma === firma) return;
+    caja.dataset.firma = firma;
+    caja.replaceChildren(...quiero.map(([id, icono, t, fn]) => h('button', { type: 'button', class: `suelto ${id}`, al: { click: () => { suena('toque'); fn(); } } }, dib(icono, 32), h('span', null, t))));
+  }
+
+  mostrarHud(si: boolean): void {
+    this.hud.classList.toggle('oculta', !si);
+  }
+
+  private modo(hijos: Node[] | null): void {
+    this.barraModo.classList.toggle('oculta', !hijos);
+    this.barraModo.replaceChildren(...(hijos ?? []));
+    this.mostrarHud(!hijos);
+    if (hijos) this.cerrar();
+    this.margenes();
+  }
+
+  /** Dice a la cámara qué parte de la pantalla queda tapada. */
+  margenes(): void {
+    const g = app.motor?.scene?.isActive('Aldea') && this.aldea.gestos;
+    if (!g) return;
+    const k = 1 / app.motor.scale.zoom, ancha = innerWidth > innerHeight;
+    const hoja = this.hoja && !ancha ? this.hoja.offsetHeight : 0;
+    g.margen = { arriba: 90 * k, abajo: Math.max(hoja, 96) * k };
+  }
+
+  // ------------------------------------------------------------ paneles
+
+  abrir(p: Panel): void {
+    this.panel?.alCerrar?.();
+    this.panel = p;
+    this.hoja?.remove();
+    const cuerpo = h('div', { class: 'cuerpo' });
+    this.hoja = h('section', { class: `hoja ${p.clase ?? ''}`, role: 'dialog', 'aria-label': p.titulo }, h('div', { class: 'greca' }), h('header', null, p.icono && dib(p.icono, 30), h('h2', null, p.titulo), h('button', { type: 'button', class: 'cerrar', 'aria-label': 'Cerrar', al: { click: () => { suena('cierra'); this.cerrar(); } } }, '×')), cuerpo);
+    this.raiz.insertBefore(this.hoja, this.avisos);
+    this.raiz.classList.add('con-hoja');
+    this.pintarPanel();
+    this.margenes();
+    if (p.pieza !== undefined) { this.aldea.senalar(null); this.aldea.irA(p.pieza); }
+  }
+
+  cerrar(): void {
+    if (!this.panel) return;
+    this.panel.alCerrar?.();
+    this.panel = null;
+    const v = this.hoja!;
+    this.hoja = null;
+    this.raiz.classList.remove('con-hoja');
+    v.classList.add('sale');
+    setTimeout(() => v.remove(), 200);
+    if (app.motor.scene.isActive('Aldea')) this.aldea.elegir(null);
+    this.margenes();
+  }
+
+  get abierto(): Panel | null {
+    return this.panel;
+  }
+
+  private pintarPanel(): void {
+    if (!this.panel || !this.hoja) return;
+    const c = this.hoja.querySelector<HTMLElement>('.cuerpo')!, y = c.scrollTop, x = c.querySelector('.pestanas')?.scrollLeft ?? 0;
+    c.replaceChildren(...this.panel.cuerpo().flat().filter((n): n is Node => n instanceof Node));
+    c.scrollTop = y;
+    const p = c.querySelector('.pestanas');
+    if (p) p.scrollLeft = x;
+  }
+
+  /** Rehace el panel abierto. Con `ya` no espera a que se levante el dedo. */
+  refrescar(ya = false): void {
+    if (!this.panel) { this.pendiente = false; return; }
+    if (this.dedo && !ya) { this.pendiente = true; return; }
+    this.pendiente = false;
+    this.pintarPanel();
+  }
+
+  // ------------------------------------------------------------ avisos y diálogos
+
+  aviso(texto: string, tipo?: 'bien' | 'mal'): void {
+    if ([...this.avisos.children].some((e) => e.textContent === texto)) return;
+    const e = h('p', { class: `aviso ${tipo ?? ''}` }, texto);
+    this.avisos.append(e);
+    while (this.avisos.children.length > 3) this.avisos.firstChild!.remove();
+    setTimeout(() => { e.classList.add('sale'); setTimeout(() => e.remove(), 250); }, 2200 + texto.length * 28);
+  }
+
+  /** Devuelve los textos solo la primera vez que se piden. */
+  unaVez(id: string, textos: string[]): string[] {
+    const c = app.juego.e.cuenta;
+    if (c[`dicho:${id}`]) return [];
+    c[`dicho:${id}`] = 1;
+    return textos;
+  }
+
+  /** Nana Greda habla. Se avanza tocando. */
+  async dialogo(lineas: string[], quien = 'curandera', nombre = 'Nana Greda'): Promise<void> {
+    if (!lineas.length) return;
+    while (this.dialogando) await new Promise((r) => setTimeout(r, 200));
+    this.dialogando = true;
+    const texto = h('p'), caja = h('button', { type: 'button', class: 'dialogo' }, retrato(quien, 104), h('span', { class: 'globo-texto' }, h('strong', null, nombre), texto, h('small', null, 'Toca para seguir')));
+    const velo = h('div', { class: 'velo bajo' }, caja);
+    this.raiz.append(velo);
+    for (const l of lineas) {
+      texto.textContent = l;
+      caja.classList.remove('entra');
+      void caja.offsetWidth;
+      caja.classList.add('entra');
+      suena('habla');
+      await new Promise<void>((r) => { const t = performance.now(); velo.onclick = () => { if (performance.now() - t > 250) r(); }; });
+    }
+    velo.remove();
+    this.dialogando = false;
+  }
+
+  /** Ventana al centro con botones. Devuelve el número del botón elegido, o −1. */
+  ventana(titulo: string, cuerpo: (Node | string)[], botones: { texto: string; clase?: string }[], clase = ''): Promise<number> {
+    return new Promise((listo) => {
+      const fin = (n: number) => { velo.remove(); listo(n); };
+      const velo = h('div', { class: 'velo', al: { click: (e) => { if (e.target === velo) fin(-1); } } }, h('section', { class: `ventana ${clase}`, role: 'alertdialog', 'aria-label': titulo }, h('div', { class: 'greca' }), h('h2', null, titulo), cuerpo, h('div', { class: 'acciones' }, botones.map((b, i) => boton(b.texto, () => fin(i), { clase: b.clase })))));
+      this.raiz.append(velo);
+    });
+  }
+
+  async premio(titulo: string, c: Costo, extra: Node[] = []): Promise<void> {
+    await this.ventana(titulo, [h('div', { class: 'botin' }, precio(c, true, 40)), ...extra], [{ texto: 'Qué bien', clase: 'verde' }], 'premio');
+  }
+
+  // ------------------------------------------------------------ encargos y guía
+
+  private tocarEncargo(): void {
+    const j = app.juego, l = j.encargosActivos(), q = l.find((x) => j.cumplido(x)) ?? l[0];
+    if (!q) return;
+    suena('toque');
+    if (j.cumplido(q)) this.cobrar(q.id);
+    else this.ir(q);
+  }
+
+  cobrar(id: string): void {
+    const j = app.juego, q = j.encargosActivos().find((x) => x.id === id);
+    const c = intentar(() => j.cobrarEncargo(id));
+    if (!c || !q) return;
+    suena('moneda');
+    const huevo = q.huevo ? h('div', { class: 'botin-huevo' }, dib(`${q.huevo}_huevo`, 110), h('p', null, `Un huevo de ${DRAGONES[q.huevo].nombre}. Ponlo en el horno.`)) : null;
+    void this.premio(q.titulo, c, huevo ? [huevo] : []).then(() => this.guiar());
+  }
+
+  /** Lleva a donde se cumple un encargo. */
+  ir(q: Encargo): void {
+    const j = app.juego;
+    this.cerrar();
+    const { pieza, construir, abrir } = q.ir;
+    if (abrir === 'mapa') { this.abrir(panelMapa(this)); return; }
+    if (abrir === 'dragones') { this.abrir(panelDragones(this)); return; }
+    if (abrir === 'defensa') { if (!j.tiene('torre_vigia')) { abrirEn('torre_vigia'); this.abrir(panelConstruir(this, 'torre_vigia')); } else this.abrir(panelMapa(this)); return; }
+    if (abrir === 'ampliar') { const i = [...Array(16).keys()].find((k) => j.parcelaVecina(k)); if (i !== undefined) this.abrir(panelParcela(this, i)); return; }
+    if (construir) {
+      const p = j.e.piezas.find((x) => x.t === construir && !j.esObstaculo(x));
+      const falta = q.cuenta.startsWith('hecho:') ? !p?.obra : !p;
+      if (falta) { abrirEn(construir); this.abrir(panelConstruir(this, construir)); } else this.abrir(panelPieza(this, p!.id));
+      return;
+    }
+    const p = pieza === '#obstaculo' ? this.aldea.obstaculoCercano() : j.e.piezas.find((x) => x.t === pieza);
+    if (!p) return;
+    if (pieza === 'huerta' || pieza === '#obstaculo') { this.aldea.irA(p.id); this.aldea.senalar(p.id); } else this.abrir(panelPieza(this, p.id));
+  }
+
+  /** Flecha sobre lo que toca hacer en los primeros encargos. */
+  guiar(): void {
+    const j = app.juego, q = j.encargosActivos()[0];
+    this.aldea.senalar(null);
+    if (q?.id === 'cosecha' && !j.cumplido(q)) { const p = j.e.piezas.find((x) => x.t === 'huerta'); if (p) this.aldea.senalar(p.id); }
+  }
+
+  private alTerminar(p: Pieza): void {
+    if (p.t === 'horno' && p.n === 1) void this.dialogo(this.unaVez('horno', ['¿Sientes ese calor? Hacía años que nadie encendía un horno en la isla.', 'Cobra el encargo: entre las cenizas quedó algo para ti.']));
+    if (p.t === 'cuartel' && p.n === 1) void this.dialogo(this.unaVez('cuartel', ['Bien pensado. Del otro lado del monte se oyen crujidos: son los Resecos.', 'Entrena algunos lanceros y abre el mapa cuando estén listos.']));
+    if (p.t === 'centro' && p.n === 2) void this.dialogo(this.unaVez('tinaja2', ['¡Mira qué tinaja! Ahora se pueden construir cantera, molino, torres y mucho más.', 'Pero también nos ven desde más lejos. De vez en cuando se abrirá una grieta cerca de la aldea: ten a tu gente preparada.']));
+    if (p.t === 'centro' && p.n === 3) void this.dialogo(this.unaVez('tinaja3', ['Nunca vi una tinaja tan grande. Con ella podemos hacer gólems y llamar a las magas.', 'La Cumbre Callada ya no parece tan lejos.']));
+  }
+
+  async bienvenida(): Promise<void> {
+    const l = this.unaVez('inicio', ['¡Al fin llega alguien! Soy Nana Greda. En esta isla hasta las casas son de barro.', 'Los Resecos se llevaron la lluvia y la gente se fue. Pero el barro se acuerda de quienes lo trabajan.', 'Empecemos por lo primero: la huerta está lista. Tócala para cosechar.']);
+    if (l.length) await this.dialogo(l);
+    this.guiar();
+  }
+
+  private async regalo(): Promise<void> {
+    const j = app.juego, dia = hoy(), n = j.regaloPendiente(dia);
+    if (!n) return;
+    const si = await this.ventana('Regalo de hoy', [h('ol', { class: 'dias' }, Array.from({ length: 7 }, (_, i) => h('li', { class: i + 1 < n ? 'pasado' : i + 1 === n ? 'hoy' : '' }, h('small', null, `Día ${i + 1}`), precio(j.premioDia(i + 1), true, 18)))), h('p', { class: 'nota' }, 'Vuelve mañana para el siguiente. Si faltas un día, la cuenta empieza otra vez.')], [{ texto: 'Tomar', clase: 'verde' }]);
+    if (si !== 0) return;
+    if (intentar(() => j.tomarRegalo(dia))) suena('cofre');
+  }
+
+  prepararBatalla(id: string): void {
+    this.batalla.preparar(id);
+  }
+
+  /** Botón atrás de Android. Devuelve false si no había nada que cerrar. */
+  atras(): boolean {
+    const velo = this.raiz.querySelector<HTMLElement>('.velo:not(.bajo)');
+    if (velo) { velo.click(); return true; }
+    if (this.raiz.querySelector('.velo.bajo')) { this.raiz.querySelector<HTMLElement>('.velo.bajo')!.click(); return true; }
+    if (this.batalla.enCurso) { this.batalla.salir(); return true; }
+    if (!this.barraModo.classList.contains('oculta')) { this.aldea.cancelar(); return true; }
+    if (this.panel) { this.cerrar(); return true; }
+    return false;
+  }
+}
+
+export { barra, estrellas };

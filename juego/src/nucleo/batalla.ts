@@ -252,6 +252,19 @@ export class Batalla {
     lista.forEach((o, i) => o.grupo.forEach(([tipo, n], k) => this.pendientes.push({ seg: o.seg, tipo, n, nivel, oleada: k ? undefined : i + 1 })));
   }
 
+  /** Todos los dibujos que pueden aparecer, incluidos los que llegan más tarde. */
+  tipos(): string[] {
+    const t = new Set(this.figuras.filter((f) => f.c.vel > 0).map((f) => f.tipo));
+    for (const p of this.pendientes) t.add(p.tipo);
+    for (const q of [...t]) if (q in RESECOS && RESECOS[q as ResecoId].llama) t.add(RESECOS[q as ResecoId].llama!.tipo);
+    return [...t];
+  }
+
+  /** Resecos que faltan vencer, contando los que todavía no llegan. */
+  faltan(): number {
+    return this.figuras.filter((f) => f.bando === 1 && f.vida > 0).length + this.pendientes.reduce((s, p) => s + p.n, 0);
+  }
+
   // ------------------------------------------------------------ órdenes
 
   /** Toda la gente va a un punto y, al llegar, vuelve a pelear por su cuenta. */

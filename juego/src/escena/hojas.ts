@@ -1,0 +1,64 @@
+import type Phaser from 'phaser';
+import recursos from '../datos/recursos.json';
+
+export type Accion = 'camina' | 'vuelo' | 'ataca';
+export interface Dibujo {
+  nombre: string;
+  casillas: number[];
+  tam: number[];
+  ancla: number[];
+  anim?: Partial<Record<Accion, { cuadro: number[]; ancla: number[]; fps: number }>>;
+}
+export const DIBUJOS = recursos.piezas as Record<string, Dibujo>;
+export const CUADROS = 6;
+
+/** Carga una imagen ya decodificada, para que el primer dibujo no dé un tirón. */
+export async function imagen(url: string): Promise<HTMLImageElement> {
+  const img = new Image();
+  img.src = url;
+  try {
+    await img.decode();
+  } catch {
+    // algunos navegadores rechazan decode() aunque la imagen sirva
+    if (!img.complete || !img.naturalWidth) await new Promise<void>((bien, mal) => { img.onload = () => bien(); img.onerror = () => mal(new Error(`No se pudo cargar ${url}`)); });
+  }
+  return img;
+}
+
+const cargas = new Map<string, Promise<void>>();
+export const clave = (id: string, a: Accion) => `${id}:${a}`;
+
+/** Trae la hoja de una animación solo cuando hace falta. */
+export function hoja(juego: Phaser.Game, id: string, a: Accion): Promise<void> {
+  const k = clave(id, a);
+  const datos = DIBUJOS[id]?.anim?.[a];
+  if (!datos || juego.textures.exists(k)) return Promise.resolve();
+  let p = cargas.get(k);
+  if (!p) {
+    p = imagen(`recursos/anim/${id}_${a}.webp`).then((img) => {
+      if (!juego.textures.exists(k)) juego.textures.addSpriteSheet(k, img, { frameWidth: datos.cuadro[0], frameHeight: datos.cuadro[1] });
+    }).finally(() => cargas.delete(k));
+    cargas.set(k, p);
+  }
+  return p;
+}
+
+/** Cambia el dibujo de un sprite a un cuadro concreto y ajusta el punto de apoyo. */
+export function ponCuadro(s: Phaser.GameObjects.Image, id: string, a: Accion, fila: number, col: number): boolean {
+  const k = clave(id, a);
+  const d = DIBUJOS[id]?.anim?.[a];
+  if (!d || !s.scene.textures.exists(k)) return false;
+  const n = fila * CUADROS + col;
+  if (s.texture.key !== k) {
+    s.setTexture(k, n);
+    s.setOrigin(d.ancla[0] / d.cuadro[0], d.ancla[1] / d.cuadro[1]);
+  } else if (Number(s.frame.name) !== n) s.setFrame(n, false, false);
+  return true;
+}
+
+/** Dibujo quieto de una pieza, apoyado en el centro de su base. */
+export function ponPieza(s: Phaser.GameObjects.Image, id: string): void {
+  const d = DIBUJOS[id];
+  s.setTexture('mundo', id);
+  s.setOrigin(d.ancla[0] / d.tam[0], d.ancla[1] / d.tam[1]);
+}

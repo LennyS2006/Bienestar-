@@ -1,0 +1,753 @@
+import Phaser from 'phaser';
+import { app, avisar, intentar, suena } from '../app';
+import { ADORNOS, EDIFICIOS, OBSTACULOS, TERRENOS } from '../datos/edificios';
+import { TROPA_IDS } from '../datos/tropas';
+import type { Batalla } from '../nucleo/batalla';
+import { centroParcela, type Juego } from '../nucleo/juego';
+import { LADO, PARCELA, casilla, enMapa, parcelaDe } from '../nucleo/mundo';
+import { Terreno } from '../nucleo/terreno';
+import type { Dragon, Pieza, Recurso } from '../nucleo/tipos';
+import { corto, duracion } from '../nucleo/util';
+import { Combate } from './combate';
+import { CIFRAS, PALETA } from './fabricar';
+import { Gestos } from './gestos';
+import { DIBUJOS, ponPieza } from './hojas';
+import { aCasillaX, aCasillaY, aPantallaX, aPantallaY } from './iso';
+import { Paseante } from './paseantes';
+import { Suelo } from './suelo';
+
+const MAR = 13;
+const NIEBLA = 0x8295a0;
+const ICONO: Record<Recurso, string> = { oro: 'i_moneda', madera: 'i_madera', barro: 'i_barro', piedra: 'i_piedra', comida: 'i_comida' };
+const MONTE = new Set(Object.keys(OBSTACULOS));
+
+interface Vista {
+  p: Pieza;
+  img: Phaser.GameObjects.Image;
+  dibujo: string;
+  marcas: Phaser.GameObjects.Image[];
+  burbuja?: Phaser.GameObjects.Image;
+  reloj?: { barra: Phaser.GameObjects.Graphics; texto: Phaser.GameObjects.Text };
+  obrero?: Paseante;
+}
+
+interface Fantasma {
+  t: string;
+  id: number;
+  x: number;
+  y: number;
+  img: Phaser.GameObjects.Image;
+  piso: Phaser.GameObjects.Image[];
+  agarre: { x: number; y: number };
+  no: string | null;
+}
+
+/** La aldea: dibuja la isla, las piezas y la gente, y traduce los toques en acciones. */
+export class Aldea extends Phaser.Scene {
+  j!: Juego;
+  /** mirando la aldea de otra persona: no se puede tocar nada */
+  visita = false;
+  gestos!: Gestos;
+  combate: Combate | null = null;
+  private suelo!: Suelo;
+  private fichas = new Int32Array(LADO * LADO);
+  private vistas = new Map<number, Vista>();
+  private gente: Paseante[] = [];
+  private bichos = new Map<number, { p: Paseante; hambre?: Phaser.GameObjects.Image; fase: string }>();
+  private terreno = new Terreno(LADO, LADO);
+  private libres: [number, number][] = [];
+  private sucio = true;
+  private fantasma: Fantasma | null = null;
+  private brocha: { t: string; ultima: string } | null = null;
+  private borde!: Phaser.GameObjects.Graphics;
+  private carteles: Phaser.GameObjects.GameObject[] = [];
+  private marca!: Phaser.GameObjects.Graphics;
+  private elegida: number | null = null;
+  private guia: Phaser.GameObjects.Image | null = null;
+  private guiaId: number | null = null;
+  private nubes: Phaser.GameObjects.Image[] = [];
+  private polvo!: Phaser.GameObjects.Particles.ParticleEmitter;
+  private chispas!: Phaser.GameObjects.Particles.ParticleEmitter;
+  private seg = 0;
+  private bajas: (() => void)[] = [];
+
+  constructor() {
+    super('Aldea');
+  }
+
+  init(d: { j?: Juego; visita?: boolean }) {
+    this.j = d.j ?? app.juego;
+    this.visita = d.visita ?? false;
+    this.vistas = new Map();
+    this.gente = [];
+    this.bichos = new Map();
+    this.fantasma = null;
+    this.brocha = null;
+    this.combate = null;
+    this.elegida = null;
+    this.guia = null;
+    this.guiaId = null;
+    this.nubes = [];
+    this.carteles = [];
+    this.sucio = true;
+  }
+
+  create() {
+    if (!this.cache.bitmapFont.exists('cifras')) this.cache.bitmapFont.add('cifras', Phaser.GameObjects.RetroFont.Parse(this, CIFRAS as unknown as Phaser.Types.GameObjects.BitmapText.RetroFontConfig));
+    this.cameras.main.setBackgroundColor(0x3a8bc9);
+    this.pintarSuelo();
+    this.borde = this.add.graphics().setDepth(-900);
+    this.marca = this.add.graphics().setDepth(-880);
+    for (const p of this.j.e.piezas) this.crear(p);
+    this.polvo = this.add.particles(0, 0, 'punto', { emitting: false, speed: { min: 30, max: 130 }, angle: { min: 180, max: 360 }, lifespan: { min: 400, max: 900 }, scale: { start: 0.7, end: 0 }, alpha: { start: 0.55, end: 0 }, tint: 0xd8b48a, gravityY: 60 }).setDepth(900);
+    this.chispas = this.add.particles(0, 0, 'punto', { emitting: false, speed: { min: 60, max: 240 }, lifespan: { min: 500, max: 1100 }, scale: { start: 0.45, end: 0 }, tint: [0xffc64a, 0xff8a3a, 0xfff0b8], blendMode: 'ADD', gravityY: 120 }).setDepth(901);
+    for (let i = 0; i < 3; i++) this.nubes.push(this.add.image(600 + i * 1500, -700 + i * 650, 'nube').setScale(2.6 + i * 0.5, 2).setAlpha(0.5).setDepth(400));
+
+    this.gestos = new Gestos(this, { x0: 300, y0: -900, x1: LADO * 128 - 300, y1: 900 });
+    this.gestos.alTocar = (x, y) => this.tocar(x, y);
+    this.gestos.alMantener = (x, y) => this.mantener(x, y);
+    this.gestos.alArrastrar = (f, x, y) => this.arrastrar(f, x, y);
+    this.medir();
+    const c = aPantallaX(16, 15.4);
+    this.gestos.x = c;
+    this.gestos.y = aPantallaY(16.4, 15.4);
+    this.gestos.zoom = this.zoomBase();
+    this.gestos.actualizar(0);
+    this.scale.on('resize', this.medir, this);
+
+    const a = this.j.avisos;
+    this.bajas = this.visita ? [] : [
+      a.en('pieza', ({ que, p }) => { if (que === 'nueva') this.nace(p); else if (que === 'quita') this.quita(p); else this.refrescar(p); this.vecinas(p); this.sucio = true; }),
+      a.en('termina', (p) => this.celebra(p)),
+      a.en('cosecha', ({ p, rec, n }) => { const v = this.vistas.get(p.id); if (v) { this.sube(v, `+${n}`, ICONO[rec]); this.rebota(v); this.burbuja(v); } }),
+      a.en('gana', ({ costo, p }) => { const v = p && this.vistas.get(p.id); let k = 0; if (v) for (const [r, n] of Object.entries(costo)) this.sube(v, `+${Math.round(n)}`, r === 'brasa' ? 'i_brasa' : ICONO[r as Recurso], k++ * 220); }),
+      a.en('suelo', (l) => { for (const i of l) this.casillaNueva(i % LADO, Math.floor(i / LADO)); }),
+      a.en('parcela', (i) => this.abrirParcela(i)),
+      a.en('dragon', ({ que, d }) => { this.sucio = true; const b = this.bichos.get(d.id); if (b && que !== 'nace') this.chispas.explode(que === 'come' ? 6 : 40, b.p.s.x, b.p.s.y - 50); if (que === 'nace') { const h = this.j.hechos('horno')[0]; const v = h && this.vistas.get(h.id); if (v) this.chispas.explode(60, v.img.x, v.img.y - 80); } }),
+      a.en('entrena', () => { this.sucio = true; }),
+      a.en('cambio', () => this.carteleria()),
+    ];
+    this.events.once('shutdown', () => { for (const b of this.bajas) b(); this.scale.off('resize', this.medir, this); });
+    this.carteleria();
+    this.pulso();
+  }
+
+  // ------------------------------------------------------------ suelo
+
+  private tinte(x: number, y: number): number {
+    return this.j.abierta(x, y) || this.visita ? 0xffffff : NIEBLA;
+  }
+
+  private pintarSuelo() {
+    this.suelo = new Suelo(this, (LADO + MAR * 2) ** 2 + LADO * 2);
+    const mojada = (x: number, y: number) => !enMapa(x, y) || this.j.suelo(x, y).startsWith('agua');
+    // el mar alrededor, más claro cerca de la costa
+    for (let s = -MAR - LADO; s <= LADO + MAR; s++) {
+      for (let y = LADO + MAR - 1; y >= -MAR; y--) {
+        const x = s + y;
+        if (x < -MAR || x >= LADO + MAR || enMapa(x, y)) continue;
+        const dx = Math.max(0, -x, x - LADO + 1), dy = Math.max(0, -y, y - LADO + 1);
+        const d = Math.hypot(dx, dy) + Math.sin(x * 1.7 + y) * 0.5;
+        const costa = !mojada(Phaser.Math.Clamp(x, 0, LADO - 1), Phaser.Math.Clamp(y, 0, LADO - 1));
+        if (Math.hypot(dx, dy) < MAR) this.suelo.pon(costa && d < 2 ? 'agua' : 'agua_honda', x, y);
+      }
+    }
+    // el corte de tierra que se ve en las dos orillas de adelante
+    const canto: [number, number][] = [];
+    for (let i = 0; i < LADO; i++) { canto.push([i, 0], [LADO - 1, i]); }
+    canto.sort((a, b) => a[0] - a[1] - b[0] + b[1]);
+    for (const [x, y] of canto) if (!mojada(x, y)) { const t = this.j.suelo(x, y); this.suelo.pon(t === 'arena' || t === 'seco' ? 'bloque_arena' : t === 'nieve' ? 'bloque_nieve' : 'bloque_pasto', x, y, this.tinte(x, y)); }
+    for (let s = -LADO; s <= LADO; s++) for (let y = 0; y < LADO; y++) { const x = s + y; if (enMapa(x, y)) this.fichas[casilla(x, y)] = this.suelo.pon(this.j.suelo(x, y), x, y, this.tinte(x, y)); }
+  }
+
+  private casillaNueva(x: number, y: number) {
+    this.suelo.cambia(this.fichas[casilla(x, y)], this.j.suelo(x, y), x, y, this.tinte(x, y));
+  }
+
+  private abrirParcela(i: number) {
+    const x0 = (i % 4) * PARCELA, y0 = Math.floor(i / 4) * PARCELA;
+    for (let y = y0; y < y0 + PARCELA; y++) for (let x = x0; x < x0 + PARCELA; x++) this.casillaNueva(x, y);
+    for (const v of this.vistas.values()) if (parcelaDe(v.p.x, v.p.y) === i) v.img.clearTint();
+    const c = centroParcela(i);
+    this.polvo.explode(40, aPantallaX(c.x, c.y), aPantallaY(c.x, c.y));
+    this.gestos.irA(aPantallaX(c.x, c.y), aPantallaY(c.x, c.y));
+    this.sucio = true;
+    this.carteleria();
+  }
+
+  /** Línea del borde de la aldea y carteles de parcelas en venta. */
+  private carteleria() {
+    if (this.visita) return;
+    const g = this.borde.clear();
+    g.lineStyle(5, 0xfbf1de, 0.55);
+    const raya = (x0: number, y0: number, x1: number, y1: number) => {
+      // línea de puntos sobre la rejilla
+      for (let k = 0; k < PARCELA * 2; k += 2) {
+        const a = k / (PARCELA * 2), b = (k + 1.1) / (PARCELA * 2);
+        const X0 = x0 + (x1 - x0) * a, Y0 = y0 + (y1 - y0) * a, X1 = x0 + (x1 - x0) * b, Y1 = y0 + (y1 - y0) * b;
+        g.lineBetween(aPantallaX(X0, Y0), aPantallaY(X0, Y0), aPantallaX(X1, Y1), aPantallaY(X1, Y1));
+      }
+    };
+    for (let i = 0; i < 16; i++) {
+      if (!this.j.parcelaAbierta(i)) continue;
+      const px = i % 4, py = Math.floor(i / 4), x = px * PARCELA, y = py * PARCELA;
+      const cerrada = (a: number, b: number) => a < 0 || b < 0 || a > 3 || b > 3 ? false : !this.j.parcelaAbierta(b * 4 + a);
+      if (cerrada(px + 1, py)) raya(x + PARCELA, y, x + PARCELA, y + PARCELA);
+      if (cerrada(px - 1, py)) raya(x, y, x, y + PARCELA);
+      if (cerrada(px, py + 1)) raya(x, y + PARCELA, x + PARCELA, y + PARCELA);
+      if (cerrada(px, py - 1)) raya(x, y, x + PARCELA, y);
+    }
+    const abiertas = [...Array(16).keys()].filter((i) => this.j.parcelaVecina(i));
+    const { costo, tinaja } = this.j.costoParcela();
+    const firma = `${abiertas.join()}|${costo.oro}|${tinaja <= this.j.tinaja}`;
+    if (this.borde.getData('firma') === firma) return;
+    this.borde.setData('firma', firma);
+    for (const c of this.carteles) c.destroy();
+    this.carteles = [];
+    if (tinaja > this.j.tinaja) return;
+    for (const i of abiertas) {
+      const c = centroParcela(i), sx = aPantallaX(c.x, c.y), sy = aPantallaY(c.x, c.y);
+      const fondo = this.add.image(sx, sy - 40, 'burbujas', 'i_moneda').setOrigin(0.5, 0.9).setDepth(950).setScale(0.85);
+      const t = this.add.text(sx, sy - 34, corto(costo.oro!), { fontFamily: 'Grandstander', fontSize: '34px', fontStyle: '700', color: '#fff', stroke: '#2b1a14', strokeThickness: 8 }).setOrigin(0.5, 0).setDepth(951);
+      this.carteles.push(fondo, t);
+    }
+  }
+
+  // ------------------------------------------------------------ piezas
+
+  private centro(p: { t: string; x: number; y: number }): [number, number] {
+    const [w, h] = this.j.tam(p);
+    return [p.x + w / 2, p.y + h / 2];
+  }
+
+  private dibujoDe(p: Pieza): string {
+    if (p.t === 'centro') return `centro_${p.n}`;
+    if (p.t === 'muralla' || p.t === 'cerca') {
+      const une = (dx: number, dy: number) => { const q = this.j.piezaEn(p.x + dx, p.y + dy); return q !== undefined && (q.t === p.t || (p.t === 'muralla' && q.t.startsWith('torre'))); };
+      const ex = une(1, 0) || une(-1, 0), ey = une(0, 1) || une(0, -1);
+      if (p.t === 'cerca') return ey && !ex ? 'cerca_y' : 'cerca_x';
+      return ex && !ey ? 'muralla_x' : ey && !ex ? 'muralla_y' : 'muralla_torre';
+    }
+    return p.t;
+  }
+
+  private crear(p: Pieza): Vista {
+    const v: Vista = { p, img: this.add.image(0, 0, 'mundo', 'barril'), dibujo: '', marcas: [] };
+    this.vistas.set(p.id, v);
+    this.refrescar(p);
+    return v;
+  }
+
+  private refrescar(p: Pieza) {
+    const v = this.vistas.get(p.id);
+    if (!v) return;
+    v.p = p;
+    const [cx, cy] = this.centro(p), sx = aPantallaX(cx, cy), sy = aPantallaY(cx, cy);
+    const nueva = p.obra === 'nueva';
+    const d = nueva ? 'obra' : this.dibujoDe(p);
+    if (v.dibujo !== d) { ponPieza(v.img, d); v.dibujo = d; }
+    const [w, h] = this.j.tam(p);
+    v.img.setPosition(sx, sy).setDepth(cx - cy).setScale(nueva ? Math.max(0.62, Math.max(w, h) / 2.1) : 1);
+    if (!this.j.abierta(p.x, p.y) && !this.visita) v.img.setTint(NIEBLA);
+    // una estrella por cada mejora, en la esquina de adelante
+    const n = EDIFICIOS[p.t] && p.t !== 'centro' && !nueva ? p.n - 1 : 0;
+    while (v.marcas.length > n) v.marcas.pop()!.destroy();
+    while (v.marcas.length < n) v.marcas.push(this.add.image(0, 0, 'iconos', 'i_estrella').setScale(0.26));
+    const ex = aPantallaX(p.x + w, p.y), ey = aPantallaY(p.x + w, p.y);
+    v.marcas.forEach((m, k) => m.setPosition(ex + (k - (n - 1) / 2) * 24, ey - 12).setDepth(cx - cy + 0.4));
+    this.obra(v);
+    this.burbuja(v);
+  }
+
+  /** Reloj y albañil de una obra. */
+  private obra(v: Vista) {
+    const { p } = v;
+    if (p.obra && !v.reloj && !this.visita) {
+      v.reloj = {
+        barra: this.add.graphics().setDepth(960),
+        texto: this.add.text(0, 0, '', { fontFamily: 'Grandstander', fontSize: '30px', fontStyle: '700', color: '#fff', stroke: '#2b1a14', strokeThickness: 7 }).setOrigin(0.5, 1).setDepth(961),
+      };
+      const [w] = this.j.tam(p);
+      const o = new Paseante(this, Math.random() < 0.5 ? 'aldeano' : 'aldeana', p.x + w + 0.25, p.y - 0.1, 0.9);
+      o.trabaja = true;
+      const [cx, cy] = this.centro(p);
+      o.mira(cx, cy);
+      v.obrero = o;
+    } else if (!p.obra && v.reloj) {
+      v.reloj.barra.destroy();
+      v.reloj.texto.destroy();
+      delete v.reloj;
+    }
+    if (!p.obra && v.obrero) { v.obrero.vete(); delete v.obrero; }
+    else if (v.obrero) { const [w] = this.j.tam(p); v.obrero.x = p.x + w + 0.25; v.obrero.y = p.y - 0.1; }
+    if (v.reloj) this.relojes(v);
+  }
+
+  private alto(v: Vista): number {
+    return v.img.y - v.img.displayHeight * v.img.originY;
+  }
+
+  private relojes(v: Vista) {
+    const { p, reloj } = v;
+    if (!reloj || !p.fin) return;
+    const total = (p.obra === 'despeje' ? OBSTACULOS[p.t].seg : this.j.segNivel(p.t, p.obra === 'mejora' ? p.n + 1 : 1)) * 1000;
+    const queda = Math.max(0, p.fin - this.j.ahora());
+    const y = Math.max(this.alto(v), v.img.y - 190) - 6, x = v.img.x, k = 1 - queda / Math.max(1, total), W = 120;
+    reloj.barra.clear().fillStyle(0x2b1a14, 0.85).fillRoundedRect(x - W / 2 - 4, y - 4, W + 8, 22, 10).fillStyle(0xfbf1de, 0.3).fillRoundedRect(x - W / 2, y, W, 14, 7).fillStyle(PALETA.mostaza, 1).fillRoundedRect(x - W / 2, y, Math.max(14, W * k), 14, 7);
+    const t = duracion(queda / 1000);
+    if (reloj.texto.text !== t) reloj.texto.setText(t);
+    reloj.texto.setPosition(x, y - 6);
+  }
+
+  private burbuja(v: Vista) {
+    const rec = EDIFICIOS[v.p.t]?.produce;
+    const hay = rec && !this.visita && !this.combate && !v.p.obra && this.j.maduro(v.p);
+    if (hay && !v.burbuja) {
+      v.burbuja = this.add.image(v.img.x, 0, 'burbujas', ICONO[rec]).setOrigin(0.5, 0.92).setDepth(940);
+      v.burbuja.setData('fase', Math.random() * 6);
+    } else if (!hay && v.burbuja) { v.burbuja.destroy(); delete v.burbuja; }
+    if (v.burbuja) { v.burbuja.x = v.img.x; v.burbuja.setData('y', Math.max(this.alto(v), v.img.y - 210) + 34); }
+  }
+
+  private nace(p: Pieza) {
+    const v = this.crear(p);
+    this.polvo.explode(18, v.img.x, v.img.y);
+    v.img.setScale(v.img.scaleX, v.img.scaleY * 0.6);
+    this.tweens.add({ targets: v.img, scaleY: v.img.scaleX, duration: 420, ease: 'Back.easeOut' });
+  }
+
+  private quita(p: Pieza) {
+    const v = this.vistas.get(p.id);
+    if (!v) return;
+    this.vistas.delete(p.id);
+    v.reloj?.barra.destroy();
+    v.reloj?.texto.destroy();
+    v.obrero?.vete();
+    v.burbuja?.destroy();
+    for (const m of v.marcas) m.destroy();
+    this.polvo.explode(14, v.img.x, v.img.y - 10);
+    this.tweens.add({ targets: v.img, scaleX: 0.7, scaleY: 0.2, alpha: 0, duration: 260, onComplete: () => v.img.destroy() });
+    if (this.elegida === p.id) this.elegir(null);
+    if (this.guiaId === p.id) this.senalar(null);
+  }
+
+  private vecinas(p: Pieza) {
+    if (p.t !== 'muralla' && p.t !== 'cerca' && !p.t.startsWith('torre')) return;
+    for (const v of this.vistas.values()) if (v.p !== p && (v.p.t === 'muralla' || v.p.t === 'cerca') && Math.abs(v.p.x - p.x) + Math.abs(v.p.y - p.y) < 4) this.refrescar(v.p);
+  }
+
+  private celebra(p: Pieza) {
+    const v = this.vistas.get(p.id);
+    if (!v) return;
+    suena('listo');
+    this.chispas.explode(36, v.img.x, v.img.y - 40);
+    this.rebota(v);
+    this.sucio = true;
+  }
+
+  private rebota(v: Vista) {
+    this.tweens.killTweensOf(v.img);
+    const s = v.p.obra === 'nueva' ? v.img.scaleX : 1;
+    v.img.setScale(s);
+    this.tweens.add({ targets: v.img, scaleX: s * 1.05, scaleY: s * 0.93, duration: 90, yoyo: true, ease: 'Sine.easeInOut' });
+  }
+
+  /** Un número que sube y se desvanece. */
+  private sube(v: Vista, texto: string, icono: string, espera = 0) {
+    const k = Phaser.Math.Clamp(0.62 / this.gestos.zoom, 0.55, 1.5), y = Math.max(this.alto(v), v.img.y - 210);
+    const t = this.add.bitmapText(8 * k, 0, 'cifras', texto).setOrigin(0, 0.5).setScale(k), i = this.add.image(0, 0, 'iconos', icono).setScale(0.55 * k).setOrigin(1, 0.5);
+    const c = this.add.container(v.img.x - t.width * k * 0.3, y, [i, t]).setDepth(980).setAlpha(espera ? 0 : 1);
+    this.tweens.add({ targets: c, y: y - 90 * k, alpha: { from: 1, to: 0, ease: 'Expo.easeIn' }, delay: espera, duration: 1100, ease: 'Cubic.easeOut', onComplete: () => c.destroy() });
+  }
+
+  // ------------------------------------------------------------ toques
+
+  private toque(sx: number, sy: number): Vista | null {
+    const lista = [...this.vistas.values()].filter((v) => {
+      const { x, y, displayWidth: w, displayHeight: h, originX: ox, originY: oy } = v.img;
+      return sx >= x - w * ox && sx <= x + w * (1 - ox) && sy >= y - h * oy && sy <= y + h * (1 - oy);
+    }).sort((a, b) => b.img.depth - a.img.depth);
+    for (const v of lista) {
+      const { x, y, displayWidth: w, displayHeight: h, originX: ox, originY: oy, scaleX, scaleY } = v.img;
+      const a = this.textures.getPixelAlpha(Math.floor((sx - x + w * ox) / scaleX), Math.floor((sy - y + h * oy) / scaleY), 'mundo', v.dibujo);
+      if ((a ?? 0) > 190) return v;
+    }
+    const q = this.j.piezaEn(Math.floor(aCasillaX(sx, sy)), Math.floor(aCasillaY(sx, sy)));
+    return q ? this.vistas.get(q.id) ?? null : null;
+  }
+
+  private tocar(sx: number, sy: number) {
+    if (this.combate) { this.combate.tocar(aCasillaX(sx, sy), aCasillaY(sx, sy)); return; }
+    if (this.visita) return;
+    if (this.fantasma) { const [w, h] = this.j.tam(this.fantasma); this.ponerFantasma(Math.round(aCasillaX(sx, sy) - w / 2), Math.round(aCasillaY(sx, sy) - h / 2)); return; }
+    const x = Math.floor(aCasillaX(sx, sy)), y = Math.floor(aCasillaY(sx, sy));
+    // primero las burbujas: son lo que más se toca
+    const alcance = 62;
+    for (const v of this.vistas.values()) {
+      const b = v.burbuja;
+      if (b && Math.hypot(sx - b.x, sy - (b.y - 60 * b.scaleY)) < alcance * b.scaleX) { this.cosechar(v.p); return; }
+    }
+    for (const [id, b] of this.bichos) {
+      const h = b.p.s;
+      if (Math.abs(sx - h.x) < 70 && sy < h.y + 20 && sy > h.y - 130) { const d = this.j.e.dragones.find((q) => q.id === id); if (d) { suena('toque'); app.avisos.emitir('tocaDragon', d); return; } }
+    }
+    if (enMapa(x, y) && !this.j.abierta(x, y)) { this.elegir(null); suena('toque'); app.avisos.emitir('tocaParcela', parcelaDe(x, y)); return; }
+    const v = this.toque(sx, sy);
+    if (!v || !this.j.abierta(v.p.x, v.p.y)) { this.elegir(null); app.avisos.emitir('tocaPieza', null); return; }
+    if (EDIFICIOS[v.p.t]?.produce && this.j.maduro(v.p) && !v.p.obra) { this.cosechar(v.p); return; }
+    suena('toque');
+    this.rebota(v);
+    this.elegir(v.p.id);
+    app.avisos.emitir('tocaPieza', v.p);
+  }
+
+  private cosechar(p: Pieza) {
+    if (intentar(() => this.j.cosechar(p.id))) suena('cosecha');
+  }
+
+  cosecharTodo() {
+    let n = 0;
+    for (const v of this.vistas.values()) if (v.burbuja) { try { this.j.cosechar(v.p.id); n++; } catch { /* no cabe: se queda para después */ } }
+    if (n) suena('cosecha');
+    else avisar('Tus almacenes están llenos', 'mal');
+  }
+
+  maduras(): number {
+    let n = 0;
+    for (const v of this.vistas.values()) if (v.burbuja) n++;
+    return n;
+  }
+
+  private mantener(sx: number, sy: number): boolean {
+    if (this.visita || this.combate || this.fantasma || this.brocha) return false;
+    const v = this.toque(sx, sy);
+    if (!v || this.j.esObstaculo(v.p) || !this.j.abierta(v.p.x, v.p.y) || v.p.obra) return false;
+    this.mover(v.p);
+    return true;
+  }
+
+  elegir(id: number | null) {
+    this.elegida = id;
+    const g = this.marca.clear();
+    const p = id === null ? undefined : this.j.pieza(id);
+    if (!p) return;
+    const [w, h] = this.j.tam(p), m = 0.08;
+    const q = [[p.x - m, p.y - m], [p.x + w + m, p.y - m], [p.x + w + m, p.y + h + m], [p.x - m, p.y + h + m]].map(([x, y]) => new Phaser.Math.Vector2(aPantallaX(x, y), aPantallaY(x, y)));
+    g.fillStyle(0xffffff, 0.35).fillPoints(q, true, true).lineStyle(6, 0xfbf1de, 1).strokePoints(q, true, true);
+  }
+
+  /** Lleva la cámara a una pieza. */
+  irA(id: number, zoom?: number) {
+    const p = this.j.pieza(id);
+    if (!p) return;
+    const [cx, cy] = this.centro(p);
+    this.gestos.irA(aPantallaX(cx, cy), aPantallaY(cx, cy) - 40, zoom);
+  }
+
+  /** Flecha que salta sobre una pieza, para guiar a quien empieza. */
+  senalar(id: number | null) {
+    this.guiaId = id;
+    if (id === null) { this.guia?.destroy(); this.guia = null; return; }
+    this.guia ??= this.add.image(0, 0, 'flecha_guia').setOrigin(0.5, 1).setDepth(990);
+  }
+
+  // ------------------------------------------------------------ colocar y mover
+
+  private libreCerca(t: string, x0: number, y0: number): [number, number] {
+    for (let r = 0; r < LADO; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) === r && !this.j.estorba(t, x0 + dx, y0 + dy)) return [x0 + dx, y0 + dy];
+    }
+    return [x0, y0];
+  }
+
+  colocar(t: string) {
+    this.cancelar();
+    const g = this.gestos;
+    const cy = g.mundoY(this.scale.height / 2 + (g.margen.arriba - g.margen.abajo) / 2);
+    const [w, h] = this.j.tam({ t });
+    const [x, y] = this.libreCerca(t, Math.round(aCasillaX(g.x, cy) - w / 2), Math.round(aCasillaY(g.x, cy) - h / 2));
+    this.levantar(t, 0, x, y);
+    this.gestos.irA(aPantallaX(x + w / 2, y + h / 2), aPantallaY(x + w / 2, y + h / 2));
+  }
+
+  mover(p: Pieza) {
+    this.cancelar();
+    suena('levanta');
+    if (app.ajustes.vibrar) navigator.vibrate?.(18);
+    const v = this.vistas.get(p.id)!;
+    v.img.setAlpha(0.25);
+    this.levantar(p.t, p.id, p.x, p.y);
+  }
+
+  private levantar(t: string, id: number, x: number, y: number) {
+    this.elegir(null);
+    const img = this.add.image(0, 0, 'mundo', 'barril').setDepth(920).setAlpha(0.92);
+    ponPieza(img, id ? this.vistas.get(id)!.dibujo : this.dibujoDe({ id: 0, t, x, y, n: 1 }));
+    const [w, h] = this.j.tam({ t });
+    const piso = Array.from({ length: w * h }, () => this.add.image(0, 0, 'rombo').setDepth(910));
+    this.fantasma = { t, id, x, y, img, piso, agarre: { x: 0, y: 0 }, no: null };
+    this.ponerFantasma(x, y, true);
+  }
+
+  private ponerFantasma(x: number, y: number, fuerza = false) {
+    const f = this.fantasma!;
+    const [w, h] = this.j.tam(f);
+    x = Phaser.Math.Clamp(x, 0, LADO - w);
+    y = Phaser.Math.Clamp(y, 0, LADO - h);
+    if (!fuerza && x === f.x && y === f.y) return;
+    f.x = x;
+    f.y = y;
+    f.no = this.j.estorba(f.t, x, y, f.id);
+    const color = f.no ? 0xe0412f : 0x57c26a;
+    f.img.setPosition(aPantallaX(x + w / 2, y + h / 2), aPantallaY(x + w / 2, y + h / 2) - 10).setTint(f.no ? 0xffa99c : 0xffffff);
+    f.piso.forEach((p, k) => { const a = x + (k % w), b = y + Math.floor(k / w); p.setPosition(aPantallaX(a + 0.5, b + 0.5), aPantallaY(a + 0.5, b + 0.5)).setTint(color); });
+    if (!fuerza) suena('paso');
+    app.avisos.emitir('colocando', { t: f.t, no: f.no, moviendo: f.id > 0 });
+  }
+
+  confirmar() {
+    const f = this.fantasma;
+    if (!f) return;
+    if (f.no) { avisar(f.no, 'mal'); suena('no'); return; }
+    if (f.id) {
+      if (!intentar(() => { this.j.mover(f.id, f.x, f.y); return true; })) return;
+      suena('pone');
+      this.cancelar();
+      return;
+    }
+    if (!intentar(() => this.j.construir(f.t, f.x, f.y))) return;
+    suena('construye');
+    // los adornos se suelen poner de a varios
+    const otro = ADORNOS[f.t] && !this.j.porQueNo(f.t);
+    if (otro) { const [x, y] = this.libreCerca(f.t, f.x, f.y); this.ponerFantasma(x, y, true); } else this.cancelar();
+  }
+
+  cancelar() {
+    const f = this.fantasma;
+    if (f) {
+      f.img.destroy();
+      for (const p of f.piso) p.destroy();
+      if (f.id) this.vistas.get(f.id)?.img.setAlpha(1);
+      this.fantasma = null;
+      app.avisos.emitir('colocando', null);
+    }
+    if (this.brocha) { this.brocha = null; app.avisos.emitir('pincel', null); }
+  }
+
+  /** Pintar suelo, murallas o cercas arrastrando el dedo. `goma` borra adornos y murallas. */
+  pincel(t: string) {
+    this.cancelar();
+    this.elegir(null);
+    this.brocha = { t, ultima: '' };
+    app.avisos.emitir('pincel', t);
+  }
+
+  private arrastrar(fase: 'empieza' | 'sigue' | 'termina', sx: number, sy: number): boolean {
+    const f = this.fantasma;
+    const cx = aCasillaX(sx, sy), cy = aCasillaY(sx, sy);
+    if (f) {
+      const [w, h] = this.j.tam(f);
+      if (fase === 'empieza') {
+        const dentro = cx > f.x - 0.6 && cx < f.x + w + 0.6 && cy > f.y - 0.6 && cy < f.y + h + 0.6;
+        const encima = Math.abs(sx - f.img.x) < f.img.displayWidth * 0.32 && sy < f.img.y + 20 && sy > f.img.y - f.img.displayHeight * 0.75;
+        if (!dentro && !encima) return false;
+        f.agarre = { x: cx - f.x, y: cy - f.y };
+        return true;
+      }
+      if (fase === 'sigue') this.ponerFantasma(Math.round(cx - f.agarre.x), Math.round(cy - f.agarre.y));
+      return true;
+    }
+    const b = this.brocha;
+    if (!b) return false;
+    if (fase === 'empieza') b.ultima = '';
+    const x = Math.floor(cx), y = Math.floor(cy), k = `${x},${y}`;
+    if (fase === 'termina' || k === b.ultima) return true;
+    b.ultima = k;
+    const queda = this.j.piezaEn(x, y);
+    if (b.t === 'goma') {
+      if (queda && !this.j.esObstaculo(queda) && (ADORNOS[queda.t] || queda.t === 'muralla')) { intentar(() => this.j.quitar(queda.id)); suena('quita'); }
+    } else if (TERRENOS[b.t]) {
+      if (this.j.suelo(x, y) !== b.t && intentar(() => { this.j.pintar(b.t, x, y); return true; })) suena('paso');
+    } else if (!queda && this.j.abierta(x, y) && intentar(() => this.j.construir(b.t, x, y))) suena('pone');
+    return true;
+  }
+
+  // ------------------------------------------------------------ gente
+
+  private rehacer() {
+    this.sucio = false;
+    const t = this.terreno, g = this.j.ocupacion();
+    this.libres = [];
+    for (let y = 0; y < LADO; y++) for (let x = 0; x < LADO; x++) {
+      const i = casilla(x, y);
+      const ok = this.j.abierta(x, y) && !this.j.suelo(x, y).startsWith('agua') && !g[i];
+      t.celdas[i] = ok ? 0 : 1;
+      if (ok) this.libres.push([x + 0.5, y + 0.5]);
+    }
+    const quiero: string[] = [];
+    const vecinos = Math.min(9, Math.floor(this.j.vecinos() / 4) + 1);
+    for (let i = 0; i < vecinos; i++) quiero.push(i % 2 ? 'aldeano' : 'aldeana');
+    if (this.j.tiene('huerta')) quiero.push('gallina', 'gallina');
+    if (this.j.tiene('granero')) quiero.push('cerdito');
+    if (this.j.tiene('mercado')) quiero.push('llama');
+    if (this.j.tiene('corral')) quiero.push('armadillo', 'armadillo');
+    const cuartel = this.j.hechos('cuartel')[0];
+    let soldados = 0;
+    for (const q of TROPA_IDS) for (let i = 0; i < Math.min(3, this.j.e.tropas[q] ?? 0) && soldados < 9; i++, soldados++) quiero.push(`*${q}`);
+    // reutiliza a quienes ya andan por ahí
+    const quedan = [...this.gente];
+    this.gente = [];
+    for (const id of quiero) {
+      const real = id.replace('*', '');
+      const i = quedan.findIndex((p) => p.id === real);
+      if (i >= 0) { this.gente.push(...quedan.splice(i, 1)); continue; }
+      const base = id.startsWith('*') && cuartel ? { x: cuartel.x + 1.5, y: cuartel.y + 1.5, r: 4.5 } : null;
+      const l = this.lugar(base);
+      if (!l) continue;
+      const p = new Paseante(this, real, l[0], l[1], ['gallina', 'cerdito'].includes(real) ? 0.5 : real === 'jinete' || real === 'armadillo' ? 0.9 : 0.75);
+      p.base = base;
+      this.gente.push(p);
+    }
+    for (const p of quedan) p.vete();
+    // nadie se queda encerrado dentro de un edificio nuevo
+    for (const p of this.gente) if (t.valor(p.x, p.y)) { const l = this.lugar({ x: p.x, y: p.y, r: 4 }); if (l) [p.x, p.y] = l; }
+
+    const horno = this.j.hechos('horno')[0];
+    const vivos = new Set<number>();
+    for (const d of this.j.e.dragones) {
+      if (d.fase === 'huevo') continue;
+      vivos.add(d.id);
+      const b = this.bichos.get(d.id);
+      if (b?.fase === d.fase) continue;
+      b?.p.vete();
+      b?.hambre?.destroy();
+      const base = horno ? { x: horno.x + 2, y: horno.y + 2, r: d.fase === 'cria' ? 5 : 10 } : null;
+      const l = b ? ([b.p.x, b.p.y] as [number, number]) : this.lugar(base);
+      if (!l) continue;
+      const p = new Paseante(this, `${d.especie}_${d.fase}`, l[0], l[1], d.fase === 'cria' ? 0.7 : 0.95, true);
+      p.base = base;
+      this.bichos.set(d.id, { p, fase: d.fase });
+    }
+    for (const [id, b] of this.bichos) if (!vivos.has(id)) { b.p.vete(); b.hambre?.destroy(); this.bichos.delete(id); }
+  }
+
+  private lugar(base: { x: number; y: number; r: number } | null): [number, number] | null {
+    if (!this.libres.length) return null;
+    const cerca = base ? this.libres.filter(([x, y]) => Math.hypot(x - base.x, y - base.y) < base.r) : this.libres;
+    const l = cerca.length ? cerca : this.libres;
+    return l[Math.floor(Math.random() * l.length)];
+  }
+
+  bicho(id: number): Paseante | undefined {
+    return this.bichos.get(id)?.p;
+  }
+
+  irADragon(id: number) {
+    const b = this.bicho(id);
+    if (b) this.gestos.irA(b.s.x, b.s.y - 30, Math.max(this.gestos.zoom, this.zoomBase() * 1.15));
+  }
+
+  private hambres() {
+    for (const [id, b] of this.bichos) {
+      const d = this.j.e.dragones.find((q) => q.id === id) as Dragon | undefined;
+      const pide = d && !this.visita && !this.combate && (d.hambre ?? 0) <= this.j.ahora() && (d.fase === 'cria' || d.nivel < 5);
+      if (pide && !b.hambre) b.hambre = this.add.image(0, 0, 'burbujas', 'i_comida').setOrigin(0.5, 0.92).setDepth(941);
+      else if (!pide && b.hambre) { b.hambre.destroy(); delete b.hambre; }
+    }
+  }
+
+  // ------------------------------------------------------------ defensa
+
+  /** La pelea ocurre en la propia aldea. */
+  async defender(b: Batalla): Promise<void> {
+    this.cancelar();
+    this.elegir(null);
+    this.senalar(null);
+    for (const p of this.gente) p.s.setVisible(false);
+    for (const q of this.bichos.values()) { q.p.s.setVisible(false); q.hambre?.setVisible(false); }
+    for (const c of this.carteles) (c as Phaser.GameObjects.Image).setVisible(false);
+    this.combate = new Combate(this, b, {
+      punto: (x, y) => ({ sx: aPantallaX(x, y), sy: aPantallaY(x, y), prof: x - y }),
+      alCaer: (f) => { const v = this.piezaDeFigura(f.x, f.y); if (v) { this.polvo.explode(24, v.img.x, v.img.y - 20); this.cameras.main.shake(180, 0.004); this.tweens.add({ targets: v.img, alpha: 0.18, scaleY: 0.35, duration: 260 }); } },
+    });
+    for (const v of this.vistas.values()) this.burbuja(v);
+    await this.combate.preparar();
+    const c = b.centro!;
+    this.gestos.irA(aPantallaX(c.x, c.y), aPantallaY(c.x, c.y), this.zoomBase() * 0.82, 700);
+  }
+
+  private piezaDeFigura(x: number, y: number): Vista | undefined {
+    const p = this.j.piezaEn(Math.floor(x), Math.floor(y));
+    return p && this.vistas.get(p.id);
+  }
+
+  terminarDefensa() {
+    this.combate?.destruir();
+    this.combate = null;
+    for (const v of this.vistas.values()) { v.img.setAlpha(1); if (v.p.obra !== 'nueva') v.img.setScale(1); }
+    for (const p of this.gente) p.s.setVisible(true);
+    for (const q of this.bichos.values()) { q.p.s.setVisible(true); q.hambre?.setVisible(true); }
+    for (const c of this.carteles) (c as Phaser.GameObjects.Image).setVisible(true);
+    this.sucio = true;
+  }
+
+  // ------------------------------------------------------------ cada cuadro
+
+  zoomBase(): number {
+    return Phaser.Math.Clamp(Math.min(this.scale.width, this.scale.height) / 1000, 0.42, 1.35);
+  }
+
+  private medir() {
+    const b = this.zoomBase();
+    this.gestos.zoomMin = b * 0.45;
+    this.gestos.zoomMax = b * 2.4;
+    this.gestos.zoom = Phaser.Math.Clamp(this.gestos.zoom, this.gestos.zoomMin, this.gestos.zoomMax);
+  }
+
+  /** Lo que alcanza con mirar una vez por segundo. */
+  private pulso() {
+    if (this.sucio) this.rehacer();
+    for (const v of this.vistas.values()) if (EDIFICIOS[v.p.t]?.produce || v.burbuja) this.burbuja(v);
+    this.hambres();
+  }
+
+  update(_t: number, dt: number) {
+    dt = Math.min(dt, 100);
+    this.gestos.actualizar(dt);
+    this.seg += dt;
+    if (this.seg > 500) { this.seg = 0; this.pulso(); }
+    if (this.sucio) this.rehacer();
+    const t = this.time.now / 1000, esc = Phaser.Math.Clamp(0.6 / this.gestos.zoom, 0.62, 1.5);
+    if (this.combate) this.combate.actualizar(dt);
+    else {
+      const libre = () => (this.libres.length ? this.libres[Math.floor(Math.random() * this.libres.length)] : null);
+      for (const p of this.gente) p.actualizar(dt, this.terreno, libre);
+      for (const b of this.bichos.values()) {
+        b.p.actualizar(dt, this.terreno, libre);
+        b.hambre?.setPosition(b.p.s.x, b.p.s.y - (b.fase === 'cria' ? 84 : 150) - Math.sin(t * 2.4) * 5).setScale(esc * 0.75);
+      }
+    }
+    for (const v of this.vistas.values()) {
+      if (v.burbuja) v.burbuja.setScale(esc).setY((v.burbuja.getData('y') as number) - Math.sin(t * 2.6 + (v.burbuja.getData('fase') as number)) * 7);
+      if (v.obrero) v.obrero.actualizar(dt, this.terreno, () => null);
+      if (v.reloj) this.relojes(v);
+    }
+    for (const n of this.nubes) { n.x += dt * 0.018; if (n.x > LADO * 128 + 900) n.x = -900; }
+    if (this.elegida !== null) this.marca.setAlpha(0.65 + Math.sin(t * 5) * 0.3);
+    if (this.guia && this.guiaId !== null) {
+      const v = this.vistas.get(this.guiaId);
+      if (v) this.guia.setPosition(v.img.x, Math.max(this.alto(v), v.img.y - 230) - (v.burbuja ? 100 * esc : 0) - Math.abs(Math.sin(t * 3.6)) * 26).setScale(esc * 1.05);
+    }
+    if (this.fantasma) this.fantasma.img.setAlpha(0.8 + Math.sin(t * 6) * 0.14);
+  }
+
+  /** Obstáculo despejable más cercano a la Gran Tinaja. */
+  obstaculoCercano(): Pieza | undefined {
+    return this.j.e.piezas.filter((p) => MONTE.has(p.t) && !p.t.startsWith('flores') && this.j.esObstaculo(p) && !p.obra && this.j.abierta(p.x, p.y)).sort((a, b) => Math.hypot(a.x - 16, a.y - 16) - Math.hypot(b.x - 16, b.y - 16))[0];
+  }
+
+  dibujoPieza(p: Pieza): string {
+    const d = this.dibujoDe(p);
+    return DIBUJOS[d] ? d : p.t;
+  }
+}

@@ -1,0 +1,51 @@
+import type Phaser from 'phaser';
+import type { Juego } from './nucleo/juego';
+import { Impedimento, type Dragon, type Pieza } from './nucleo/tipos';
+import { Emisor } from './nucleo/util';
+
+export interface Colocando {
+  t: string;
+  /** motivo por el que no cabe ahí, o null */
+  no: string | null;
+  moviendo: boolean;
+}
+
+/** Avisos entre las escenas y la interfaz. */
+export type AvisosApp = {
+  tocaPieza: Pieza | null;
+  tocaParcela: number;
+  tocaDragon: Dragon;
+  colocando: Colocando | null;
+  pincel: string | null;
+  aviso: { texto: string; tipo?: 'bien' | 'mal' };
+  sonido: string;
+};
+
+export interface Ajustes {
+  musica: boolean;
+  efectos: boolean;
+  vibrar: boolean;
+}
+
+/** Lo que comparten la interfaz, las escenas y la nube. */
+export const app = {
+  avisos: new Emisor<AvisosApp>(),
+  juego: null as unknown as Juego,
+  motor: null as unknown as Phaser.Game,
+  ajustes: { musica: true, efectos: true, vibrar: true } as Ajustes,
+};
+
+export const suena = (id: string) => app.avisos.emitir('sonido', id);
+export const avisar = (texto: string, tipo?: 'bien' | 'mal') => app.avisos.emitir('aviso', { texto, tipo });
+
+/** Ejecuta una acción de las reglas y muestra el motivo si no se puede. */
+export function intentar<T>(fn: () => T): T | undefined {
+  try {
+    return fn();
+  } catch (e) {
+    if (!(e instanceof Impedimento)) throw e;
+    avisar(e.message, 'mal');
+    suena('no');
+    return undefined;
+  }
+}

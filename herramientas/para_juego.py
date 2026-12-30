@@ -1,6 +1,6 @@
 """Prepara los recursos del juego a partir de arte/.
 
-  python para_juego.py            escribe en ../juego/public/recursos y ../juego/src/datos/recursos.json
+  python para_juego.py            escribe en ../juego/public/recursos y ../juego/src/datos
 
 Usa los sprites SD: en un teléfono se ven nítidos y ocupan la cuarta parte de la memoria que los HD.
 """
@@ -59,7 +59,7 @@ def atlas(nombre, imagenes, calidad=90):
                         sourceSize=dict(w=im.width, h=im.height), spriteSourceSize=dict(x=0, y=0, w=im.width, h=im.height))
                    for i, im, x, y in piezas]
         texturas.append(dict(image=archivo, format='RGBA8888', size=dict(w=ancho, h=alto), scale=1, frames=cuadros))
-    json.dump(dict(textures=texturas), open(f'{SALIDA}/{nombre}.json', 'w'))
+    json.dump(dict(textures=texturas), open(os.path.join(os.path.dirname(FICHA), f'{nombre}.json'), 'w'), separators=(',', ':'))
     return [(t['size']['w'], t['size']['h']) for t in texturas]
 
 
