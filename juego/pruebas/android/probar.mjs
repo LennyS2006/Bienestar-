@@ -1,11 +1,12 @@
 /**
  * Instala el APK en un Android conectado (o emulado), lo abre y lo usa como lo usaría una persona.
  *
- *   node pruebas/android/probar.mjs RUTA.apk [completa|portada|viejo]
+ *   node pruebas/android/probar.mjs RUTA.apk [completa|portada|viejo|nube]
  *
  * completa  versión de prueba: entra al WebView y revisa el juego por dentro
  * portada   versión para la tienda, que no deja entrar: solo mira que abra y que no falle
  * viejo     teléfono con un WebView demasiado antiguo: tiene que explicar cómo actualizarlo
+ * nube      versión armada con VITE_EMULADOR=127.0.0.1: cuenta y copia contra el emulador de Firebase de esta máquina
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -29,6 +30,13 @@ async function verdor() {
   let n = 0;
   for (let i = 0; i < d.length; i += 3) if (Math.max(d[i + 1], d[i + 2]) > d[i] * 1.06 + 3) n++;
   return n / (d.length / 3);
+}
+/** Si en la pantalla hay letras claras y nada oscuro: la página de aviso, y no la portada con el dragón. */
+async function seLeeElAviso() {
+  const d = await sharp(captura()).resize(240, 480, { fit: 'fill' }).removeAlpha().raw().toBuffer();
+  let claro = 0, oscuro = 0;
+  for (let i = 0; i < d.length; i += 3) { if (Math.min(d[i], d[i + 1], d[i + 2]) > 150) claro++; if (Math.max(d[i], d[i + 1], d[i + 2]) < 75) oscuro++; }
+  return claro > 700 && oscuro < 250;
 }
 /** Foto chica de la pantalla, escrita en el registro para poder verla desde ahí. */
 async function foto(nombre) {
@@ -83,6 +91,38 @@ async function toca(v, sel) {
   return true;
 }
 
+async function hasta(v, codigo, s = 30) { for (let i = 0; i < s * 2; i++) { if (await v.mira(codigo)) return true; await espera(500); } return false; }
+
+/** Cuenta, copia y recuperación de la aldea desde la app. */
+async function probarNube() {
+  const correo = 'prueba@example.com', clave = 'barro-de-prueba';
+  const enLaNube = async (uid) => (await (await fetch(`http://127.0.0.1:8080/v1/projects/demo-barro/databases/(default)/documents/partidas/${uid}`, { headers: { Authorization: 'Bearer owner' } })).json()).fields;
+  const conectada = `Boolean(nube.fb) && !['conectando', 'sin_red'].includes(nube.situacion)`;
+  const nueva = async () => { console.log(`  arranque: ${abre()} ms`); const v = await entrar(); if (!(await listo(v))) throw new Error('el juego no terminó de cargar'); return v; };
+  let v = await nueva();
+  paso('la app se conecta con Firebase', await hasta(v, conectada), await v.mira('nube.situacion'));
+  await v.mira(`(() => { const j = app.juego; j.e.encargos = ['cosecha', 'choza', 'barro']; while (j.nivel < 4) j.e.xp += 50; j.e.brasa = 77; j.avisos.emitir('cambio'); })()`);
+  await v.mira(`nube.crearCuenta('${correo}', '${clave}')`);
+  const uid = await v.mira('nube.uid'), nombre = await v.mira('app.juego.e.nombre.join()');
+  paso('crea la cuenta y copia la partida', JSON.parse((await enLaNube(uid))?.datos?.stringValue ?? '{}').brasa === 77);
+  v.cierra();
+
+  sh(`pm clear ${APP}`); await espera(800); // como un teléfono recién comprado
+  v = await nueva();
+  paso('sin datos empieza otra aldea', (await v.mira('app.juego.e.brasa')) !== 77);
+  await hasta(v, conectada);
+  await v.mira(`nube.entrar('${correo}', '${clave}')`);
+  paso('al entrar con la cuenta vuelve la aldea', (await v.mira('app.juego.e.brasa')) === 77 && (await v.mira('app.juego.e.nombre.join()')) === nombre && (await v.mira('nube.uid')) === uid);
+  await espera(9000); v.cierra(); // da tiempo al guardado del teléfono
+
+  sh(`am force-stop ${APP}`); await espera(800);
+  v = await nueva();
+  paso('al reabrir sigue la sesión y la aldea', (await hasta(v, `nube.situacion === 'cuenta'`)) && (await v.mira('app.juego.e.brasa')) === 77, await v.mira('nube.situacion'));
+  await v.mira(`nube.borrarCuenta('${clave}')`);
+  paso('borrar la cuenta borra la copia', !(await enLaNube(uid)));
+  v.cierra();
+}
+
 function registro() {
   const t = adb('logcat', '-d', '-v', 'brief');
   const serio = t.split('\n').filter((l) => /FATAL EXCEPTION|E\/AndroidRuntime|E\/Capacitor|ANR in com\.barroybrasa|Fatal signal/.test(l) || (/Capacitor\/Console/.test(l) && /^E\//.test(l)));
@@ -95,6 +135,8 @@ console.log(`Android ${sh('getprop ro.build.version.release')} (API ${sh('getpro
 intenta(() => adb('logcat', '-c')); // en Android 8 a veces no deja
 intenta(() => sh('settings put secure immersive_mode_confirmations confirmed')); // sin el aviso de «pantalla completa» del sistema
 console.log(adb('install', '-r', apk).trim().split('\n').pop());
+// el 127.0.0.1 del teléfono pasa a ser el de esta máquina, donde corre el emulador de Firebase
+if (modo === 'nube') for (const p of [9099, 8080]) adb('reverse', `tcp:${p}`, `tcp:${p}`);
 
 try {
   console.log(`  arranque en frío: ${abre()} ms`);
@@ -106,10 +148,15 @@ try {
     paso('se llega a ver la aldea', v >= 0.3, `${Math.round((Date.now() - t) / 1000)} s, ${Math.round(v * 100)} % de pasto y mar`);
     await espera(2500); await foto('juego');
     paso('la app sigue al frente', alFrente());
+  } else if (modo === 'nube') {
+    await probarNube();
   } else {
     let v = await entrar();
     if (modo === 'viejo') {
-      await espera(5000); await foto('viejo');
+      let ve = false;
+      for (let i = 0; i < 20 && !ve; i++) { await espera(1000); ve = await seLeeElAviso(); }
+      await foto('viejo');
+      paso('el aviso se ve en la pantalla', ve);
       paso('explica que falta actualizar el WebView', v.url.endsWith('/actualiza.html') && (await v.mira('document.body.innerText')).includes('WebView'), v.url);
     } else {
       if (!(await listo(v))) throw new Error('el juego no terminó de cargar');

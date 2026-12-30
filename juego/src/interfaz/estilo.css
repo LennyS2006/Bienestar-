@@ -21,6 +21,8 @@ body { font: 500 15px/1.35 'Nunito Sans', system-ui, sans-serif; color: var(--ti
 #interfaz > *, .hud button { pointer-events: auto; }
 .hud, .avisos, .hud-batalla { pointer-events: none !important; }
 button, input, select { font: inherit; color: inherit; }
+/* solo se nota en computadora: en el teléfono la barra aparece al deslizar */
+@media (pointer: fine) { .cuerpo, .ventana { scrollbar-width: thin; scrollbar-color: var(--crema-3) transparent; } }
 button { border: 0; background: none; cursor: pointer; touch-action: manipulation; }
 button:focus-visible, input:focus-visible, label:focus-within { outline: 3px solid var(--mostaza); outline-offset: 2px; }
 strong, h2, h3, .boton, .rotulo, .cuanto b, .ficha-rec b, .cuenta { font-family: Grandstander, 'Nunito Sans', sans-serif; font-weight: 700; }

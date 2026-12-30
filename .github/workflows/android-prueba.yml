@@ -51,11 +51,16 @@ jobs:
         working-directory: juego/android
       - run: ./gradlew assembleDebug assembleRelease --no-daemon --console=plain
         working-directory: juego/android
-      - run: ls -l android/app/build/outputs/apk/*/*.apk
+      - run: mkdir ../apk && cp android/app/build/outputs/apk/*/*.apk ../apk/
+      # la misma app, conectada al emulador de Firebase en vez de a un proyecto de verdad
+      - run: npm run android && cd android && ./gradlew assembleDebug --no-daemon --console=plain && cp app/build/outputs/apk/debug/app-debug.apk ../../apk/app-nube.apk
+        env:
+          VITE_EMULADOR: 127.0.0.1
+      - run: ls -l ../apk
       - uses: actions/upload-artifact@v7
         with:
           name: apk-de-prueba
-          path: juego/android/app/build/outputs/apk/*/*.apk
+          path: apk/*.apk
           retention-days: 1
 
   emulador:
@@ -66,10 +71,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { api: 36, tipo: debug, modo: completa }
-          - { api: 35, tipo: debug, modo: completa }
-          - { api: 35, tipo: release, modo: portada }
-          - { api: 26, tipo: debug, modo: viejo }
+          - { api: '37.2', tipo: debug, modo: completa }
+          - { api: '35', tipo: debug, modo: completa }
+          - { api: '35', tipo: release, modo: portada }
+          - { api: '35', tipo: nube, modo: nube }
+          - { api: '26', tipo: debug, modo: viejo }
     name: Android API ${{ matrix.api }}, ${{ matrix.modo }}
     steps:
       - uses: actions/checkout@v7
@@ -100,6 +106,15 @@ jobs:
           nohup $ANDROID_HOME/emulator/emulator -avd prueba -no-window -no-audio -no-boot-anim -no-snapshot -memory 3072 -gpu swiftshader_indirect > emulador.log 2>&1 &
           timeout 240 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done; input keyevent 82'
       - run: npm install --no-save --prefix juego sharp@0.34 2>&1 | tail -2
-      - run: node juego/pruebas/android/probar.mjs apk/${{ matrix.tipo }}/app-${{ matrix.tipo }}.apk ${{ matrix.modo }}
+      - if: matrix.modo != 'nube'
+        run: node juego/pruebas/android/probar.mjs apk/app-${{ matrix.tipo }}.apk ${{ matrix.modo }}
+      - if: matrix.modo == 'nube'
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - if: matrix.modo == 'nube'
+        run: npx --yes firebase-tools@15 emulators:exec --only auth,firestore --project demo-barro "node pruebas/android/probar.mjs ../apk/app-nube.apk nube"
+        working-directory: juego
       - if: failure()
         run: tail -30 emulador.log; adb logcat -d -v brief | grep -iE "barroybrasa|capacitor|chromium|AndroidRuntime" | tail -80

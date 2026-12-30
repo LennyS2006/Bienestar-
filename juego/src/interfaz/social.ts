@@ -1,4 +1,4 @@
-import { comparte } from '../android';
+import { comparte, enAndroid } from '../android';
 import { app, avisar, intentar, suena } from '../app';
 import { aldeaDeNana } from '../datos/aldea_nana';
 import { nombreAldea } from '../datos/nombres';
@@ -132,7 +132,7 @@ export function panelAjustes(ui: Interfaz): Panel {
 }
 
 function cuenta(ui: Interfaz): (Node | false)[] {
-  if (!nube.hay) return [h('p', { class: 'nota' }, 'La partida se guarda sola en este teléfono. Si borras la app, se pierde.')];
+  if (!nube.hay) return [h('p', { class: 'nota' }, enAndroid ? 'La partida se guarda sola en este teléfono. Si borras la app, se pierde.' : 'La partida se guarda sola en este navegador. Si borras sus datos, se pierde.')];
   if (nube.situacion === 'conectando') return [h('p', { class: 'nota' }, 'Conectando con la nube…')];
   if (nube.situacion === 'sin_red') return [h('p', { class: 'nota' }, 'No hay conexión. La partida se guarda en este teléfono y se copiará cuando vuelva internet.')];
   const cuando = nube.ultima ? `Última copia: ${new Date(nube.ultima).toLocaleString('es', { dateStyle: 'short', timeStyle: 'short' })}.` : 'Todavía no hay ninguna copia.';

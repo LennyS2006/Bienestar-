@@ -53,6 +53,8 @@ npm run android     # pasa el juego al proyecto de Android
 
 Después de `npm run android`, abre `juego/android` con Android Studio para probarlo en un teléfono conectado.
 
+Cuando cambia la parte de Android, GitHub instala la app en teléfonos emulados y la usa: toca los botones, la gira, la cierra, la vuelve a abrir y recupera una aldea desde la nube. Lo hace [`pruebas/android/probar.mjs`](pruebas/android/probar.mjs), que también sirve con un teléfono conectado por cable.
+
 | Carpeta | Contenido |
 | --- | --- |
 | `src/nucleo` | Las reglas, sin pantalla: aldea, economía, dragones y batallas |

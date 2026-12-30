@@ -41,6 +41,7 @@ function crearMotor(): Phaser.Game {
     input: { activePointers: 3, windowEvents: false },
     audio: { noAudio: true },
     banner: false,
+    autoFocus: false,
   });
   addEventListener('resize', () => { const z = finura(); motor.scale.setZoom(1 / z); motor.scale.resize(Math.round(innerWidth * z), Math.round(innerHeight * z)); });
   return motor;
