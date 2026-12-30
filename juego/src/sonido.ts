@@ -181,7 +181,7 @@ class Sonido {
       // el navegador no deja sonar nada hasta que alguien toca la pantalla
       const abre = () => { if (this.despierto && ctx.state === 'suspended') void this.ajustar(); };
       for (const e of ['pointerup', 'touchend', 'keydown', 'mousedown']) addEventListener(e, abre, { passive: true });
-      this.cinta = await ctx.decodeAudioData(await (await fetch('recursos/sonido.ogg')).arrayBuffer());
+      this.cinta = await ctx.decodeAudioData(await (await fetch('recursos/sonido.mp3')).arrayBuffer());
       setInterval(() => this.banda?.programar(ctx.currentTime + 1.4), 300);
       void this.ajustar();
     } catch (e) {

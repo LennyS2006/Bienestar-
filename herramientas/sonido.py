@@ -2,7 +2,7 @@
 
   python sonido.py PROYECTO [CARPETA_WAV]
 
-Escribe PROYECTO/public/recursos/sonido.ogg (todos los sonidos, uno detrás de otro) y
+Escribe PROYECTO/public/recursos/sonido.mp3 (todos los sonidos, uno detrás de otro) y
 PROYECTO/src/datos/sonidos.json (dónde empieza y cuánto dura cada uno). La música no va grabada:
 el juego la toca con estos timbres siguiendo la partitura de src/datos/musica.ts.
 """
@@ -221,8 +221,8 @@ def main(proy, wav=None):
     E = efectos()
     for n, (d, v) in E.items(): tabla['efectos'][n] = [graba(ajusta(x, -17+d)) for x in v]
     y = np.concatenate(cinta); print(f'{len(E)} efectos, {t:.1f} s, pico {np.abs(y).max():.2f}')
-    os.makedirs(f'{proy}/public/recursos', exist_ok=True); ruta = f'{proy}/public/recursos/sonido.ogg'
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-map_metadata', '-1', '-c:a', 'libopus', '-b:a', '60k', '-vbr', 'on', '-application', 'audio', ruta], input=y.astype('<f4').tobytes(), check=True)
+    os.makedirs(f'{proy}/public/recursos', exist_ok=True); ruta = f'{proy}/public/recursos/sonido.mp3'
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-map_metadata', '-1', '-c:a', 'libmp3lame', '-q:a', '2', '-compression_level', '0', ruta], input=y.astype('<f4').tobytes(), check=True)
     json.dump(tabla, open(f'{proy}/src/datos/sonidos.json', 'w'), separators=(',', ':')); print(os.path.getsize(ruta)//1024, 'kB')
     if wav: np.save(f'{wav}/cinta.npy', y.astype('f4'))
 
