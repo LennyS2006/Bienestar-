@@ -25,7 +25,7 @@ def grabar_anims(lista):
 
     Todas las animaciones graban las mismas articulaciones, para que al pasar de una a otra nada quede a medio mover."""
     s = bpy.context.scene; s.render.fps = 40; bpy.context.preferences.edit.keyframe_new_interpolation_type = 'LINEAR'; reposo(); G = {}
-    pose = lambda o: (tuple(o.rotation_euler), tuple(o.location)); E = [o for o in bpy.data.objects if o.type == 'EMPTY' and o is not root()]; quieto = {o: pose(o) for o in E}
+    pose = lambda o: (tuple(o.rotation_euler), tuple(o.location), tuple(o.scale)); E = [o for o in bpy.data.objects if o.type == 'EMPTY' and o is not root()]; quieto = {o: pose(o) for o in E}
     for a in lista:
         n = dict(camina=12, vuelo=15, ataca=6)[a]; paso = 40/FPS[a]*N/n      # pasos enteros: el ciclo cierra sin tirones
         for i in range(n+1):
@@ -33,10 +33,14 @@ def grabar_anims(lista):
             for o in E: G.setdefault(o, {}).setdefault(a, []).append((1+i*paso, *pose(o)))
     for o, A in G.items():
         if all(k[1:] == quieto[o] for K in A.values() for k in K): continue
-        o.animation_data_create()
+        o.animation_data_create(); escala = any(k[3] != quieto[o][2] for K in A.values() for k in K)
         for a, K in A.items():
             ac = o.animation_data.action = bpy.data.actions.new(f'{a}_{o.name}')
-            for f, r, l in K: o.rotation_euler, o.location = r, l; o.keyframe_insert('rotation_euler', frame=f); o.keyframe_insert('location', frame=f)
+            for f, r, l, e in K:
+                o.rotation_euler, o.location, o.scale = r, l, e; o.keyframe_insert('rotation_euler', frame=f); o.keyframe_insert('location', frame=f)
+                if escala: o.keyframe_insert('scale', frame=f)
+            for fc in ac.layers[0].strips[0].channelbags[0].fcurves:
+                if fc.data_path == 'scale': [setattr(k, 'interpolation', 'CONSTANT') for k in fc.keyframe_points]      # aparece y desaparece de golpe
             sl = o.animation_data.action_slot; t = o.animation_data.nla_tracks.new(); t.name = a; st = t.strips.new(a, 1, ac); st.action_slot = sl; st.extrapolation = 'HOLD' if a == 'camina' else 'NOTHING'; o.animation_data.action = None
     posar('nada', 0); s.frame_set(0)      # en el cuadro 0 solo manda «camina», que empieza en la pose quieta: es la de reposo del modelo
 

@@ -8,7 +8,7 @@ def orla(a, columnas=1, filas=1, n=8):
     h, w = a.shape[0]//filas, a.shape[1]//columnas; d = lambda t: np.minimum(np.arange(t), np.arange(t)[::-1]); k = np.tile(np.clip(np.minimum.outer(d(h), d(w))/n, 0, 1), (filas, columnas))
     al = a[..., 3]; sombra = (a[..., :3].max(-1) < 45) & (al < 130); a[..., 3] = np.where(sombra, al*k, al); a[a[..., 3] == 0] = 0
 
-def sin_motas(im, columnas=1, filas=1, area=60, opaco=70):
+def sin_motas(im, columnas=1, filas=1, area=400, opaco=150):
     """Borra las islas pequeñas y tenues; el humo, las hojas y las chispas son opacos y se quedan."""
     a = np.array(im.convert('RGBA')); orla(a, columnas, filas); isla, n = ndimage.label(a[..., 3] > 0, np.ones((3, 3)))
     if n > 1:

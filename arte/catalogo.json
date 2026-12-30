@@ -1574,7 +1574,65 @@
      383.0
     ]
    },
-   "animaciones": {},
+   "animaciones": {
+    "camina": {
+     "archivo": "dragones/carambara_adulto_camina.png",
+     "cuadro": [
+      662,
+      548
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      300,
+      401
+     ]
+    },
+    "vuelo": {
+     "archivo": "dragones/carambara_adulto_vuelo.png",
+     "cuadro": [
+      704,
+      618
+     ],
+     "cuadros": 6,
+     "fps": 8,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      301,
+      475
+     ]
+    },
+    "ataca": {
+     "archivo": "dragones/carambara_adulto_ataca.png",
+     "cuadro": [
+      660,
+      542
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      300,
+      395
+     ]
+    }
+   },
    "modelo": {
     "archivo": "dragones/carambara_adulto.glb",
     "triangulos": 12716
@@ -1624,7 +1682,46 @@
      203.0
     ]
    },
-   "animaciones": {},
+   "animaciones": {
+    "camina": {
+     "archivo": "dragones/candil_cria_camina.png",
+     "cuadro": [
+      402,
+      338
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      134,
+      272
+     ]
+    },
+    "vuelo": {
+     "archivo": "dragones/candil_cria_vuelo.png",
+     "cuadro": [
+      448,
+      404
+     ],
+     "cuadros": 6,
+     "fps": 8,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      135,
+      343
+     ]
+    }
+   },
    "modelo": {
     "archivo": "dragones/candil_cria.glb",
     "triangulos": 22736
@@ -1649,7 +1746,65 @@
      345.0
     ]
    },
-   "animaciones": {},
+   "animaciones": {
+    "camina": {
+     "archivo": "dragones/candil_adulto_camina.png",
+     "cuadro": [
+      614,
+      504
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      252,
+      384
+     ]
+    },
+    "vuelo": {
+     "archivo": "dragones/candil_adulto_vuelo.png",
+     "cuadro": [
+      666,
+      570
+     ],
+     "cuadros": 6,
+     "fps": 8,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      254,
+      453
+     ]
+    },
+    "ataca": {
+     "archivo": "dragones/candil_adulto_ataca.png",
+     "cuadro": [
+      620,
+      500
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      250,
+      380
+     ]
+    }
+   },
    "modelo": {
     "archivo": "dragones/candil_adulto.glb",
     "triangulos": 23682
@@ -1674,7 +1829,46 @@
      152.0
     ]
    },
-   "animaciones": {},
+   "animaciones": {
+    "camina": {
+     "archivo": "gente/aldeano_camina.png",
+     "cuadro": [
+      250,
+      208
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      87,
+      169
+     ]
+    },
+    "ataca": {
+     "archivo": "gente/aldeano_ataca.png",
+     "cuadro": [
+      286,
+      222
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      110,
+      171
+     ]
+    }
+   },
    "modelo": {
     "archivo": "gente/aldeano.glb",
     "triangulos": 6172
@@ -1699,7 +1893,46 @@
      147.0
     ]
    },
-   "animaciones": {},
+   "animaciones": {
+    "camina": {
+     "archivo": "gente/aldeana_camina.png",
+     "cuadro": [
+      186,
+      180
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      59,
+      153
+     ]
+    },
+    "ataca": {
+     "archivo": "gente/aldeana_ataca.png",
+     "cuadro": [
+      216,
+      196
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      74,
+      161
+     ]
+    }
+   },
    "modelo": {
     "archivo": "gente/aldeana.glb",
     "triangulos": 6972
@@ -1724,7 +1957,46 @@
      183.0
     ]
    },
-   "animaciones": {},
+   "animaciones": {
+    "camina": {
+     "archivo": "gente/lancero_camina.png",
+     "cuadro": [
+      264,
+      244
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      78,
+      206
+     ]
+    },
+    "ataca": {
+     "archivo": "gente/lancero_ataca.png",
+     "cuadro": [
+      334,
+      264
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      129,
+      205
+     ]
+    }
+   },
    "modelo": {
     "archivo": "gente/lancero.glb",
     "triangulos": 7394
@@ -1749,7 +2021,46 @@
      154.0
     ]
    },
-   "animaciones": {},
+   "animaciones": {
+    "camina": {
+     "archivo": "gente/arquera_camina.png",
+     "cuadro": [
+      210,
+      214
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      74,
+      176
+     ]
+    },
+    "ataca": {
+     "archivo": "gente/arquera_ataca.png",
+     "cuadro": [
+      236,
+      220
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      87,
+      179
+     ]
+    }
+   },
    "modelo": {
     "archivo": "gente/arquera.glb",
     "triangulos": 6678
@@ -1774,7 +2085,46 @@
      155.0
     ]
    },
-   "animaciones": {},
+   "animaciones": {
+    "camina": {
+     "archivo": "gente/espadachina_camina.png",
+     "cuadro": [
+      248,
+      210
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      90,
+      168
+     ]
+    },
+    "ataca": {
+     "archivo": "gente/espadachina_ataca.png",
+     "cuadro": [
+      278,
+      226
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      108,
+      175
+     ]
+    }
+   },
    "modelo": {
     "archivo": "gente/espadachina.glb",
     "triangulos": 8538
@@ -1799,7 +2149,46 @@
      246.0
     ]
    },
-   "animaciones": {},
+   "animaciones": {
+    "camina": {
+     "archivo": "gente/jinete_camina.png",
+     "cuadro": [
+      436,
+      388
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      148,
+      315
+     ]
+    },
+    "ataca": {
+     "archivo": "gente/jinete_ataca.png",
+     "cuadro": [
+      464,
+      418
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      168,
+      339
+     ]
+    }
+   },
    "modelo": {
     "archivo": "gente/jinete.glb",
     "triangulos": 14136
@@ -1824,7 +2213,46 @@
      136.0
     ]
    },
-   "animaciones": {},
+   "animaciones": {
+    "camina": {
+     "archivo": "gente/ollero_camina.png",
+     "cuadro": [
+      212,
+      186
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      77,
+      149
+     ]
+    },
+    "ataca": {
+     "archivo": "gente/ollero_ataca.png",
+     "cuadro": [
+      222,
+      188
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      79,
+      151
+     ]
+    }
+   },
    "modelo": {
     "archivo": "gente/ollero.glb",
     "triangulos": 10216
@@ -1849,7 +2277,46 @@
      210.0
     ]
    },
-   "animaciones": {},
+   "animaciones": {
+    "camina": {
+     "archivo": "gente/maga_camina.png",
+     "cuadro": [
+      270,
+      258
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      90,
+      217
+     ]
+    },
+    "ataca": {
+     "archivo": "gente/maga_ataca.png",
+     "cuadro": [
+      306,
+      274
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      117,
+      220
+     ]
+    }
+   },
    "modelo": {
     "archivo": "gente/maga.glb",
     "triangulos": 7484
@@ -1874,7 +2341,46 @@
      166.0
     ]
    },
-   "animaciones": {},
+   "animaciones": {
+    "camina": {
+     "archivo": "gente/curandera_camina.png",
+     "cuadro": [
+      270,
+      226
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      90,
+      186
+     ]
+    },
+    "ataca": {
+     "archivo": "gente/curandera_ataca.png",
+     "cuadro": [
+      314,
+      242
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      120,
+      185
+     ]
+    }
+   },
    "modelo": {
     "archivo": "gente/curandera.glb",
     "triangulos": 7910
@@ -1899,7 +2405,46 @@
      186.0
     ]
    },
-   "animaciones": {},
+   "animaciones": {
+    "camina": {
+     "archivo": "gente/cucharon_camina.png",
+     "cuadro": [
+      342,
+      272
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      132,
+      206
+     ]
+    },
+    "ataca": {
+     "archivo": "gente/cucharon_ataca.png",
+     "cuadro": [
+      380,
+      346
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      139,
+      278
+     ]
+    }
+   },
    "modelo": {
     "archivo": "gente/cucharon.glb",
     "triangulos": 5916
@@ -1924,7 +2469,46 @@
      217.0
     ]
    },
-   "animaciones": {},
+   "animaciones": {
+    "camina": {
+     "archivo": "gente/golem_camina.png",
+     "cuadro": [
+      280,
+      280
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      109,
+      226
+     ]
+    },
+    "ataca": {
+     "archivo": "gente/golem_ataca.png",
+     "cuadro": [
+      324,
+      290
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      122,
+      233
+     ]
+    }
+   },
    "modelo": {
     "archivo": "gente/golem.glb",
     "triangulos": 9830
@@ -1949,7 +2533,46 @@
      172.0
     ]
    },
-   "animaciones": {},
+   "animaciones": {
+    "camina": {
+     "archivo": "resecos/cardoncho_camina.png",
+     "cuadro": [
+      332,
+      266
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      124,
+      211
+     ]
+    },
+    "ataca": {
+     "archivo": "resecos/cardoncho_ataca.png",
+     "cuadro": [
+      366,
+      282
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      145,
+      214
+     ]
+    }
+   },
    "modelo": {
     "archivo": "resecos/cardoncho.glb",
     "triangulos": 11944
@@ -1974,7 +2597,46 @@
      142.0
     ]
    },
-   "animaciones": {},
+   "animaciones": {
+    "camina": {
+     "archivo": "resecos/espinajo_camina.png",
+     "cuadro": [
+      258,
+      198
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      102,
+      149
+     ]
+    },
+    "ataca": {
+     "archivo": "resecos/espinajo_ataca.png",
+     "cuadro": [
+      300,
+      208
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      127,
+      146
+     ]
+    }
+   },
    "modelo": {
     "archivo": "resecos/espinajo.glb",
     "triangulos": 9354
@@ -1999,7 +2661,46 @@
      186.0
     ]
    },
-   "animaciones": {},
+   "animaciones": {
+    "camina": {
+     "archivo": "resecos/zarzalobo_camina.png",
+     "cuadro": [
+      340,
+      254
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      128,
+      197
+     ]
+    },
+    "ataca": {
+     "archivo": "resecos/zarzalobo_ataca.png",
+     "cuadro": [
+      354,
+      260
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      140,
+      196
+     ]
+    }
+   },
    "modelo": {
     "archivo": "resecos/zarzalobo.glb",
     "triangulos": 10678
@@ -2024,7 +2725,46 @@
      163.0
     ]
    },
-   "animaciones": {},
+   "animaciones": {
+    "camina": {
+     "archivo": "resecos/polvorin_camina.png",
+     "cuadro": [
+      280,
+      226
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      103,
+      178
+     ]
+    },
+    "ataca": {
+     "archivo": "resecos/polvorin_ataca.png",
+     "cuadro": [
+      312,
+      236
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      123,
+      179
+     ]
+    }
+   },
    "modelo": {
     "archivo": "resecos/polvorin.glb",
     "triangulos": 12480
@@ -2049,7 +2789,46 @@
      217.0
     ]
    },
-   "animaciones": {},
+   "animaciones": {
+    "camina": {
+     "archivo": "resecos/pedrusco_camina.png",
+     "cuadro": [
+      334,
+      292
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      124,
+      232
+     ]
+    },
+    "ataca": {
+     "archivo": "resecos/pedrusco_ataca.png",
+     "cuadro": [
+      376,
+      300
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      142,
+      233
+     ]
+    }
+   },
    "modelo": {
     "archivo": "resecos/pedrusco.glb",
     "triangulos": 7770
@@ -2074,7 +2853,46 @@
      275.0
     ]
    },
-   "animaciones": {},
+   "animaciones": {
+    "camina": {
+     "archivo": "resecos/rey_reseco_camina.png",
+     "cuadro": [
+      366,
+      336
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      117,
+      280
+     ]
+    },
+    "ataca": {
+     "archivo": "resecos/rey_reseco_ataca.png",
+     "cuadro": [
+      420,
+      356
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      152,
+      288
+     ]
+    }
+   },
    "modelo": {
     "archivo": "resecos/rey_reseco.glb",
     "triangulos": 14896
@@ -2099,7 +2917,27 @@
      71.0
     ]
    },
-   "animaciones": {},
+   "animaciones": {
+    "camina": {
+     "archivo": "animales/gallina_camina.png",
+     "cuadro": [
+      112,
+      100
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      39,
+      80
+     ]
+    }
+   },
    "modelo": {
     "archivo": "animales/gallina.glb",
     "triangulos": 2916
@@ -2124,7 +2962,27 @@
      181.0
     ]
    },
-   "animaciones": {},
+   "animaciones": {
+    "camina": {
+     "archivo": "animales/llama_camina.png",
+     "cuadro": [
+      296,
+      274
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      91,
+      235
+     ]
+    }
+   },
    "modelo": {
     "archivo": "animales/llama.glb",
     "triangulos": 5408
@@ -2149,7 +3007,27 @@
      82.0
     ]
    },
-   "animaciones": {},
+   "animaciones": {
+    "camina": {
+     "archivo": "animales/cerdito_camina.png",
+     "cuadro": [
+      180,
+      144
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      67,
+      111
+     ]
+    }
+   },
    "modelo": {
     "archivo": "animales/cerdito.glb",
     "triangulos": 3116
@@ -2174,7 +3052,27 @@
      115.0
     ]
    },
-   "animaciones": {},
+   "animaciones": {
+    "camina": {
+     "archivo": "animales/armadillo_camina.png",
+     "cuadro": [
+      278,
+      186
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      129,
+      122
+     ]
+    }
+   },
    "modelo": {
     "archivo": "animales/armadillo.glb",
     "triangulos": 6720

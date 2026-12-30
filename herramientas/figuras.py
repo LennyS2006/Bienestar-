@@ -40,7 +40,7 @@ def espadachina():
     m = grp('espada', (0, 0, 0), en_mano(G['bd']), (.55, 0, 0)); plate([(-.030, 0), (.030, 0), (.040, .30), (0, .40), (-.030, .32)], .016, (0, .008, .05), 'acero', ARR, m, .005); box((.13, .035, .028), (0, 0, .030), 'oro', .008, parent=m); cyl(.017, .10, (0, 0, -.06), 'cuero', seg=8, parent=m); escudo(G['bi'], 'turquesa', .15); q = grp('perilla', (.115, -.150, -.10), G['bi'], (0, 0, .55)); loft([(.02, 0), (.045, .03), (.035, .055), (0, .065)], 'cobre', (0, -.07, 0), rot=ARR, seg=16, parent=q)
 def ollero():
     G = persona('piel3', 'tela_ciruela', manga='tela_crema', bota='cuero'); h = G['h']; [ball(.034, (s*.050, -.168, -.062), 'pelo_gris', (1.5, .7, .62), (0, s*.35, 0), h, 2) for s in (-1, 1)]; ring(.176, .013, (0, .004, .075), 'cuero', (-.12, 0, 0), parent=h, seg=30); [ring(.040, .013, (s*.052, -.150, .098), 'cobre', (math.pi/2-.35, 0, s*.25), parent=h, seg=18) or cyl(.036, .008, (s*.052, -.148, .098), 'luz_azul', rot=(math.pi/2-.35, 0, s*.25), seg=16, parent=h) for s in (-1, 1)]
-    q = grp('mochila', (0, .20, .36), G['g']); box((.26, .13, .25), (0, 0, -.13), 'madera', .02, parent=q); [olla_bomba((x, 0, .10), .46, q) for x in (-.070, .070)]; box((.045, .30, .03), (-.10, -.14, .10), 'cuero', .008, parent=q); box((.045, .30, .03), (.10, -.14, .10), 'cuero', .008, parent=q); m = en_mano(G['bd']); olla_bomba((0, -.05, .0), .74, m); loft(dens([(.145, .22), (.18, .235), (.17, .31)], 3), 'cuero', parent=G['g'], seg=26, sy=.9)
+    q = grp('mochila', (0, .20, .36), G['g']); box((.26, .13, .25), (0, 0, -.13), 'madera', .02, parent=q); [olla_bomba((x, 0, .10), .46, q) for x in (-.070, .070)]; box((.045, .30, .03), (-.10, -.14, .10), 'cuero', .008, parent=q); box((.045, .30, .03), (.10, -.14, .10), 'cuero', .008, parent=q); m = en_mano(G['bd']); olla_bomba((0, -.05, .0), .74, m).name = 'proyectil'; loft(dens([(.145, .22), (.18, .235), (.17, .31)], 3), 'cuero', parent=G['g'], seg=26, sy=.9)
 def maga():
     G = persona('piel4', 'indigo' if False else 'tela_ciruela', falda=True); h = G['h']; pelo(h, 'pelo_gris'); q = grp('tocado', (0, .03, .085), h, (-.34, 0, 0)); loft([(.165, 0), (.178, .012), (.165, .035), (.10, .13), (.062, .25), (.050, .30), (.082, .345), (.075, .355), (.045, .33)], 'turquesa', seg=30, parent=q); franja(lambda z: .172-.7*(z-.02), .035, .085, 'mostaza', q, seg=30); cyl(.052, .01, (0, 0, .335), 'luz_lila', seg=16, parent=q); [blob(r, (x, 0, z), 'jaca_claro', .2, seed=i, parent=q, sub=2) for i, (x, z, r) in enumerate(((0, .385, .036), (.03, .445, .030), (.01, .50, .022)))]
     m = en_mano(G['bd']); cyl(.015, .84, (0, 0, -.38), 'madera_osc', seg=8, parent=m); tube([(0, 0, .45), (0, -.04, .52), (0, -.11, .52), (0, -.13, .46)], [.014]*4, 'cobre', seg=7, parent=m); c = grp('incensario', (0, -.13, .40), m); ball(.058, (0, 0, 0), 'cobre', parent=c); [ball(.016, (math.cos(a)*.054, math.sin(a)*.054, .0), 'luz_lila', parent=c, sub=2) for a in [TAU*i/7 for i in range(7)]]; [blob(.030-.004*i, (.01*i, -.0, .085+.055*i), 'jaca_claro', .2, seed=i, sub=2, parent=c) for i in range(3)]
@@ -65,7 +65,7 @@ def armadillo(): armadillo_()
 def jinete():
     g = armadillo_(); g.scale = (1.15,)*3; box((.26, .26, .05), (0, -.01, .60), 'equipo', .02, parent=g); [sheet(lambda u, v: Vector((s*(.12+.17*math.sin(u*1.5)), -.13+.24*v, .635-.30*u*u-.02)), 6, 4, ['equipo', 'mostaza'], parent=g, thick=.014, stripes=lambda i, j: 1 if i == 5 else 0) for s in (-1, 1)]
     r = root(); G = persona('piel1', 'granate' if False else 'tela_roja'); G['g'].name = 'jinete'; G['g'].parent = g; G['g'].location = (0, 0, .50); G['g'].scale = (.84,)*3; [setattr(G[k], 'rotation_euler', (-.55, s*-.75, 0)) for k, s in (('pd', -1), ('pi', 1))]; [setattr(G[k], 'name', 'fija_'+k) for k in ('pd', 'pi')]; casco_olla(G['h'], 'cobre', 'mostaza', False); m = grp('lanza', (0, 0, 0), en_mano(G['bd']), (.95, 0, 0)); cyl(.016, 1.10, (0, 0, -.42), 'madera_clara', seg=8, parent=m); loft([(.05, 0), (.055, .02), (.012, .17), (0, .18)], 'acero', (0, 0, .67), seg=12, parent=m); sheet(lambda u, v: Vector((0, .02+.22*u, .62-.13*v*(1-u)+.02*math.sin(u*6)-.045*u)), 8, 3, 'mostaza', parent=m, thick=.010); escudo(G['bi'], 'indigo', .14); tube([(-.02, -.18, .40), (-.03, -.42, .12), (-.02, -.50, .05)], [.008]*3, 'cuero', seg=5, parent=G['g'])
-def cucharon_u(): g, W, b = catapulta(); g.name = 'cuerpo'; b.name = 'cuchara'; [setattr(w, 'name', f'rueda_{i}') for i, w in enumerate(W)]
+def cucharon_u(): g, W, b = catapulta(); g.name = 'cuerpo'; b.name = 'cuchara'; next(c for c in b.children if c.name.startswith('olla')).name = 'proyectil'; [setattr(w, 'name', f'rueda_{i}') for i, w in enumerate(W)]
 def golem():
     g = grp('cuerpo'); P = dens([(.17, 0), (.29, .10), (.33, .28), (.27, .46), (.17, .54), (.20, .58), (.15, .58)], 4); loft(P, 'barro', (0, 0, .24), seg=40, parent=g, sy=.92); R = rad(P[:22]); franja(R, .30, .38, 'yeso', g, (0, 0, .24), seg=40, sy=.92); greca(R, .31, .06, 18, 'barro_osc', g, (0, 0, .24), sy=.92, out=.008); q = grp('boca', (0, -.292, .345), g, (.06, 0, 0)); plate(arco(.24, .20), .03, (0, .03, -.03), 'cobre', ARR, q, .01); plate(arco(.17, .145), .012, (0, -.004, -.012), 'brasa', ARR, q, .003); [cyl(.009, .125, (x, -.022, -.010), 'cobre', parent=q, seg=6) for x in (-.045, 0, .045)]
     h = grp('cabeza', (0, -.02, .86), g); loft(dens([(.13, 0), (.185, .06), (.175, .16), (.12, .22)], 3), 'barro_claro', seg=30, parent=h, sy=.95); [ball(.032, (s*.070, -.160, .10), 'brasa_fuerte', (1, .5, 1.1), parent=h, sub=2) for s in (-1, 1)]; box((.23, .05, .035), (0, -.160, .145), 'barro_osc', .01, parent=h); tapa(.17, .20, 'turquesa', p=2, tiers=2, h=.12, ribn=14, seg=48, parent=h)
@@ -141,7 +141,7 @@ DRAGONES = {f'{s}_{e}': (f'{n}, {l}', c, (lambda s=s, e=e: huevo(s) if e == 'hue
 # ---------------------------------------------------------------- animación: posa los grupos en el instante t (0..1)
 def reposo():
     for o in bpy.data.objects:
-        if o.type == 'EMPTY': o['r0'] = tuple(o.rotation_euler); o['l0'] = tuple(o.location)
+        if o.type == 'EMPTY': o['r0'] = tuple(o.rotation_euler); o['l0'] = tuple(o.location); o['s0'] = tuple(o.scale)
 def posar(anim, t):
     O = bpy.data.objects; s1, c1 = math.sin(TAU*t), math.cos(TAU*t); s2 = math.sin(2*TAU*t)
     def r(n, x=0, y=0, z=0):
@@ -151,7 +151,7 @@ def posar(anim, t):
         o = O.get(n)
         if o: a = o['l0']; o.location = (a[0]+x, a[1]+y, a[2]+z)
     for o in O:
-        if o.type == 'EMPTY' and 'r0' in o: o.rotation_euler = o['r0']; o.location = o['l0']
+        if o.type == 'EMPTY' and 'r0' in o: o.rotation_euler = o['r0']; o.location = o['l0']; o.scale = o['s0']
     cuad = O.get('pata_dd') is not None; A = {'d': 1, 'i': -1}
     if anim == 'vuelo':
         l('dragon', z=.42+.05*c1); k = .50*s1+.12; r('ala_d', y=k); r('ala_i', y=-k); [r('pata_'+n, .55+.10*s1) for n in ('dd', 'di')]; [r('pata_'+n, .85+.10*s1) for n in ('td', 'ti')]; r('cola', -.10*c1, 0, .10*s1); r('cuello', .05*c1); r('cabeza', -.05*c1)
@@ -164,6 +164,7 @@ def posar(anim, t):
         for i in range(9): r(f'giro_{i}', 0, 0, TAU/3*t)
     elif anim == 'ataca':
         g = [0, -1.15, -1.45, .55, .30, .10][int(t*6) % 6]; b = [0, .05, .10, -.12, -.08, -.03][int(t*6) % 6]; r('brazo_d', g); r('cuerpo', -b*1.2); l('cuerpo', y=b*.6); r('brazo_i', -.25 if g < 0 else .1); r('cuchara', [0, .10, .16, -1.25, -.95, -.40][int(t*6) % 6]*-1)
+        if 'proyectil' in O and int(t*6) % 6 > 2: O['proyectil'].scale = (1e-4,)*3      # ya lo soltó: desde el cuadro 4 lo dibuja el juego
         if cuad: r('cabeza', [0, .25, .35, -.45, -.25, -.1][int(t*6) % 6]*1.0); l('cabeza', y=[0, .03, .05, -.09, -.05, -.02][int(t*6) % 6])
         r('cuello', [0, -.20, -.28, .35, .25, .10][int(t*6) % 6])
         for i in range(9): r(f'giro_{i}', 0, 0, TAU/3*t*2)

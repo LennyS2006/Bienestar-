@@ -41,7 +41,7 @@ Dibuja primero las piezas con menor `x - y`. En las que ocupan varias casillas, 
 | 3, `NE` | arriba a la derecha | y + 1 |
 | 4, `NO` | arriba a la izquierda | x − 1 |
 
-El primer cuadro de `camina` sirve de pose quieta. La velocidad de cada hoja está en `fps`.
+El primer cuadro de `camina` sirve de pose quieta. En `ataca`, el golpe cae en el cuadro 4: ahí el ollero y el cucharón ya soltaron su olla, y tu juego dibuja el proyectil (`i_olla`, `i_flecha`, `i_fuego`). La velocidad de cada hoja está en `fps`.
 
 **En tu motor**
 
@@ -49,7 +49,7 @@ El primer cuadro de `camina` sirve de pose quieta. La velocidad de cada hoja est
 - **Godot:** TileSet isométrico de 256 × 128. Con el sprite sin centrar, desplázalo `(−anclaX, −anclaY)`.
 - **Phaser y PixiJS:** carga los atlas como JSON; el ancla ya viene incluida.
 
-**SD o HD.** Para teléfonos conviene SD: ocupa la cuarta parte de la memoria, y algunas hojas HD de vuelo pasan de 4096 px, un tamaño que no todos aceptan. Deja HD para tabletas y acercamientos.
+**SD o HD.** Para teléfonos conviene SD: ocupa la cuarta parte de la memoria, y dos hojas HD de vuelo (las del Papalote y la Carámbara adultos) pasan de 4096 px, un tamaño que no todos aceptan. Deja HD para tabletas y acercamientos.
 
 **Color de bando.** En los modelos 3D, cambia el material `equipo` para distinguir aliados y rivales.
 
