@@ -1,0 +1,33 @@
+# Prueba las reglas de Firestore contra el emulador cada vez que cambia algo de la nube.
+name: Reglas de la nube
+
+on:
+  push:
+    paths: ['juego/firestore.rules', 'juego/firebase.json', 'juego/src/nube/**', 'juego/pruebas/reglas.test.ts', 'juego/package.json', '.github/workflows/nube.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reglas:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: juego
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: juego
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: juego/package-lock.json
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run reglas

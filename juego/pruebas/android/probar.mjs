@@ -22,10 +22,18 @@ const paso = (texto, bien, dato = '') => { if (!bien) mal++; console.log(`${bien
 
 let sharp = null;
 try { ({ default: sharp } = await import('sharp')); } catch { /* sin sharp no hay fotos */ }
+const captura = () => execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 28 });
+/** Parte de la pantalla, de 0 a 1, más verde o azul que roja: el pasto y el mar. La portada y la carga son todas de barro. */
+async function verdor() {
+  const d = await sharp(captura()).resize(60, 120, { fit: 'fill' }).removeAlpha().raw().toBuffer();
+  let n = 0;
+  for (let i = 0; i < d.length; i += 3) if (Math.max(d[i + 1], d[i + 2]) > d[i] * 1.06 + 3) n++;
+  return n / (d.length / 3);
+}
 /** Foto chica de la pantalla, escrita en el registro para poder verla desde ahí. */
 async function foto(nombre) {
   if (!sharp) return;
-  const png = execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 28 });
+  const png = captura();
   const { width: w, height: h } = await sharp(png).metadata();
   const t = (await sharp(png).resize(w > h ? { height: 330 } : { width: 330 }).jpeg({ quality: 58 }).toBuffer()).toString('base64'), n = Math.ceil(t.length / 3000);
   for (let i = 0; i < n; i++) console.log(`FOTO|${nombre}|${i}|${n}|${t.slice(i * 3000, (i + 1) * 3000)}`);
@@ -84,14 +92,19 @@ function registro() {
 
 if (!apk || !existsSync(apk)) { console.log('Falta el APK'); process.exit(2); }
 console.log(`Android ${sh('getprop ro.build.version.release')} (API ${sh('getprop ro.build.version.sdk')}), pantalla ${sh('wm size').split(': ')[1]}, WebView ${intenta(() => sh('dumpsys webviewupdate').match(/Current WebView package[^\n]*/)?.[0] ?? '?')}`);
-adb('logcat', '-c');
+intenta(() => adb('logcat', '-c')); // en Android 8 a veces no deja
+intenta(() => sh('settings put secure immersive_mode_confirmations confirmed')); // sin el aviso de «pantalla completa» del sistema
 console.log(adb('install', '-r', apk).trim().split('\n').pop());
 
 try {
   console.log(`  arranque en frío: ${abre()} ms`);
   await espera(700); await foto('portada');
   if (modo === 'portada') {
-    await espera(16000); await foto('juego');
+    let v = 0;
+    const t = Date.now();
+    while (v < 0.3 && Date.now() - t < 90000) { await espera(1500); v = await verdor(); }
+    paso('se llega a ver la aldea', v >= 0.3, `${Math.round((Date.now() - t) / 1000)} s, ${Math.round(v * 100)} % de pasto y mar`);
+    await espera(2500); await foto('juego');
     paso('la app sigue al frente', alFrente());
   } else {
     let v = await entrar();
@@ -99,7 +112,8 @@ try {
       await espera(5000); await foto('viejo');
       paso('explica que falta actualizar el WebView', v.url.endsWith('/actualiza.html') && (await v.mira('document.body.innerText')).includes('WebView'), v.url);
     } else {
-      paso('termina de cargar', await listo(v), `${Math.round(await v.mira('performance.now()'))} ms desde que abrió la página`);
+      if (!(await listo(v))) throw new Error('el juego no terminó de cargar');
+      paso('termina de cargar', true, `${Math.round(await v.mira('performance.now()'))} ms desde que abrió la página`);
       await espera(2500); await foto('bienvenida');
       console.log('  página:', JSON.stringify(await v.mira(`({ plataforma: Capacitor.getPlatform(), navegador: navigator.userAgent.match(/Chrome\\/\\d+/)?.[0], ancho: innerWidth, alto: innerHeight, dpr: devicePixelRatio, bordes: ['top', 'right', 'bottom', 'left'].map((l) => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;height:env(safe-area-inset-' + l + ', 0px)'; document.body.append(d); const h = d.getBoundingClientRect().height; d.remove(); return h; }), lienzo: (({ width, height }) => [width, height])(document.querySelector('canvas')), enLinea: navigator.onLine })`)));
       console.log('  cuadros por segundo:', await v.mira(`new Promise((r) => { let n = 0; const t = performance.now(); const f = () => { n++; performance.now() - t < 3000 ? requestAnimationFrame(f) : r(Math.round(n / 3)); }; requestAnimationFrame(f); })`));

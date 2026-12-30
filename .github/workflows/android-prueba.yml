@@ -66,6 +66,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { api: 36, tipo: debug, modo: completa }
           - { api: 35, tipo: debug, modo: completa }
           - { api: 35, tipo: release, modo: portada }
           - { api: 26, tipo: debug, modo: viejo }
