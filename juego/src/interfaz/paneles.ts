@@ -87,9 +87,9 @@ export function panelPieza(ui: Interfaz, id: number): Panel {
       const cabeza = h('div', { class: 'cabeza' }, h('span', { class: 'foto' }, dib(dibujoDe(p.t, p.n), 104, 140)), h('div', null,
         ed && p.t !== 'muralla' && h('p', { class: 'nivel' }, `Nivel ${p.n}`, estrellas(p.n, 16)),
         h('p', null, ed?.texto ?? `Da ${ADORNOS[p.t]?.encanto ?? 0} de encanto a la aldea.`), datos(p)));
-      if (!ed) return [cabeza, h('div', { class: 'acciones' }, boton('Mover', () => { ui.cerrar(); ui.aldea.mover(p); }, { clase: 'claro' }), boton('Quitar', () => { ui.cerrar(); intentar(() => j.quitar(id)); suena('quita'); }, { clase: 'claro' }))];
+      if (!ed) return [cabeza, h('div', { class: 'acciones fijas' }, boton('Mover', () => { ui.cerrar(); ui.aldea.mover(p); }, { clase: 'claro' }), boton('Quitar', () => { ui.cerrar(); intentar(() => j.quitar(id)); suena('quita'); }, { clase: 'claro' }))];
       if (p.obra) return [cabeza, enObra(p)];
-      return [cabeza, especial(ui, p), h('div', { class: 'acciones' },
+      return [cabeza, especial(ui, p), h('div', { class: 'acciones fijas' },
         ed.produce && j.acumulado(p) > 0 && boton(`Cosechar ${j.acumulado(p)}`, () => { if (intentar(() => j.cosechar(id))) suena('cosecha'); }, { icono: ICONO[ed.produce] }),
         p.t === 'muralla' ? boton('Quitar', () => { ui.cerrar(); intentar(() => j.quitar(id)); suena('quita'); }, { clase: 'claro' })
           : p.n < (ed.nivelMax ?? 3) && boton(`Mejorar a nivel ${p.n + 1}`, () => { if (intentar(() => { j.mejorar(id); return true; })) { suena('construye'); ui.cerrar(); } }, { clase: 'verde', no: j.porQueNoMejorar(p), costo: j.costoNivel(p.t, p.n + 1), seg: j.segNivel(p.t, p.n + 1) }),

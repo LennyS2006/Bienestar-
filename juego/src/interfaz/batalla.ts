@@ -185,19 +185,18 @@ export class BatallaUI {
     const r = b.resultado(), f = j.terminarBatalla(r);
     this.barra?.remove();
     this.barra = null;
-    suena(gana ? 'musica:nada' : 'musica:nada');
+    suena('musica:nada');
     const lista = (q: Partial<Record<TropaId, number>>) => h('span', { class: 'junto' }, (Object.entries(q) as [TropaId, number][]).map(([t, n]) => h('span', { class: 'cuanto' }, retrato(t, 34), h('b', null, `×${n}`))));
     const caidos = Object.keys(r.caidos).length > 0;
     const defensa = b.id === 'defensa';
-    const n = await this.ui.ventana(gana ? (defensa ? '¡La aldea resistió!' : '¡Victoria!') : defensa ? 'La grieta ganó esta vez' : 'Hoy no alcanzó', [
+    await this.ui.ventana(gana ? (defensa ? '¡La aldea resistió!' : '¡Victoria!') : defensa ? 'La grieta ganó esta vez' : 'Hoy no alcanzó', [
       gana && !defensa ? h('div', { class: 'gran-estrellas' }, estrellas(r.estrellas, 58)) : '',
       gana && !defensa && r.estrellas < 3 ? h('p', { class: 'nota' }, r.estrellas === 1 ? 'Más estrellas: pierde menos gente y gana antes.' : b.t > b.mision!.marca ? `Tercera estrella: gana en menos de ${b.mision!.marca} segundos.` : 'Tercera estrella: pierde menos de un tercio de tu gente.') : '',
       gana ? h('div', { class: 'botin' }, precio(f.premio, true, 34)) : h('p', null, defensa ? 'Se llevaron una parte de lo guardado, pero la aldea sigue en pie.' : 'Entrena más gente, mejora sus armas en la fragua o lleva a un dragón más fuerte.'),
       f.huevo ? h('div', { class: 'botin-huevo' }, dib(`${f.huevo}_huevo`, 120), h('p', null, `¡Encontraste un huevo de ${DRAGONES[f.huevo].nombre}!`)) : '',
       caidos ? h('div', { class: 'renglon' }, h('small', null, 'Cayeron'), lista(r.caidos)) : gana ? h('p', { class: 'nota' }, 'Volvieron todos.') : '',
       Object.keys(f.salvados).length ? h('div', { class: 'renglon' }, h('small', null, 'La curandería salvó a'), lista(f.salvados)) : '',
-    ], [{ texto: 'Volver a la aldea', clase: 'verde' }], gana ? 'gana' : 'pierde');
-    void n;
+    ], [{ texto: defensa ? 'Seguir' : 'Volver a la aldea', clase: 'verde' }], gana ? 'gana' : 'pierde');
     await this.volver(defensa);
     if (gana && b.id === 'cumbre-4' && f.primera) await this.ui.dialogo(['¿Escuchas eso? Es lluvia. Hacía tanto que ya no me acordaba del ruido.', 'El Rey también fue de los nuestros. Quizá ahora pueda descansar.', 'Quedan grietas hondas, y no tienen final. Pero hoy, a mojarse.']);
     else if (!gana && !defensa) this.ui.guiar();

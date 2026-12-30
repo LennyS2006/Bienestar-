@@ -3,12 +3,14 @@ import { REGIONES } from '../datos/misiones';
 import { ANCHO, LARGO, type Batalla } from '../nucleo/batalla';
 import { azar } from '../nucleo/util';
 import { Combate } from './combate';
-import { CIFRAS } from './fabricar';
+import { fuenteCifras } from './fabricar';
 import { ponPieza } from './hojas';
 import { Suelo } from './suelo';
 
 const H = 64 * Math.SQRT2, V = 32 * Math.SQRT2;
-const FONDO = [0xb99a63, 0xd9c48a, 0xb9cfdc];
+const FONDO = [0xb99a63, 0xc9b37c, 0xb9cfdc];
+/** un velo sobre el suelo, para que resalten quienes pelean */
+const VELO = [0xdcc3a4, 0xf0dfc4, 0xdfe8f0];
 
 /**
  * El campo de una misión. La batalla avanza de abajo hacia arriba con el teléfono parado
@@ -21,6 +23,9 @@ export class Campo extends Phaser.Scene {
   private parado = true;
   private adornos: Phaser.GameObjects.Image[] = [];
   private avisaLista!: () => void;
+  /** encuadre del campo entero, y el de ahora */
+  private todo = { x: 0, y: 0, z: 1 };
+  private toma = { x: 0, y: 0, z: 1 };
   /** se cumple cuando las animaciones ya están cargadas */
   lista!: Promise<void>;
 
@@ -45,7 +50,7 @@ export class Campo extends Phaser.Scene {
   }
 
   create() {
-    if (!this.cache.bitmapFont.exists('cifras')) this.cache.bitmapFont.add('cifras', Phaser.GameObjects.RetroFont.Parse(this, CIFRAS as unknown as Phaser.Types.GameObjects.BitmapText.RetroFontConfig));
+    fuenteCifras(this);
     const region = this.b.mision!.region, reg = REGIONES[region];
     this.cameras.main.setBackgroundColor(FONDO[region]);
     this.parado = this.scale.height > this.scale.width;
@@ -56,7 +61,7 @@ export class Campo extends Phaser.Scene {
       const u = x + y, v = x - y;
       if (Math.abs(u) > 27 || Math.abs(v) > 40) continue;
       const m = Math.sin(x * 0.55 + region) + Math.cos(y * 0.6 - x * 0.18) + r() * 0.5;
-      suelo.pon(m > 1.35 ? reg.mezcla : reg.suelo, x, y);
+      suelo.pon(m > 1.35 ? reg.mezcla : reg.suelo, x, y, VELO[region]);
     }
     this.combate = new Combate(this, this.b, { punto: this.punto });
     this.acomodar();
@@ -78,8 +83,9 @@ export class Campo extends Phaser.Scene {
     const W = this.scale.width, A = this.scale.height, m = this.margen;
     const ancho = (this.parado ? ANCHO : LARGO) * H + 110, alto = (this.parado ? LARGO : ANCHO) * V + 190;
     const z = Phaser.Math.Clamp(Math.min(W / ancho, (A - m.arriba - m.abajo) / alto), 0.25, 1.7);
-    const c = this.cameras.main.setZoom(z);
-    c.setScroll(-W / 2, -A / 2 + (m.abajo - m.arriba) / 2 / z - 34);
+    this.todo = { x: 0, y: -34, z };
+    this.toma = { ...this.todo };
+    this.encuadrar();
 
     for (const a of this.adornos) a.destroy();
     this.adornos = [];
@@ -105,7 +111,29 @@ export class Campo extends Phaser.Scene {
     }
   }
 
+  private encuadrar() {
+    const { x, y, z } = this.toma, m = this.margen;
+    this.cameras.main.setZoom(z).setScroll(x - this.scale.width / 2, y - this.scale.height / 2 + (m.abajo - m.arriba) / 2 / z);
+  }
+
+  /** Acerca la cámara a donde están peleando, sin apuro y sin salirse del campo. */
+  private seguir(dt: number) {
+    const v = this.combate.encuadre();
+    const m = this.margen, W = this.scale.width, A = this.scale.height - m.arriba - m.abajo, t = this.todo;
+    let q = t;
+    if (v) {
+      const z = Phaser.Math.Clamp(Math.min(W / (v.x1 - v.x0 + 190), A / (v.y1 - v.y0 + 260)), t.z, t.z * 1.75);
+      const libreX = Math.max(0, W / 2 / t.z - W / 2 / z), libreY = Math.max(0, A / 2 / t.z - A / 2 / z);
+      q = { x: Phaser.Math.Clamp((v.x0 + v.x1) / 2, -libreX, libreX), y: Phaser.Math.Clamp((v.y0 + v.y1) / 2 - 30, t.y - libreY, t.y + libreY), z };
+    }
+    const k = 1 - Math.exp(-dt / (q.z < this.toma.z ? 420 : 900));
+    for (const e of ['x', 'y', 'z'] as const) this.toma[e] += (q[e] - this.toma[e]) * k;
+    this.encuadrar();
+  }
+
   update(_t: number, dt: number) {
-    this.combate.actualizar(Math.min(dt, 120));
+    dt = Math.min(dt, 120);
+    this.combate.actualizar(dt);
+    if (!this.combate.pausa) this.seguir(dt);
   }
 }

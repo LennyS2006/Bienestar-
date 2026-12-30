@@ -60,7 +60,7 @@ export class Interfaz {
     const v = app.juego.avisos;
     v.en('cambio', () => { this.pintarHud(); this.refrescar(); });
     v.en('nivel', (n) => { this.aviso(`¡Nivel ${n}! Ganaste 5 brasas`, 'bien'); suena('nivel'); });
-    v.en('encargo', (q) => { suena('encargo'); this.aviso(`Encargo cumplido: ${q.titulo}`, 'bien'); });
+    v.en('encargo', (q) => { suena('encargo'); this.aviso(`Encargo cumplido: ${q.titulo}`, 'bien'); this.guiar(); });
     v.en('dragon', ({ que, d }) => {
       const n = DRAGONES[d.especie].nombre;
       if (que === 'nace') { suena('nace'); void this.dialogo([`¡Nació ${n}! ${DRAGONES[d.especie].texto}`, ...this.unaVez('nace', ['Tiene hambre. Toca la burbuja de comida para alimentarlo: cuando coma seis veces será adulto y podrá pelear.'])]); }
@@ -88,7 +88,7 @@ export class Interfaz {
       h('header', { class: 'arriba' },
         h('div', { class: 'quien' }, h('button', { type: 'button', class: 'nivel-aldea', 'aria-label': 'Ajustes', al: { click: () => { suena('toque'); this.abrir(panelAjustes(this)); } } }, dib('i_estrella', 42), h('b', { id: 'h-nivel' }, '1')), h('div', { class: 'nombre' }, h('strong', { id: 'h-nombre' }), h('span', { class: 'barra xp' }, h('i', { id: 'h-xp' }))),
           h('span', { class: 'ficha-rec brasa', id: 'r-brasa' }, dib('i_brasa', 26), h('b')), h('button', { type: 'button', class: 'ajustes', 'aria-label': 'Ajustes', al: { click: () => { suena('toque'); this.abrir(panelAjustes(this)); } } }, dib('i_ajustes', 30))),
-        h('div', { class: 'recursos' }, RECURSOS.map((r) => h('span', { class: 'ficha-rec', id: `r-${r}` }, dib(ICONO[r], 24), h('b'))))),
+        h('div', { class: 'recursos' }, RECURSOS.map((r) => h('span', { class: 'ficha-rec', id: `r-${r}` }, dib(ICONO[r], 24, 28), h('b'))))),
       h('div', { class: 'costado izq' }, h('button', { type: 'button', class: 'encargo-actual', id: 'h-encargo', al: { click: () => this.tocarEncargo() } })),
       h('div', { class: 'costado der', id: 'h-lado' }),
       h('nav', { class: 'muelle', 'aria-label': 'Menú' },

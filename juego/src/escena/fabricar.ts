@@ -1,4 +1,4 @@
-import type Phaser from 'phaser';
+import Phaser from 'phaser';
 import recursos from '../datos/recursos.json';
 import mundo from '../datos/mundo.json';
 import suelo from '../datos/suelo.json';
@@ -102,16 +102,29 @@ function fabricar(juego: Phaser.Game, lamina: HTMLImageElement): void {
     traza(0.3); c.fillStyle = '#fff0b8'; c.fill();
   });
 
-  // cifras para el daño y las cosechas, como fuente de ancho fijo
-  const letras = '0123456789+-', w = 34, h = 48;
-  lienzo(juego, 'cifras', w * letras.length, h, (c) => {
+  // cifras para el daño y las cosechas, con el ancho propio de cada una
+  lienzo(juego, 'cifras', ANCHO_CIFRA * CIFRAS.length, 48, (c) => {
     c.font = '700 44px Grandstander, sans-serif';
-    c.textAlign = 'center';
+    c.textAlign = 'left';
     c.textBaseline = 'middle';
     c.lineJoin = 'round';
     c.lineWidth = 9;
-    [...letras].forEach((l, i) => { c.strokeStyle = '#2b1a14'; c.strokeText(l, i * w + w / 2, h / 2 + 3); c.fillStyle = '#fff'; c.fillText(l, i * w + w / 2, h / 2 + 3); });
+    [...CIFRAS].forEach((l, i) => {
+      avances[l] = c.measureText(l).width;
+      const x = i * ANCHO_CIFRA + BORDE;
+      c.strokeStyle = '#2b1a14'; c.strokeText(l, x, 27);
+      c.fillStyle = '#fff'; c.fillText(l, x, 27);
+    });
   });
 }
 
-export const CIFRAS = { image: 'cifras', width: 34, height: 48, chars: '0123456789+-', charsPerRow: 12, 'offset.x': 0, 'offset.y': 0, 'spacing.x': 0, 'spacing.y': 0, lineSpacing: 0 };
+const CIFRAS = '0123456789+-', ANCHO_CIFRA = 40, BORDE = 6;
+const avances: Record<string, number> = {};
+
+/** Deja lista la fuente de cifras para los textos de una escena. */
+export function fuenteCifras(escena: Phaser.Scene): void {
+  if (escena.cache.bitmapFont.exists('cifras')) return;
+  const f = Phaser.GameObjects.RetroFont.Parse(escena, { image: 'cifras', width: ANCHO_CIFRA, height: 48, chars: CIFRAS, charsPerRow: CIFRAS.length, 'offset.x': 0, 'offset.y': 0, 'spacing.x': 0, 'spacing.y': 0, lineSpacing: 0 } as unknown as Phaser.Types.GameObjects.BitmapText.RetroFontConfig) as unknown as { data: { chars: Record<number, { xOffset: number; xAdvance: number }> } };
+  for (const l of CIFRAS) Object.assign(f.data.chars[l.charCodeAt(0)], { xOffset: -BORDE, xAdvance: avances[l] });
+  escena.cache.bitmapFont.add('cifras', f);
+}

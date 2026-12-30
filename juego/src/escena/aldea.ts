@@ -9,7 +9,7 @@ import { Terreno } from '../nucleo/terreno';
 import type { Dragon, Pieza, Recurso } from '../nucleo/tipos';
 import { corto, duracion } from '../nucleo/util';
 import { Combate } from './combate';
-import { CIFRAS, PALETA } from './fabricar';
+import { fuenteCifras, PALETA } from './fabricar';
 import { Gestos } from './gestos';
 import { DIBUJOS, ponPieza } from './hojas';
 import { aCasillaX, aCasillaY, aPantallaX, aPantallaY } from './iso';
@@ -93,7 +93,7 @@ export class Aldea extends Phaser.Scene {
   }
 
   create() {
-    if (!this.cache.bitmapFont.exists('cifras')) this.cache.bitmapFont.add('cifras', Phaser.GameObjects.RetroFont.Parse(this, CIFRAS as unknown as Phaser.Types.GameObjects.BitmapText.RetroFontConfig));
+    fuenteCifras(this);
     this.cameras.main.setBackgroundColor(0x3a8bc9);
     this.pintarSuelo();
     this.borde = this.add.graphics().setDepth(-900);
@@ -199,12 +199,14 @@ export class Aldea extends Phaser.Scene {
     }
     const abiertas = [...Array(16).keys()].filter((i) => this.j.parcelaVecina(i));
     const { costo, tinaja } = this.j.costoParcela();
-    const firma = `${abiertas.join()}|${costo.oro}|${tinaja <= this.j.tinaja}`;
+    // solo cuando alcanza: antes serían ruido
+    const vende = tinaja <= this.j.tinaja && !this.j.falta(costo) && this.j.e.encargos.length >= 3;
+    const firma = `${abiertas.join()}|${costo.oro}|${vende}`;
     if (this.borde.getData('firma') === firma) return;
     this.borde.setData('firma', firma);
     for (const c of this.carteles) c.destroy();
     this.carteles = [];
-    if (tinaja > this.j.tinaja) return;
+    if (!vende) return;
     for (const i of abiertas) {
       const c = centroParcela(i), sx = aPantallaX(c.x, c.y), sy = aPantallaY(c.x, c.y);
       const fondo = this.add.image(sx, sy - 40, 'burbujas', 'i_moneda').setOrigin(0.5, 0.9).setDepth(950).setScale(0.85);

@@ -22,7 +22,9 @@ interface Cuerpo {
   alto: number;
   cae: number;
   tinte: number;
+  cuenta: Cifra | null;
 }
+interface Cifra { t: Phaser.GameObjects.BitmapText; v: number; n: number; de: number }
 interface Vuelo { t: Tiro; s: Phaser.GameObjects.Image; desde: number; humo: number }
 
 const COLOR_SOPLO = { fuego: 0xff8a2a, cura: 0x7fe08a, viento: 0xe8f4ff, corteza: 0xc79a62, hielo: 0x9adcff, destello: 0xfff0a0 };
@@ -40,7 +42,7 @@ export class Combate {
   private cuerpos = new Map<number, Cuerpo>();
   private vuelos: Vuelo[] = [];
   private barras: Phaser.GameObjects.Graphics;
-  private cifras: { t: Phaser.GameObjects.BitmapText; v: number }[] = [];
+  private cifras: Cifra[] = [];
   private polvo: Phaser.GameObjects.Particles.ParticleEmitter;
   private fuego: Phaser.GameObjects.Particles.ParticleEmitter;
   private tiestos: Phaser.GameObjects.Particles.ParticleEmitter;
@@ -75,7 +77,7 @@ export class Combate {
     const q = this.p.punto(f.x, f.y);
     const jefe = f.tipo === 'rey_reseco' ? 1.35 : 1;
     const c: Cuerpo = {
-      f, fila: f.bando ? SO : NE, t: Math.random(), destello: 0, cae: -1, tinte: 0xffffff,
+      f, fila: f.bando ? SO : NE, t: Math.random(), destello: 0, cae: -1, tinte: 0xffffff, cuenta: null,
       alto: (DIBUJOS[f.tipo].ancla[1] - 6) * jefe * (f.c.vuela ? 1.2 : 1),
       piso: this.e.add.image(q.sx, q.sy, 'anillo').setScale(f.c.radio * 0.86 * jefe).setTint(f.bando ? 0xe0412f : 0x35c9b5).setAlpha(0.6).setDepth(-860),
       s: this.e.add.image(q.sx, q.sy, 'mundo', 'barril').setScale(jefe).setDepth(q.prof),
@@ -199,15 +201,35 @@ export class Combate {
     }
   }
 
-  private numero(x: number, y: number, n: number, color: number, grande = false): void {
-    let c = this.cifras.find((q) => q.v <= 0);
-    if (!c) {
-      if (this.cifras.length >= 26) return;
-      c = { t: this.e.add.bitmapText(0, 0, 'cifras', '').setOrigin(0.5).setDepth(800), v: 0 };
-      this.cifras.push(c);
+  /** Número que sube. Los golpes seguidos a la misma figura se suman en uno solo. */
+  private numero(q: Cuerpo, n: number, color: number): void {
+    let c = q.cuenta;
+    if (c && c.de === q.f.id && c.v > 0.42 && c.t.tintTopLeft === color) c.n += n;
+    else {
+      c = this.cifras.find((e) => e.v <= 0) ?? null;
+      if (!c) {
+        if (this.cifras.length >= 26) return;
+        c = { t: this.e.add.bitmapText(0, 0, 'cifras', '').setOrigin(0.5).setDepth(800), v: 0, n: 0, de: 0 };
+        this.cifras.push(c);
+      }
+      c.v = 0.8;
+      c.n = n;
+      c.de = q.f.id;
+      c.t.setPosition(q.s.x + (Math.random() - 0.5) * 26, q.s.y - q.alto * 0.85).setTint(color).setAlpha(1).setVisible(true);
+      q.cuenta = c;
     }
-    c.v = 0.7;
-    c.t.setText(String(n)).setPosition(x + (Math.random() - 0.5) * 26, y).setTint(color).setScale(grande ? 0.95 : 0.6).setAlpha(1).setVisible(true);
+    c.t.setText(String(Math.round(c.n))).setScale(entre(0.55 + c.n / 260, 0.55, 1.05));
+  }
+
+  /** Caja que ocupan quienes siguen en pie, para la cámara. */
+  encuadre(): { x0: number; y0: number; x1: number; y1: number } | null {
+    let v: { x0: number; y0: number; x1: number; y1: number } | null = null;
+    for (const { f, s } of this.cuerpos.values()) {
+      if (f.vida <= 0) continue;
+      if (!v) v = { x0: s.x, y0: s.y, x1: s.x, y1: s.y };
+      v.x0 = Math.min(v.x0, s.x); v.x1 = Math.max(v.x1, s.x); v.y0 = Math.min(v.y0, s.y); v.y1 = Math.max(v.y1, s.y);
+    }
+    return v;
   }
 
   private suceso(s: Suceso): void {
@@ -219,14 +241,14 @@ export class Combate {
         if (c) {
           if (c.destello <= 0) { c.s.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL); }
           c.destello = 0.07;
-          if (s.n >= 8) this.numero(c.s.x, c.s.y - c.alto * 0.8, s.n, s.f.bando ? 0xffffff : 0xffb0a0, s.n >= 80);
+          this.numero(c, s.n, s.f.bando ? 0xffffff : 0xffb0a0);
         }
         if (this.b.t - this.ultimoGolpe > 0.09) { this.ultimoGolpe = this.b.t; suena('golpe'); }
         break;
       }
       case 'cura': {
         const c = this.cuerpos.get(s.f.id);
-        if (c) { this.brillo.setParticleTint(0x9af0a0); this.brillo.explode(6, c.s.x, c.s.y - c.alto * 0.5); this.numero(c.s.x, c.s.y - c.alto * 0.8, s.n, 0x9af0a0); }
+        if (c) { this.brillo.setParticleTint(0x9af0a0); this.brillo.explode(6, c.s.x, c.s.y - c.alto * 0.5); this.numero(c, s.n, 0x9af0a0); }
         break;
       }
       case 'cae': {
