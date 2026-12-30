@@ -13,7 +13,9 @@ SRC, DST = sys.argv[1], sys.argv[2]
 HUELLA = {'muralla_puerta': [3, 1]}
 ORDEN = ['edificios', 'dragones', 'gente', 'resecos', 'animales', 'naturaleza', 'decoracion', 'terreno', 'iconos']
 
-def guarda(im, path, paleta=False):
+CODIGO = max(os.path.getmtime(os.path.join(os.path.dirname(os.path.abspath(__file__)), f)) for f in ('empacar.py', 'limpieza.py'))
+def guarda(im, path, paleta=False, fuente=None):
+    if fuente and os.path.exists(path) and os.path.getmtime(path) > max(CODIGO, os.path.getmtime(fuente)): return      # ya está al día
     os.makedirs(os.path.dirname(path), exist_ok=True)
     if paleta: im = imagequant.quantize_pil_image(im, dithering_level=.8, max_colors=256, min_quality=0, max_quality=95)
     im.save(path); oxipng.optimize(path, level=2)
@@ -22,19 +24,20 @@ def mitad(im): return im.resize((im.width//2, im.height//2), Image.LANCZOS)
 def pieza(f):
     M = json.load(open(f)); c, i = M['categoria'], M['id']; im = Image.open(f'{SRC}/hd/{c}/{i}.png'); assert im.size == (M['w'], M['h']), i
     if c not in ('terreno', 'iconos'): im, (x, y), (M['w'], M['h']) = limpio(im); M['ax'] -= x; M['ay'] -= y
-    else: im = sin_motas(im)
-    guarda(im, f'{DST}/sprites/hd/{c}/{i}.png'); guarda(mitad(im), f'{DST}/sprites/sd/{c}/{i}.png')
+    elif c == 'iconos': im = sin_motas(im)
+    else: im = im.convert('RGBA')      # el terreno no se toca: tiene que empalmar
+    f = f'{SRC}/hd/{c}/{i}.png'; guarda(im, f'{DST}/sprites/hd/{c}/{i}.png', fuente=f); guarda(mitad(im), f'{DST}/sprites/sd/{c}/{i}.png', fuente=f)
     h = HUELLA.get(i, [M['casillas']]*2)
     R = dict(id=i, nombre=M['nombre'], categoria=c, casillas=h, sprite=dict(archivo=f'{c}/{i}.png', ancho=M['w'], alto=M['h'], ancla=[M['ax'], M['ay']]), animaciones={})
     g = f'{SRC}/modelos/{c}/{i}.glb'
     if os.path.exists(g): os.makedirs(f'{DST}/modelos/{c}', exist_ok=True); shutil.copy(g, f'{DST}/modelos/{c}/{i}.glb'); R['modelo'] = dict(archivo=f'{c}/{i}.glb', triangulos=M['triangulos'])
     r = f'{SRC}/retratos/{c}/{i}.png'
-    if os.path.exists(r): guarda(sin_motas(Image.open(r)), f'{DST}/retratos/{c}/{i}.png', True); R['retrato'] = f'{c}/{i}.png'
+    if os.path.exists(r): guarda(sin_motas(Image.open(r)), f'{DST}/retratos/{c}/{i}.png', True, r); R['retrato'] = f'{c}/{i}.png'
     return R
 def hoja(f):
     M = json.load(open(f)); c, n = M['categoria'], f"{M['id']}_{M['anim']}"; im = Image.open(f'{SRC}/hojas/{c}/{n}.png'); assert im.size == (M['w']*M['cuadros'], M['h']*4), n
     im, (x, y), (M['w'], M['h']) = limpio(im, M['cuadros'], 4); M['ax'] -= x; M['ay'] -= y
-    guarda(im, f'{DST}/animaciones/hd/{c}/{n}.png', True); guarda(mitad(im), f'{DST}/animaciones/sd/{c}/{n}.png', True)
+    f = f'{SRC}/hojas/{c}/{n}.png'; guarda(im, f'{DST}/animaciones/hd/{c}/{n}.png', True, f); guarda(mitad(im), f'{DST}/animaciones/sd/{c}/{n}.png', True, f)
     return M['id'], M['anim'], dict(archivo=f'{c}/{n}.png', cuadro=[M['w'], M['h']], cuadros=M['cuadros'], fps=M['fps'], filas=list(M['filas']), ancla=[M['ax'], M['ay']])
 
 def atlas(P):

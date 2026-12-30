@@ -2,6 +2,8 @@
 
 Paquete de arte original para un juego móvil de aldea isométrica con dragones.
 
+![Aldea de ejemplo hecha con las piezas del paquete](arte/aldea.jpg)
+
 El género es libre: construir por casillas, juntar recursos, entrenar tropas y criar dragones. Los gráficos, nombres y personajes de otros juegos no lo son, así que aquí no hay ninguno. Este paquete tiene su propio mundo: una aldea de alfareros con casas que parecen vasijas, dragones que nacen cocidos en un horno y unos enemigos de barro agrietado llamados Resecos.
 
 ## Qué hay en `arte/`
@@ -47,7 +49,7 @@ El primer cuadro de `camina` sirve de pose quieta. La velocidad de cada hoja est
 - **Godot:** TileSet isométrico de 256 × 128. Con el sprite sin centrar, desplázalo `(−anclaX, −anclaY)`.
 - **Phaser y PixiJS:** carga los atlas como JSON; el ancla ya viene incluida.
 
-**SD o HD.** Para teléfonos conviene SD: ocupa la cuarta parte de la memoria. Deja HD para tabletas y acercamientos.
+**SD o HD.** Para teléfonos conviene SD: ocupa la cuarta parte de la memoria, y algunas hojas HD de vuelo pasan de 4096 px, un tamaño que no todos aceptan. Deja HD para tabletas y acercamientos.
 
 **Color de bando.** En los modelos 3D, cambia el material `equipo` para distinguir aliados y rivales.
 

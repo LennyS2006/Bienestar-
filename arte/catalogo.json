@@ -1,0 +1,4055 @@
+{
+ "nombre": "Barro y Brasa",
+ "casilla": {
+  "hd": [
+   256,
+   128
+  ],
+  "sd": [
+   128,
+   64
+  ]
+ },
+ "nota": "Medidas y anclas en píxeles HD; en SD valen la mitad.",
+ "piezas": [
+  {
+   "id": "centro_1",
+   "nombre": "Gran Tinaja, nivel 1",
+   "categoria": "edificios",
+   "casillas": [
+    4,
+    4
+   ],
+   "sprite": {
+    "archivo": "edificios/centro_1.png",
+    "ancho": 924,
+    "alto": 700,
+    "ancla": [
+     461.0,
+     468.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/centro_1.glb",
+    "triangulos": 22282
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "centro_2",
+   "nombre": "Gran Tinaja, nivel 2",
+   "categoria": "edificios",
+   "casillas": [
+    4,
+    4
+   ],
+   "sprite": {
+    "archivo": "edificios/centro_2.png",
+    "ancho": 996,
+    "alto": 748,
+    "ancla": [
+     463.0,
+     514.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/centro_2.glb",
+    "triangulos": 45126
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "centro_3",
+   "nombre": "Gran Tinaja, nivel 3",
+   "categoria": "edificios",
+   "casillas": [
+    4,
+    4
+   ],
+   "sprite": {
+    "archivo": "edificios/centro_3.png",
+    "ancho": 1038,
+    "alto": 860,
+    "ancla": [
+     463.0,
+     624.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/centro_3.glb",
+    "triangulos": 48594
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "choza",
+   "nombre": "Choza de barro",
+   "categoria": "edificios",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "edificios/choza.png",
+    "ancho": 264,
+    "alto": 222,
+    "ancla": [
+     117.0,
+     172.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/choza.glb",
+    "triangulos": 7022
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "casa",
+   "nombre": "Casa",
+   "categoria": "edificios",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "edificios/casa.png",
+    "ancho": 556,
+    "alto": 438,
+    "ancla": [
+     231.0,
+     318.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/casa.glb",
+    "triangulos": 14018
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "casona",
+   "nombre": "Casona",
+   "categoria": "edificios",
+   "casillas": [
+    3,
+    3
+   ],
+   "sprite": {
+    "archivo": "edificios/casona.png",
+    "ancho": 690,
+    "alto": 568,
+    "ancla": [
+     345.0,
+     392.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/casona.glb",
+    "triangulos": 28422
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "huerta",
+   "nombre": "Huerta",
+   "categoria": "edificios",
+   "casillas": [
+    3,
+    3
+   ],
+   "sprite": {
+    "archivo": "edificios/huerta.png",
+    "ancho": 814,
+    "alto": 416,
+    "ancla": [
+     374.0,
+     227.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/huerta.glb",
+    "triangulos": 22834
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "molino",
+   "nombre": "Molino de viento",
+   "categoria": "edificios",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "edificios/molino.png",
+    "ancho": 522,
+    "alto": 488,
+    "ancla": [
+     229.0,
+     372.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/molino.glb",
+    "triangulos": 12612
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "aserradero",
+   "nombre": "Aserradero",
+   "categoria": "edificios",
+   "casillas": [
+    3,
+    3
+   ],
+   "sprite": {
+    "archivo": "edificios/aserradero.png",
+    "ancho": 710,
+    "alto": 532,
+    "ancla": [
+     341.0,
+     358.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/aserradero.glb",
+    "triangulos": 13798
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "mina",
+   "nombre": "Mina de oro",
+   "categoria": "edificios",
+   "casillas": [
+    3,
+    3
+   ],
+   "sprite": {
+    "archivo": "edificios/mina.png",
+    "ancho": 686,
+    "alto": 442,
+    "ancla": [
+     343.0,
+     270.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/mina.glb",
+    "triangulos": 28250
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "cantera",
+   "nombre": "Cantera",
+   "categoria": "edificios",
+   "casillas": [
+    3,
+    3
+   ],
+   "sprite": {
+    "archivo": "edificios/cantera.png",
+    "ancho": 786,
+    "alto": 488,
+    "ancla": [
+     341.0,
+     314.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/cantera.glb",
+    "triangulos": 5928
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "granero",
+   "nombre": "Granero",
+   "categoria": "edificios",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "edificios/granero.png",
+    "ancho": 570,
+    "alto": 440,
+    "ancla": [
+     231.0,
+     320.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/granero.glb",
+    "triangulos": 13092
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "mercado",
+   "nombre": "Mercado",
+   "categoria": "edificios",
+   "casillas": [
+    3,
+    3
+   ],
+   "sprite": {
+    "archivo": "edificios/mercado.png",
+    "ancho": 736,
+    "alto": 474,
+    "ancla": [
+     345.0,
+     295.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/mercado.glb",
+    "triangulos": 21276
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "cocina",
+   "nombre": "Cocina común",
+   "categoria": "edificios",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "edificios/cocina.png",
+    "ancho": 590,
+    "alto": 442,
+    "ancla": [
+     231.0,
+     322.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/cocina.glb",
+    "triangulos": 22410
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "embarcadero",
+   "nombre": "Embarcadero",
+   "categoria": "edificios",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "edificios/embarcadero.png",
+    "ancho": 486,
+    "alto": 294,
+    "ancla": [
+     242.0,
+     172.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/embarcadero.glb",
+    "triangulos": 8352
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "cuartel",
+   "nombre": "Cuartel",
+   "categoria": "edificios",
+   "casillas": [
+    3,
+    3
+   ],
+   "sprite": {
+    "archivo": "edificios/cuartel.png",
+    "ancho": 868,
+    "alto": 604,
+    "ancla": [
+     343.0,
+     430.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/cuartel.glb",
+    "triangulos": 19234
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "tiro",
+   "nombre": "Campo de tiro",
+   "categoria": "edificios",
+   "casillas": [
+    3,
+    3
+   ],
+   "sprite": {
+    "archivo": "edificios/tiro.png",
+    "ancho": 684,
+    "alto": 576,
+    "ancla": [
+     341.0,
+     388.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/tiro.glb",
+    "triangulos": 16806
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "corral",
+   "nombre": "Corral de armadillos",
+   "categoria": "edificios",
+   "casillas": [
+    3,
+    3
+   ],
+   "sprite": {
+    "archivo": "edificios/corral.png",
+    "ancho": 782,
+    "alto": 554,
+    "ancla": [
+     374.0,
+     365.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/corral.glb",
+    "triangulos": 13904
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "fragua",
+   "nombre": "Fragua",
+   "categoria": "edificios",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "edificios/fragua.png",
+    "ancho": 582,
+    "alto": 606,
+    "ancla": [
+     237.0,
+     486.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/fragua.glb",
+    "triangulos": 19368
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "taller",
+   "nombre": "Taller de asedio",
+   "categoria": "edificios",
+   "casillas": [
+    3,
+    3
+   ],
+   "sprite": {
+    "archivo": "edificios/taller.png",
+    "ancho": 732,
+    "alto": 564,
+    "ancla": [
+     341.0,
+     392.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/taller.glb",
+    "triangulos": 24638
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "torre_vigia",
+   "nombre": "Torre de vigía",
+   "categoria": "edificios",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "edificios/torre_vigia.png",
+    "ancho": 450,
+    "alto": 490,
+    "ancla": [
+     114.0,
+     432.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/torre_vigia.glb",
+    "triangulos": 9142
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "torre_ollas",
+   "nombre": "Torre lanzaollas",
+   "categoria": "edificios",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "edificios/torre_ollas.png",
+    "ancho": 546,
+    "alto": 462,
+    "ancla": [
+     229.0,
+     340.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/torre_ollas.glb",
+    "triangulos": 14632
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "muralla_x",
+   "nombre": "Muralla, tramo este",
+   "categoria": "edificios",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "edificios/muralla_x.png",
+    "ancho": 260,
+    "alto": 210,
+    "ancla": [
+     95.0,
+     160.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/muralla_x.glb",
+    "triangulos": 1668
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "muralla_y",
+   "nombre": "Muralla, tramo norte",
+   "categoria": "edificios",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "edificios/muralla_y.png",
+    "ancho": 260,
+    "alto": 212,
+    "ancla": [
+     95.0,
+     160.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/muralla_y.glb",
+    "triangulos": 1668
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "muralla_torre",
+   "nombre": "Muralla, torreta",
+   "categoria": "edificios",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "edificios/muralla_torre.png",
+    "ancho": 250,
+    "alto": 268,
+    "ancla": [
+     69.0,
+     231.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/muralla_torre.glb",
+    "triangulos": 3026
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "muralla_puerta",
+   "nombre": "Muralla, portón",
+   "categoria": "edificios",
+   "casillas": [
+    3,
+    1
+   ],
+   "sprite": {
+    "archivo": "edificios/muralla_puerta.png",
+    "ancho": 588,
+    "alto": 464,
+    "ancla": [
+     224.0,
+     352.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/muralla_puerta.glb",
+    "triangulos": 11096
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "horno",
+   "nombre": "Horno de dragones",
+   "categoria": "edificios",
+   "casillas": [
+    4,
+    4
+   ],
+   "sprite": {
+    "archivo": "edificios/horno.png",
+    "ancho": 936,
+    "alto": 772,
+    "ancla": [
+     461.0,
+     540.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/horno.glb",
+    "triangulos": 49992
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "santuario",
+   "nombre": "Santuario del humo",
+   "categoria": "edificios",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "edificios/santuario.png",
+    "ancho": 578,
+    "alto": 564,
+    "ancla": [
+     222.0,
+     449.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/santuario.glb",
+    "triangulos": 15918
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "curanderia",
+   "nombre": "Curandería",
+   "categoria": "edificios",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "edificios/curanderia.png",
+    "ancho": 498,
+    "alto": 426,
+    "ancla": [
+     231.0,
+     308.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/curanderia.glb",
+    "triangulos": 17886
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "observatorio",
+   "nombre": "Observatorio",
+   "categoria": "edificios",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "edificios/observatorio.png",
+    "ancho": 484,
+    "alto": 402,
+    "ancla": [
+     229.0,
+     286.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/observatorio.glb",
+    "triangulos": 12516
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "obra",
+   "nombre": "En construcción",
+   "categoria": "edificios",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "edificios/obra.png",
+    "ancho": 676,
+    "alto": 454,
+    "ancla": [
+     243.0,
+     331.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/obra.glb",
+    "triangulos": 6440
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "ruina",
+   "nombre": "Ruina",
+   "categoria": "edificios",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "edificios/ruina.png",
+    "ancho": 452,
+    "alto": 292,
+    "ancla": [
+     225.0,
+     178.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "edificios/ruina.glb",
+    "triangulos": 15976
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "hornalla_huevo",
+   "nombre": "Hornalla, huevo",
+   "categoria": "dragones",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "dragones/hornalla_huevo.png",
+    "ancho": 178,
+    "alto": 196,
+    "ancla": [
+     81.0,
+     153.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "dragones/hornalla_huevo.glb",
+    "triangulos": 8218
+   },
+   "retrato": "dragones/hornalla_huevo.png",
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "hornalla_cria",
+   "nombre": "Hornalla, cría",
+   "categoria": "dragones",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "dragones/hornalla_cria.png",
+    "ancho": 286,
+    "alto": 244,
+    "ancla": [
+     114.0,
+     189.0
+    ]
+   },
+   "animaciones": {
+    "camina": {
+     "archivo": "dragones/hornalla_cria_camina.png",
+     "cuadro": [
+      338,
+      280
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      148,
+      206
+     ]
+    },
+    "vuelo": {
+     "archivo": "dragones/hornalla_cria_vuelo.png",
+     "cuadro": [
+      384,
+      344
+     ],
+     "cuadros": 6,
+     "fps": 8,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      146,
+      274
+     ]
+    }
+   },
+   "modelo": {
+    "archivo": "dragones/hornalla_cria.glb",
+    "triangulos": 26422
+   },
+   "retrato": "dragones/hornalla_cria.png",
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "hornalla_adulto",
+   "nombre": "Hornalla, adulto",
+   "categoria": "dragones",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "dragones/hornalla_adulto.png",
+    "ancho": 514,
+    "alto": 440,
+    "ancla": [
+     187.0,
+     350.0
+    ]
+   },
+   "animaciones": {
+    "camina": {
+     "archivo": "dragones/hornalla_adulto_camina.png",
+     "cuadro": [
+      618,
+      498
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      274,
+      363
+     ]
+    },
+    "vuelo": {
+     "archivo": "dragones/hornalla_adulto_vuelo.png",
+     "cuadro": [
+      662,
+      566
+     ],
+     "cuadros": 6,
+     "fps": 8,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      272,
+      436
+     ]
+    },
+    "ataca": {
+     "archivo": "dragones/hornalla_adulto_ataca.png",
+     "cuadro": [
+      614,
+      494
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      272,
+      360
+     ]
+    }
+   },
+   "modelo": {
+    "archivo": "dragones/hornalla_adulto.glb",
+    "triangulos": 27120
+   },
+   "retrato": "dragones/hornalla_adulto.png",
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "nenufaria_huevo",
+   "nombre": "Nenufaria, huevo",
+   "categoria": "dragones",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "dragones/nenufaria_huevo.png",
+    "ancho": 172,
+    "alto": 172,
+    "ancla": [
+     81.0,
+     129.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "dragones/nenufaria_huevo.glb",
+    "triangulos": 11872
+   },
+   "retrato": "dragones/nenufaria_huevo.png",
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "nenufaria_cria",
+   "nombre": "Nenufaria, cría",
+   "categoria": "dragones",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "dragones/nenufaria_cria.png",
+    "ancho": 304,
+    "alto": 234,
+    "ancla": [
+     114.0,
+     177.0
+    ]
+   },
+   "animaciones": {
+    "camina": {
+     "archivo": "dragones/nenufaria_cria_camina.png",
+     "cuadro": [
+      350,
+      264
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      155,
+      187
+     ]
+    },
+    "vuelo": {
+     "archivo": "dragones/nenufaria_cria_vuelo.png",
+     "cuadro": [
+      392,
+      328
+     ],
+     "cuadros": 6,
+     "fps": 8,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      152,
+      257
+     ]
+    }
+   },
+   "modelo": {
+    "archivo": "dragones/nenufaria_cria.glb",
+    "triangulos": 21378
+   },
+   "retrato": "dragones/nenufaria_cria.png",
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "nenufaria_adulto",
+   "nombre": "Nenufaria, adulto",
+   "categoria": "dragones",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "dragones/nenufaria_adulto.png",
+    "ancho": 510,
+    "alto": 378,
+    "ancla": [
+     168.0,
+     297.0
+    ]
+   },
+   "animaciones": {
+    "camina": {
+     "archivo": "dragones/nenufaria_adulto_camina.png",
+     "cuadro": [
+      640,
+      506
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      292,
+      361
+     ]
+    },
+    "vuelo": {
+     "archivo": "dragones/nenufaria_adulto_vuelo.png",
+     "cuadro": [
+      680,
+      572
+     ],
+     "cuadros": 6,
+     "fps": 8,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      290,
+      432
+     ]
+    },
+    "ataca": {
+     "archivo": "dragones/nenufaria_adulto_ataca.png",
+     "cuadro": [
+      632,
+      500
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      287,
+      358
+     ]
+    }
+   },
+   "modelo": {
+    "archivo": "dragones/nenufaria_adulto.glb",
+    "triangulos": 22164
+   },
+   "retrato": "dragones/nenufaria_adulto.png",
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "papalote_huevo",
+   "nombre": "Papalote, huevo",
+   "categoria": "dragones",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "dragones/papalote_huevo.png",
+    "ancho": 172,
+    "alto": 176,
+    "ancla": [
+     81.0,
+     133.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "dragones/papalote_huevo.glb",
+    "triangulos": 9788
+   },
+   "retrato": "dragones/papalote_huevo.png",
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "papalote_cria",
+   "nombre": "Papalote, cría",
+   "categoria": "dragones",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "dragones/papalote_cria.png",
+    "ancho": 318,
+    "alto": 274,
+    "ancla": [
+     114.0,
+     219.0
+    ]
+   },
+   "animaciones": {
+    "camina": {
+     "archivo": "dragones/papalote_cria_camina.png",
+     "cuadro": [
+      356,
+      296
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      148,
+      224
+     ]
+    },
+    "vuelo": {
+     "archivo": "dragones/papalote_cria_vuelo.png",
+     "cuadro": [
+      406,
+      360
+     ],
+     "cuadros": 6,
+     "fps": 8,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      151,
+      292
+     ]
+    }
+   },
+   "modelo": {
+    "archivo": "dragones/papalote_cria.glb",
+    "triangulos": 17942
+   },
+   "retrato": "dragones/papalote_cria.png",
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "papalote_adulto",
+   "nombre": "Papalote, adulto",
+   "categoria": "dragones",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "dragones/papalote_adulto.png",
+    "ancho": 568,
+    "alto": 402,
+    "ancla": [
+     186.0,
+     320.0
+    ]
+   },
+   "animaciones": {
+    "camina": {
+     "archivo": "dragones/papalote_adulto_camina.png",
+     "cuadro": [
+      666,
+      494
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      277,
+      363
+     ]
+    },
+    "vuelo": {
+     "archivo": "dragones/papalote_adulto_vuelo.png",
+     "cuadro": [
+      712,
+      578
+     ],
+     "cuadros": 6,
+     "fps": 8,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      279,
+      451
+     ]
+    },
+    "ataca": {
+     "archivo": "dragones/papalote_adulto_ataca.png",
+     "cuadro": [
+      660,
+      488
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      275,
+      358
+     ]
+    }
+   },
+   "modelo": {
+    "archivo": "dragones/papalote_adulto.glb",
+    "triangulos": 18808
+   },
+   "retrato": "dragones/papalote_adulto.png",
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "cerroverde_huevo",
+   "nombre": "Cerroverde, huevo",
+   "categoria": "dragones",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "dragones/cerroverde_huevo.png",
+    "ancho": 180,
+    "alto": 188,
+    "ancla": [
+     81.0,
+     145.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "dragones/cerroverde_huevo.glb",
+    "triangulos": 10152
+   },
+   "retrato": "dragones/cerroverde_huevo.png",
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "cerroverde_cria",
+   "nombre": "Cerroverde, cría",
+   "categoria": "dragones",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "dragones/cerroverde_cria.png",
+    "ancho": 278,
+    "alto": 212,
+    "ancla": [
+     119.0,
+     154.0
+    ]
+   },
+   "animaciones": {
+    "camina": {
+     "archivo": "dragones/cerroverde_cria_camina.png",
+     "cuadro": [
+      358,
+      274
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      138,
+      205
+     ]
+    },
+    "vuelo": {
+     "archivo": "dragones/cerroverde_cria_vuelo.png",
+     "cuadro": [
+      402,
+      338
+     ],
+     "cuadros": 6,
+     "fps": 8,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      136,
+      274
+     ]
+    }
+   },
+   "modelo": {
+    "archivo": "dragones/cerroverde_cria.glb",
+    "triangulos": 18102
+   },
+   "retrato": "dragones/cerroverde_cria.png",
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "cerroverde_adulto",
+   "nombre": "Cerroverde, adulto",
+   "categoria": "dragones",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "dragones/cerroverde_adulto.png",
+    "ancho": 446,
+    "alto": 330,
+    "ancla": [
+     168.0,
+     246.0
+    ]
+   },
+   "animaciones": {
+    "camina": {
+     "archivo": "dragones/cerroverde_adulto_camina.png",
+     "cuadro": [
+      536,
+      376
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      254,
+      249
+     ]
+    },
+    "vuelo": {
+     "archivo": "dragones/cerroverde_adulto_vuelo.png",
+     "cuadro": [
+      578,
+      440
+     ],
+     "cuadros": 6,
+     "fps": 8,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      252,
+      318
+     ]
+    },
+    "ataca": {
+     "archivo": "dragones/cerroverde_adulto_ataca.png",
+     "cuadro": [
+      530,
+      372
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      252,
+      247
+     ]
+    }
+   },
+   "modelo": {
+    "archivo": "dragones/cerroverde_adulto.glb",
+    "triangulos": 20782
+   },
+   "retrato": "dragones/cerroverde_adulto.png",
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "carambara_huevo",
+   "nombre": "Carámbara, huevo",
+   "categoria": "dragones",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "dragones/carambara_huevo.png",
+    "ancho": 190,
+    "alto": 174,
+    "ancla": [
+     81.0,
+     131.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "dragones/carambara_huevo.glb",
+    "triangulos": 7214
+   },
+   "retrato": "dragones/carambara_huevo.png",
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "carambara_cria",
+   "nombre": "Carámbara, cría",
+   "categoria": "dragones",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "dragones/carambara_cria.png",
+    "ancho": 290,
+    "alto": 266,
+    "ancla": [
+     106.0,
+     211.0
+    ]
+   },
+   "animaciones": {
+    "camina": {
+     "archivo": "dragones/carambara_cria_camina.png",
+     "cuadro": [
+      350,
+      294
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      162,
+      214
+     ]
+    },
+    "vuelo": {
+     "archivo": "dragones/carambara_cria_vuelo.png",
+     "cuadro": [
+      398,
+      358
+     ],
+     "cuadros": 6,
+     "fps": 8,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      162,
+      283
+     ]
+    }
+   },
+   "modelo": {
+    "archivo": "dragones/carambara_cria.glb",
+    "triangulos": 12228
+   },
+   "retrato": "dragones/carambara_cria.png",
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "carambara_adulto",
+   "nombre": "Carámbara, adulto",
+   "categoria": "dragones",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "dragones/carambara_adulto.png",
+    "ancho": 516,
+    "alto": 452,
+    "ancla": [
+     180.0,
+     383.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "dragones/carambara_adulto.glb",
+    "triangulos": 12716
+   },
+   "retrato": "dragones/carambara_adulto.png",
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "candil_huevo",
+   "nombre": "Candil, huevo",
+   "categoria": "dragones",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "dragones/candil_huevo.png",
+    "ancho": 172,
+    "alto": 160,
+    "ancla": [
+     81.0,
+     117.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "dragones/candil_huevo.glb",
+    "triangulos": 12018
+   },
+   "retrato": "dragones/candil_huevo.png",
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "candil_cria",
+   "nombre": "Candil, cría",
+   "categoria": "dragones",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "dragones/candil_cria.png",
+    "ancho": 312,
+    "alto": 258,
+    "ancla": [
+     120.0,
+     203.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "dragones/candil_cria.glb",
+    "triangulos": 22736
+   },
+   "retrato": "dragones/candil_cria.png",
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "candil_adulto",
+   "nombre": "Candil, adulto",
+   "categoria": "dragones",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "dragones/candil_adulto.png",
+    "ancho": 526,
+    "alto": 422,
+    "ancla": [
+     168.0,
+     345.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "dragones/candil_adulto.glb",
+    "triangulos": 23682
+   },
+   "retrato": "dragones/candil_adulto.png",
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "aldeano",
+   "nombre": "Aldeano",
+   "categoria": "gente",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "gente/aldeano.png",
+    "ancho": 198,
+    "alto": 184,
+    "ancla": [
+     74.0,
+     152.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "gente/aldeano.glb",
+    "triangulos": 6172
+   },
+   "retrato": "gente/aldeano.png",
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "aldeana",
+   "nombre": "Aldeana",
+   "categoria": "gente",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "gente/aldeana.png",
+    "ancho": 178,
+    "alto": 178,
+    "ancla": [
+     58.0,
+     147.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "gente/aldeana.glb",
+    "triangulos": 6972
+   },
+   "retrato": "gente/aldeana.png",
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "lancero",
+   "nombre": "Lancero",
+   "categoria": "gente",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "gente/lancero.png",
+    "ancho": 184,
+    "alto": 222,
+    "ancla": [
+     61.0,
+     183.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "gente/lancero.glb",
+    "triangulos": 7394
+   },
+   "retrato": "gente/lancero.png",
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "arquera",
+   "nombre": "Arquera",
+   "categoria": "gente",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "gente/arquera.png",
+    "ancho": 180,
+    "alto": 188,
+    "ancla": [
+     59.0,
+     154.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "gente/arquera.glb",
+    "triangulos": 6678
+   },
+   "retrato": "gente/arquera.png",
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "espadachina",
+   "nombre": "Espadachina de tapa y sable",
+   "categoria": "gente",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "gente/espadachina.png",
+    "ancho": 200,
+    "alto": 194,
+    "ancla": [
+     80.0,
+     155.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "gente/espadachina.glb",
+    "triangulos": 8538
+   },
+   "retrato": "gente/espadachina.png",
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "jinete",
+   "nombre": "Jinete de armadillo",
+   "categoria": "gente",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "gente/jinete.png",
+    "ancho": 316,
+    "alto": 304,
+    "ancla": [
+     134.0,
+     246.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "gente/jinete.glb",
+    "triangulos": 14136
+   },
+   "retrato": "gente/jinete.png",
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "ollero",
+   "nombre": "Ollero bombardero",
+   "categoria": "gente",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "gente/ollero.png",
+    "ancho": 192,
+    "alto": 168,
+    "ancla": [
+     78.0,
+     136.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "gente/ollero.glb",
+    "triangulos": 10216
+   },
+   "retrato": "gente/ollero.png",
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "maga",
+   "nombre": "Maga del humo",
+   "categoria": "gente",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "gente/maga.png",
+    "ancho": 238,
+    "alto": 242,
+    "ancla": [
+     78.0,
+     210.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "gente/maga.glb",
+    "triangulos": 7484
+   },
+   "retrato": "gente/maga.png",
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "curandera",
+   "nombre": "Curandera",
+   "categoria": "gente",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "gente/curandera.png",
+    "ancho": 194,
+    "alto": 198,
+    "ancla": [
+     74.0,
+     166.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "gente/curandera.glb",
+    "triangulos": 7910
+   },
+   "retrato": "gente/curandera.png",
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "cucharon",
+   "nombre": "Cucharón de asedio",
+   "categoria": "gente",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "gente/cucharon.png",
+    "ancho": 328,
+    "alto": 250,
+    "ancla": [
+     124.0,
+     186.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "gente/cucharon.glb",
+    "triangulos": 5916
+   },
+   "retrato": "gente/cucharon.png",
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "golem",
+   "nombre": "Gólem de barro",
+   "categoria": "gente",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "gente/golem.png",
+    "ancho": 256,
+    "alto": 270,
+    "ancla": [
+     99.0,
+     217.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "gente/golem.glb",
+    "triangulos": 9830
+   },
+   "retrato": "gente/golem.png",
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "cardoncho",
+   "nombre": "Cardoncho",
+   "categoria": "resecos",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "resecos/cardoncho.png",
+    "ancho": 242,
+    "alto": 214,
+    "ancla": [
+     112.0,
+     172.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "resecos/cardoncho.glb",
+    "triangulos": 11944
+   },
+   "retrato": "resecos/cardoncho.png",
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "espinajo",
+   "nombre": "Espinajo",
+   "categoria": "resecos",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "resecos/espinajo.png",
+    "ancho": 244,
+    "alto": 192,
+    "ancla": [
+     99.0,
+     142.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "resecos/espinajo.glb",
+    "triangulos": 9354
+   },
+   "retrato": "resecos/espinajo.png",
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "zarzalobo",
+   "nombre": "Zarzalobo",
+   "categoria": "resecos",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "resecos/zarzalobo.png",
+    "ancho": 300,
+    "alto": 230,
+    "ancla": [
+     95.0,
+     186.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "resecos/zarzalobo.glb",
+    "triangulos": 10678
+   },
+   "retrato": "resecos/zarzalobo.png",
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "polvorin",
+   "nombre": "Polvorín",
+   "categoria": "resecos",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "resecos/polvorin.png",
+    "ancho": 252,
+    "alto": 208,
+    "ancla": [
+     98.0,
+     163.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "resecos/polvorin.glb",
+    "triangulos": 12480
+   },
+   "retrato": "resecos/polvorin.png",
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "pedrusco",
+   "nombre": "Pedrusco",
+   "categoria": "resecos",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "resecos/pedrusco.png",
+    "ancho": 310,
+    "alto": 276,
+    "ancla": [
+     114.0,
+     217.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "resecos/pedrusco.glb",
+    "triangulos": 7770
+   },
+   "retrato": "resecos/pedrusco.png",
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "rey_reseco",
+   "nombre": "Rey Reseco (jefe)",
+   "categoria": "resecos",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "resecos/rey_reseco.png",
+    "ancho": 306,
+    "alto": 320,
+    "ancla": [
+     100.0,
+     275.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "resecos/rey_reseco.glb",
+    "triangulos": 14896
+   },
+   "retrato": "resecos/rey_reseco.png",
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "gallina",
+   "nombre": "Gallina",
+   "categoria": "animales",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "animales/gallina.png",
+    "ancho": 102,
+    "alto": 88,
+    "ancla": [
+     31.0,
+     71.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "animales/gallina.glb",
+    "triangulos": 2916
+   },
+   "retrato": "animales/gallina.png",
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "llama",
+   "nombre": "Llama",
+   "categoria": "animales",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "animales/llama.png",
+    "ancho": 220,
+    "alto": 220,
+    "ancla": [
+     87.0,
+     181.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "animales/llama.glb",
+    "triangulos": 5408
+   },
+   "retrato": "animales/llama.png",
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "cerdito",
+   "nombre": "Cerdito",
+   "categoria": "animales",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "animales/cerdito.png",
+    "ancho": 154,
+    "alto": 118,
+    "ancla": [
+     65.0,
+     82.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "animales/cerdito.glb",
+    "triangulos": 3116
+   },
+   "retrato": "animales/cerdito.png",
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "armadillo",
+   "nombre": "Armadillo",
+   "categoria": "animales",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "animales/armadillo.png",
+    "ancho": 236,
+    "alto": 166,
+    "ancla": [
+     96.0,
+     115.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "animales/armadillo.glb",
+    "triangulos": 6720
+   },
+   "retrato": "animales/armadillo.png",
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "roble",
+   "nombre": "Roble",
+   "categoria": "naturaleza",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "naturaleza/roble.png",
+    "ancho": 368,
+    "alto": 352,
+    "ancla": [
+     121.0,
+     297.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "naturaleza/roble.glb",
+    "triangulos": 4846
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "pino",
+   "nombre": "Pino",
+   "categoria": "naturaleza",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "naturaleza/pino.png",
+    "ancho": 314,
+    "alto": 360,
+    "ancla": [
+     110.0,
+     305.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "naturaleza/pino.glb",
+    "triangulos": 8434
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "pino_nevado",
+   "nombre": "Pino nevado",
+   "categoria": "naturaleza",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "naturaleza/pino_nevado.png",
+    "ancho": 316,
+    "alto": 360,
+    "ancla": [
+     110.0,
+     305.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "naturaleza/pino_nevado.glb",
+    "triangulos": 9294
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "abedul",
+   "nombre": "Abedul",
+   "categoria": "naturaleza",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "naturaleza/abedul.png",
+    "ancho": 326,
+    "alto": 352,
+    "ancla": [
+     79.0,
+     316.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "naturaleza/abedul.glb",
+    "triangulos": 4282
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "palmera",
+   "nombre": "Palmera",
+   "categoria": "naturaleza",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "naturaleza/palmera.png",
+    "ancho": 434,
+    "alto": 374,
+    "ancla": [
+     112.0,
+     273.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "naturaleza/palmera.glb",
+    "triangulos": 12620
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "sauce",
+   "nombre": "Sauce llorón",
+   "categoria": "naturaleza",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "naturaleza/sauce.png",
+    "ancho": 398,
+    "alto": 352,
+    "ancla": [
+     130.0,
+     288.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "naturaleza/sauce.glb",
+    "triangulos": 17602
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "jacaranda",
+   "nombre": "Jacarandá",
+   "categoria": "naturaleza",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "naturaleza/jacaranda.png",
+    "ancho": 354,
+    "alto": 338,
+    "ancla": [
+     111.0,
+     283.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "naturaleza/jacaranda.glb",
+    "triangulos": 5270
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "ceibo",
+   "nombre": "Ceibo rojo",
+   "categoria": "naturaleza",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "naturaleza/ceibo.png",
+    "ancho": 352,
+    "alto": 338,
+    "ancla": [
+     115.0,
+     286.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "naturaleza/ceibo.glb",
+    "triangulos": 4446
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "otono",
+   "nombre": "Árbol de otoño",
+   "categoria": "naturaleza",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "naturaleza/otono.png",
+    "ancho": 352,
+    "alto": 352,
+    "ancla": [
+     113.0,
+     295.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "naturaleza/otono.glb",
+    "triangulos": 4606
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "naranjo",
+   "nombre": "Naranjo",
+   "categoria": "naturaleza",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "naturaleza/naranjo.png",
+    "ancho": 318,
+    "alto": 288,
+    "ancla": [
+     103.0,
+     242.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "naturaleza/naranjo.glb",
+    "triangulos": 4930
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "cipres",
+   "nombre": "Ciprés",
+   "categoria": "naturaleza",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "naturaleza/cipres.png",
+    "ancho": 290,
+    "alto": 338,
+    "ancla": [
+     57.0,
+     313.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "naturaleza/cipres.glb",
+    "triangulos": 2466
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "arbol_seco",
+   "nombre": "Árbol seco",
+   "categoria": "naturaleza",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "naturaleza/arbol_seco.png",
+    "ancho": 298,
+    "alto": 276,
+    "ancla": [
+     102.0,
+     228.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "naturaleza/arbol_seco.glb",
+    "triangulos": 4372
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "hongo",
+   "nombre": "Hongos gigantes",
+   "categoria": "naturaleza",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "naturaleza/hongo.png",
+    "ancho": 248,
+    "alto": 212,
+    "ancla": [
+     105.0,
+     152.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "naturaleza/hongo.glb",
+    "triangulos": 11082
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "cactus",
+   "nombre": "Cactus en flor",
+   "categoria": "naturaleza",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "naturaleza/cactus.png",
+    "ancho": 222,
+    "alto": 226,
+    "ancla": [
+     74.0,
+     181.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "naturaleza/cactus.glb",
+    "triangulos": 7990
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "arbusto",
+   "nombre": "Arbusto",
+   "categoria": "naturaleza",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "naturaleza/arbusto.png",
+    "ancho": 184,
+    "alto": 132,
+    "ancla": [
+     89.0,
+     85.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "naturaleza/arbusto.glb",
+    "triangulos": 1324
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "bayas",
+   "nombre": "Arbusto de bayas",
+   "categoria": "naturaleza",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "naturaleza/bayas.png",
+    "ancho": 184,
+    "alto": 132,
+    "ancla": [
+     89.0,
+     85.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "naturaleza/bayas.glb",
+    "triangulos": 2924
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "flores_a",
+   "nombre": "Flores rosadas",
+   "categoria": "naturaleza",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "naturaleza/flores_a.png",
+    "ancho": 142,
+    "alto": 114,
+    "ancla": [
+     78.0,
+     72.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "naturaleza/flores_a.glb",
+    "triangulos": 10330
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "flores_b",
+   "nombre": "Flores doradas",
+   "categoria": "naturaleza",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "naturaleza/flores_b.png",
+    "ancho": 176,
+    "alto": 108,
+    "ancla": [
+     80.0,
+     69.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "naturaleza/flores_b.glb",
+    "triangulos": 10330
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "juncos",
+   "nombre": "Juncos",
+   "categoria": "naturaleza",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "naturaleza/juncos.png",
+    "ancho": 232,
+    "alto": 196,
+    "ancla": [
+     78.0,
+     160.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "naturaleza/juncos.glb",
+    "triangulos": 3074
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "tocon",
+   "nombre": "Tocón",
+   "categoria": "naturaleza",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "naturaleza/tocon.png",
+    "ancho": 106,
+    "alto": 88,
+    "ancla": [
+     51.0,
+     55.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "naturaleza/tocon.glb",
+    "triangulos": 2328
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "lena",
+   "nombre": "Leña apilada",
+   "categoria": "naturaleza",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "naturaleza/lena.png",
+    "ancho": 184,
+    "alto": 142,
+    "ancla": [
+     83.0,
+     98.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "naturaleza/lena.glb",
+    "triangulos": 3048
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "roca_a",
+   "nombre": "Roca chica",
+   "categoria": "naturaleza",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "naturaleza/roca_a.png",
+    "ancho": 114,
+    "alto": 92,
+    "ancla": [
+     59.0,
+     54.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "naturaleza/roca_a.glb",
+    "triangulos": 1128
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "roca_b",
+   "nombre": "Roca grande",
+   "categoria": "naturaleza",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "naturaleza/roca_b.png",
+    "ancho": 226,
+    "alto": 168,
+    "ancla": [
+     111.0,
+     111.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "naturaleza/roca_b.glb",
+    "triangulos": 1606
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "veta_oro",
+   "nombre": "Veta de oro",
+   "categoria": "naturaleza",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "naturaleza/veta_oro.png",
+    "ancho": 220,
+    "alto": 168,
+    "ancla": [
+     102.0,
+     110.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "naturaleza/veta_oro.glb",
+    "triangulos": 9320
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "veta_cristal",
+   "nombre": "Veta de cristal",
+   "categoria": "naturaleza",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "naturaleza/veta_cristal.png",
+    "ancho": 212,
+    "alto": 200,
+    "ancla": [
+     94.0,
+     154.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "naturaleza/veta_cristal.glb",
+    "triangulos": 596
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "barro_fresco",
+   "nombre": "Yacimiento de barro",
+   "categoria": "naturaleza",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "naturaleza/barro_fresco.png",
+    "ancho": 178,
+    "alto": 130,
+    "ancla": [
+     88.0,
+     83.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "naturaleza/barro_fresco.glb",
+    "triangulos": 1418
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "pozo",
+   "nombre": "Pozo",
+   "categoria": "decoracion",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "decoracion/pozo.png",
+    "ancho": 292,
+    "alto": 278,
+    "ancla": [
+     95.0,
+     234.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "decoracion/pozo.glb",
+    "triangulos": 3578
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "fuente",
+   "nombre": "Fuente",
+   "categoria": "decoracion",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "decoracion/fuente.png",
+    "ancho": 388,
+    "alto": 292,
+    "ancla": [
+     181.0,
+     199.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "decoracion/fuente.glb",
+    "triangulos": 8664
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "farol",
+   "nombre": "Farol",
+   "categoria": "decoracion",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "decoracion/farol.png",
+    "ancho": 170,
+    "alto": 210,
+    "ancla": [
+     26.0,
+     197.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "decoracion/farol.glb",
+    "triangulos": 1138
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "banco",
+   "nombre": "Banco",
+   "categoria": "decoracion",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "decoracion/banco.png",
+    "ancho": 192,
+    "alto": 152,
+    "ancla": [
+     68.0,
+     116.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "decoracion/banco.glb",
+    "triangulos": 1076
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "estatua",
+   "nombre": "Estatua del dragón enroscado",
+   "categoria": "decoracion",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "decoracion/estatua.png",
+    "ancho": 264,
+    "alto": 234,
+    "ancla": [
+     101.0,
+     181.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "decoracion/estatua.glb",
+    "triangulos": 4188
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "estandarte",
+   "nombre": "Estandarte",
+   "categoria": "decoracion",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "decoracion/estandarte.png",
+    "ancho": 208,
+    "alto": 260,
+    "ancla": [
+     39.0,
+     241.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "decoracion/estandarte.glb",
+    "triangulos": 722
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "carreta",
+   "nombre": "Carreta de calabazas",
+   "categoria": "decoracion",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "decoracion/carreta.png",
+    "ancho": 268,
+    "alto": 182,
+    "ancla": [
+     132.0,
+     116.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "decoracion/carreta.glb",
+    "triangulos": 3432
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "barril",
+   "nombre": "Barril",
+   "categoria": "decoracion",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "decoracion/barril.png",
+    "ancho": 106,
+    "alto": 98,
+    "ancla": [
+     41.0,
+     74.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "decoracion/barril.glb",
+    "triangulos": 1048
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "caja",
+   "nombre": "Cajas",
+   "categoria": "decoracion",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "decoracion/caja.png",
+    "ancho": 122,
+    "alto": 120,
+    "ancla": [
+     56.0,
+     74.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "decoracion/caja.glb",
+    "triangulos": 2808
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "fogata",
+   "nombre": "Fogata",
+   "categoria": "decoracion",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "decoracion/fogata.png",
+    "ancho": 128,
+    "alto": 94,
+    "ancla": [
+     63.0,
+     60.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "decoracion/fogata.glb",
+    "triangulos": 12792
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "cartel",
+   "nombre": "Cartel",
+   "categoria": "decoracion",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "decoracion/cartel.png",
+    "ancho": 140,
+    "alto": 148,
+    "ancla": [
+     45.0,
+     128.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "decoracion/cartel.glb",
+    "triangulos": 894
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "cerca_x",
+   "nombre": "Cerca, tramo este",
+   "categoria": "decoracion",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "decoracion/cerca_x.png",
+    "ancho": 180,
+    "alto": 128,
+    "ancla": [
+     74.0,
+     89.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "decoracion/cerca_x.glb",
+    "triangulos": 480
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "cerca_y",
+   "nombre": "Cerca, tramo norte",
+   "categoria": "decoracion",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "decoracion/cerca_y.png",
+    "ancho": 180,
+    "alto": 130,
+    "ancla": [
+     74.0,
+     91.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "decoracion/cerca_y.glb",
+    "triangulos": 480
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "puente",
+   "nombre": "Puente",
+   "categoria": "decoracion",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "decoracion/puente.png",
+    "ancho": 406,
+    "alto": 256,
+    "ancla": [
+     185.0,
+     160.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "decoracion/puente.glb",
+    "triangulos": 4052
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "macetas",
+   "nombre": "Macetas",
+   "categoria": "decoracion",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "decoracion/macetas.png",
+    "ancho": 190,
+    "alto": 138,
+    "ancla": [
+     65.0,
+     103.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "decoracion/macetas.glb",
+    "triangulos": 5092
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "arco_flores",
+   "nombre": "Arco de flores",
+   "categoria": "decoracion",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "decoracion/arco_flores.png",
+    "ancho": 304,
+    "alto": 302,
+    "ancla": [
+     95.0,
+     258.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "decoracion/arco_flores.glb",
+    "triangulos": 9456
+   },
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "espantapajaros",
+   "nombre": "Espantapájaros",
+   "categoria": "decoracion",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "decoracion/espantapajaros.png",
+    "ancho": 214,
+    "alto": 212,
+    "ancla": [
+     62.0,
+     188.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "decoracion/espantapajaros.glb",
+    "triangulos": 2696
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "totem",
+   "nombre": "Tótem de vasijas",
+   "categoria": "decoracion",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "decoracion/totem.png",
+    "ancho": 208,
+    "alto": 208,
+    "ancla": [
+     59.0,
+     175.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "decoracion/totem.glb",
+    "triangulos": 6238
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "pasto_1",
+   "nombre": "Pasto liso",
+   "categoria": "terreno",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "terreno/pasto_1.png",
+    "ancho": 282,
+    "alto": 152,
+    "ancla": [
+     141.0,
+     76.0
+    ]
+   },
+   "animaciones": {}
+  },
+  {
+   "id": "pasto_2",
+   "nombre": "Pasto con matas",
+   "categoria": "terreno",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "terreno/pasto_2.png",
+    "ancho": 282,
+    "alto": 152,
+    "ancla": [
+     141.0,
+     76.0
+    ]
+   },
+   "animaciones": {}
+  },
+  {
+   "id": "pasto_3",
+   "nombre": "Pasto florido",
+   "categoria": "terreno",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "terreno/pasto_3.png",
+    "ancho": 282,
+    "alto": 152,
+    "ancla": [
+     141.0,
+     76.0
+    ]
+   },
+   "animaciones": {}
+  },
+  {
+   "id": "tierra",
+   "nombre": "Tierra",
+   "categoria": "terreno",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "terreno/tierra.png",
+    "ancho": 282,
+    "alto": 152,
+    "ancla": [
+     141.0,
+     76.0
+    ]
+   },
+   "animaciones": {}
+  },
+  {
+   "id": "camino",
+   "nombre": "Camino empedrado",
+   "categoria": "terreno",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "terreno/camino.png",
+    "ancho": 282,
+    "alto": 152,
+    "ancla": [
+     141.0,
+     76.0
+    ]
+   },
+   "animaciones": {}
+  },
+  {
+   "id": "losa",
+   "nombre": "Losa de barro",
+   "categoria": "terreno",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "terreno/losa.png",
+    "ancho": 282,
+    "alto": 152,
+    "ancla": [
+     141.0,
+     76.0
+    ]
+   },
+   "animaciones": {}
+  },
+  {
+   "id": "arena",
+   "nombre": "Arena",
+   "categoria": "terreno",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "terreno/arena.png",
+    "ancho": 282,
+    "alto": 152,
+    "ancla": [
+     141.0,
+     76.0
+    ]
+   },
+   "animaciones": {}
+  },
+  {
+   "id": "agua",
+   "nombre": "Agua",
+   "categoria": "terreno",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "terreno/agua.png",
+    "ancho": 282,
+    "alto": 152,
+    "ancla": [
+     141.0,
+     76.0
+    ]
+   },
+   "animaciones": {}
+  },
+  {
+   "id": "agua_honda",
+   "nombre": "Agua honda",
+   "categoria": "terreno",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "terreno/agua_honda.png",
+    "ancho": 282,
+    "alto": 152,
+    "ancla": [
+     141.0,
+     76.0
+    ]
+   },
+   "animaciones": {}
+  },
+  {
+   "id": "nieve",
+   "nombre": "Nieve",
+   "categoria": "terreno",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "terreno/nieve.png",
+    "ancho": 282,
+    "alto": 152,
+    "ancla": [
+     141.0,
+     76.0
+    ]
+   },
+   "animaciones": {}
+  },
+  {
+   "id": "seco",
+   "nombre": "Suelo agrietado",
+   "categoria": "terreno",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "terreno/seco.png",
+    "ancho": 282,
+    "alto": 154,
+    "ancla": [
+     141.0,
+     78.0
+    ]
+   },
+   "animaciones": {}
+  },
+  {
+   "id": "cultivo",
+   "nombre": "Tierra de cultivo",
+   "categoria": "terreno",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "terreno/cultivo.png",
+    "ancho": 282,
+    "alto": 152,
+    "ancla": [
+     141.0,
+     76.0
+    ]
+   },
+   "animaciones": {}
+  },
+  {
+   "id": "bloque_pasto",
+   "nombre": "Bloque de pasto",
+   "categoria": "terreno",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "terreno/bloque_pasto.png",
+    "ancho": 282,
+    "alto": 238,
+    "ancla": [
+     141.0,
+     77.0
+    ]
+   },
+   "animaciones": {}
+  },
+  {
+   "id": "bloque_arena",
+   "nombre": "Bloque de arena",
+   "categoria": "terreno",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "terreno/bloque_arena.png",
+    "ancho": 282,
+    "alto": 238,
+    "ancla": [
+     141.0,
+     77.0
+    ]
+   },
+   "animaciones": {}
+  },
+  {
+   "id": "bloque_nieve",
+   "nombre": "Bloque de nieve",
+   "categoria": "terreno",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "terreno/bloque_nieve.png",
+    "ancho": 282,
+    "alto": 238,
+    "ancla": [
+     141.0,
+     77.0
+    ]
+   },
+   "animaciones": {}
+  },
+  {
+   "id": "i_moneda",
+   "nombre": "Oro",
+   "categoria": "iconos",
+   "casillas": [
+    0,
+    0
+   ],
+   "sprite": {
+    "archivo": "iconos/i_moneda.png",
+    "ancho": 158,
+    "alto": 146,
+    "ancla": [
+     79.0,
+     72.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "iconos/i_moneda.glb",
+    "triangulos": 1816
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "i_madera",
+   "nombre": "Madera",
+   "categoria": "iconos",
+   "casillas": [
+    0,
+    0
+   ],
+   "sprite": {
+    "archivo": "iconos/i_madera.png",
+    "ancho": 176,
+    "alto": 116,
+    "ancla": [
+     92.0,
+     52.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "iconos/i_madera.glb",
+    "triangulos": 1524
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "i_piedra",
+   "nombre": "Piedra",
+   "categoria": "iconos",
+   "casillas": [
+    0,
+    0
+   ],
+   "sprite": {
+    "archivo": "iconos/i_piedra.png",
+    "ancho": 158,
+    "alto": 114,
+    "ancla": [
+     79.0,
+     59.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "iconos/i_piedra.glb",
+    "triangulos": 1176
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "i_comida",
+   "nombre": "Comida",
+   "categoria": "iconos",
+   "casillas": [
+    0,
+    0
+   ],
+   "sprite": {
+    "archivo": "iconos/i_comida.png",
+    "ancho": 152,
+    "alto": 150,
+    "ancla": [
+     76.0,
+     89.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "iconos/i_comida.glb",
+    "triangulos": 2352
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "i_barro",
+   "nombre": "Barro",
+   "categoria": "iconos",
+   "casillas": [
+    0,
+    0
+   ],
+   "sprite": {
+    "archivo": "iconos/i_barro.png",
+    "ancho": 142,
+    "alto": 132,
+    "ancla": [
+     73.0,
+     65.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "iconos/i_barro.glb",
+    "triangulos": 960
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "i_brasa",
+   "nombre": "Brasa (moneda especial)",
+   "categoria": "iconos",
+   "casillas": [
+    0,
+    0
+   ],
+   "sprite": {
+    "archivo": "iconos/i_brasa.png",
+    "ancho": 118,
+    "alto": 134,
+    "ancla": [
+     59.0,
+     58.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "iconos/i_brasa.glb",
+    "triangulos": 80
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "i_humo",
+   "nombre": "Humo mágico",
+   "categoria": "iconos",
+   "casillas": [
+    0,
+    0
+   ],
+   "sprite": {
+    "archivo": "iconos/i_humo.png",
+    "ancho": 96,
+    "alto": 154,
+    "ancla": [
+     42.0,
+     78.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "iconos/i_humo.glb",
+    "triangulos": 2032
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "i_estrella",
+   "nombre": "Experiencia",
+   "categoria": "iconos",
+   "casillas": [
+    0,
+    0
+   ],
+   "sprite": {
+    "archivo": "iconos/i_estrella.png",
+    "ancho": 148,
+    "alto": 142,
+    "ancla": [
+     74.0,
+     78.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "iconos/i_estrella.glb",
+    "triangulos": 552
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "i_corazon",
+   "nombre": "Vida",
+   "categoria": "iconos",
+   "casillas": [
+    0,
+    0
+   ],
+   "sprite": {
+    "archivo": "iconos/i_corazon.png",
+    "ancho": 152,
+    "alto": 140,
+    "ancla": [
+     76.0,
+     60.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "iconos/i_corazon.glb",
+    "triangulos": 988
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "i_poblacion",
+   "nombre": "Población",
+   "categoria": "iconos",
+   "casillas": [
+    0,
+    0
+   ],
+   "sprite": {
+    "archivo": "iconos/i_poblacion.png",
+    "ancho": 146,
+    "alto": 150,
+    "ancla": [
+     70.0,
+     78.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "iconos/i_poblacion.glb",
+    "triangulos": 1884
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "i_reloj",
+   "nombre": "Tiempo",
+   "categoria": "iconos",
+   "casillas": [
+    0,
+    0
+   ],
+   "sprite": {
+    "archivo": "iconos/i_reloj.png",
+    "ancho": 104,
+    "alto": 152,
+    "ancla": [
+     52.0,
+     76.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "iconos/i_reloj.glb",
+    "triangulos": 1802
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "i_cofre",
+   "nombre": "Cofre",
+   "categoria": "iconos",
+   "casillas": [
+    0,
+    0
+   ],
+   "sprite": {
+    "archivo": "iconos/i_cofre.png",
+    "ancho": 152,
+    "alto": 116,
+    "ancla": [
+     76.0,
+     51.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "iconos/i_cofre.glb",
+    "triangulos": 956
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "i_ataque",
+   "nombre": "Ataque",
+   "categoria": "iconos",
+   "casillas": [
+    0,
+    0
+   ],
+   "sprite": {
+    "archivo": "iconos/i_ataque.png",
+    "ancho": 130,
+    "alto": 142,
+    "ancla": [
+     65.0,
+     73.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "iconos/i_ataque.glb",
+    "triangulos": 736
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "i_defensa",
+   "nombre": "Defensa",
+   "categoria": "iconos",
+   "casillas": [
+    0,
+    0
+   ],
+   "sprite": {
+    "archivo": "iconos/i_defensa.png",
+    "ancho": 164,
+    "alto": 164,
+    "ancla": [
+     82.0,
+     82.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "iconos/i_defensa.glb",
+    "triangulos": 1362
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "i_construir",
+   "nombre": "Construir",
+   "categoria": "iconos",
+   "casillas": [
+    0,
+    0
+   ],
+   "sprite": {
+    "archivo": "iconos/i_construir.png",
+    "ancho": 132,
+    "alto": 150,
+    "ancla": [
+     57.0,
+     81.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "iconos/i_construir.glb",
+    "triangulos": 416
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "i_mapa",
+   "nombre": "Mapa",
+   "categoria": "iconos",
+   "casillas": [
+    0,
+    0
+   ],
+   "sprite": {
+    "archivo": "iconos/i_mapa.png",
+    "ancho": 162,
+    "alto": 128,
+    "ancla": [
+     81.0,
+     64.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "iconos/i_mapa.glb",
+    "triangulos": 1592
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "i_llave",
+   "nombre": "Llave",
+   "categoria": "iconos",
+   "casillas": [
+    0,
+    0
+   ],
+   "sprite": {
+    "archivo": "iconos/i_llave.png",
+    "ancho": 122,
+    "alto": 158,
+    "ancla": [
+     57.0,
+     76.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "iconos/i_llave.glb",
+    "triangulos": 788
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "i_ajustes",
+   "nombre": "Ajustes",
+   "categoria": "iconos",
+   "casillas": [
+    0,
+    0
+   ],
+   "sprite": {
+    "archivo": "iconos/i_ajustes.png",
+    "ancho": 150,
+    "alto": 150,
+    "ancla": [
+     75.0,
+     75.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "iconos/i_ajustes.glb",
+    "triangulos": 1440
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "i_huevo",
+   "nombre": "Huevo de dragón",
+   "categoria": "iconos",
+   "casillas": [
+    0,
+    0
+   ],
+   "sprite": {
+    "archivo": "iconos/i_huevo.png",
+    "ancho": 120,
+    "alto": 138,
+    "ancla": [
+     60.0,
+     66.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "iconos/i_huevo.glb",
+    "triangulos": 3268
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "i_flecha",
+   "nombre": "Flecha",
+   "categoria": "iconos",
+   "casillas": [
+    0,
+    0
+   ],
+   "sprite": {
+    "archivo": "iconos/i_flecha.png",
+    "ancho": 148,
+    "alto": 126,
+    "ancla": [
+     74.0,
+     61.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "iconos/i_flecha.glb",
+    "triangulos": 208
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "i_olla",
+   "nombre": "Olla explosiva",
+   "categoria": "iconos",
+   "casillas": [
+    0,
+    0
+   ],
+   "sprite": {
+    "archivo": "iconos/i_olla.png",
+    "ancho": 118,
+    "alto": 160,
+    "ancla": [
+     59.0,
+     88.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "iconos/i_olla.glb",
+    "triangulos": 1264
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "i_fuego",
+   "nombre": "Fuego",
+   "categoria": "iconos",
+   "casillas": [
+    0,
+    0
+   ],
+   "sprite": {
+    "archivo": "iconos/i_fuego.png",
+    "ancho": 132,
+    "alto": 162,
+    "ancla": [
+     62.0,
+     84.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "iconos/i_fuego.glb",
+    "triangulos": 1920
+   },
+   "atlas": "piezas_1"
+  }
+ ]
+}

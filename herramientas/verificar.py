@@ -3,7 +3,7 @@ import sys, json, struct, os
 import numpy as np
 from PIL import Image
 D = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'arte')
-C = json.load(open(f'{D}/catalogo.json')); mal = []; n = dict(sprites=0, hojas=0, modelos=0, atlas=0)
+C = json.load(open(f'{D}/catalogo.json')); mal = []; anchas = []; n = dict(sprites=0, hojas=0, modelos=0, atlas=0)
 def alfa(p): return np.asarray(Image.open(p).convert('RGBA'))[..., 3]
 def suelo(j, b):
     """Altura del punto más bajo del modelo en su pose de reposo."""
@@ -27,11 +27,11 @@ for p in C['piezas']:
         nota(len({tuple(sorted((c['target']['node'], c['target']['path']) for c in q['channels'])) for q in A}) < 2, i, 'las animaciones no mueven las mismas articulaciones'); y = suelo(j, g[28+t:]); nota(not A or abs(y) < .06, i, f'reposa a {y:.2f} del suelo')
         nota(all(abs(sum(j['accessors'][m['attributes']['POSITION']]['max'])) < 50 for q in j['meshes'] for m in q['primitives']), i, 'GLB con medidas raras')
     for k, h in p['animaciones'].items():
-        w, t = h['cuadro']; a = alfa(f"{D}/animaciones/hd/{h['archivo']}"); n['hojas'] += 1; nota(a.shape == (t*4, w*h['cuadros']), i, k, 'medida de hoja'); nota(max(a.shape) <= 4096, i, k, 'hoja mayor que 4096', a.shape)
+        w, t = h['cuadro']; a = alfa(f"{D}/animaciones/hd/{h['archivo']}"); n['hojas'] += 1; nota(a.shape == (t*4, w*h['cuadros']), i, k, 'medida de hoja'); z = Image.open(f"{D}/animaciones/sd/{h['archivo']}").size; nota(z == (a.shape[1]//2, a.shape[0]//2) and max(z) <= 4096 and max(a.shape) <= 8192, i, k, 'tamaño de hoja', a.shape, z); max(a.shape) > 4096 and anchas.append(f'{i}_{k}')
         for f in range(4):
             for c in range(h['cuadros']): q = a[f*t:(f+1)*t, c*w:(c+1)*w]; nota((q > 200).sum() > 200, i, k, 'cuadro vacío', f, c); nota(max(q[0].max(), q[-1].max(), q[:, 0].max(), q[:, -1].max()) < 40, i, k, 'se sale del cuadro', f, c)
 fr = {}
 for f in sorted(os.listdir(f'{D}/atlas')):
     if f.endswith('.json'): j = json.load(open(f'{D}/atlas/{f}')); im = Image.open(f"{D}/atlas/{j['meta']['image']}"); n['atlas'] += 1; [nota(q['frame']['x']+q['frame']['w'] <= im.width and q['frame']['y']+q['frame']['h'] <= im.height, k, 'fuera del atlas') for k, q in j['frames'].items()]; fr |= j['frames']
 nota(set(fr) == {p['id'] for p in C['piezas'] if p['categoria'] != 'terreno'}, 'atlas incompleto')
-print(len(C['piezas']), 'piezas', n); print('\n'.join('MAL: '+m for m in mal) or 'Todo en orden'); sys.exit(bool(mal))
+print(len(C['piezas']), 'piezas', n); print('Hojas HD de más de 4096 px (usa SD en teléfonos):', ', '.join(anchas) or 'ninguna'); print('\n'.join('MAL: '+m for m in mal) or 'Todo en orden'); sys.exit(bool(mal))
