@@ -216,11 +216,11 @@ export class BatallaUI {
     if (plano) {
       this.ui.asalto.mostrarTodo();
       this.ui.asalto.alBajar = (bien) => { if (!bien) { this.ui.aviso('Ahí no se puede bajar: elige fuera de la zona roja', 'mal'); suena('no'); } else this.pintar(); };
-      await this.ui.dialogo(this.ui.unaVez('asalto', ['Aquí mandas tú. Elige a alguien de abajo y toca el suelo, fuera de la zona roja: por ahí entra.', 'Si dejas el dedo apoyado, bajan uno detrás de otro. Con la mitad del lugar por el suelo ya ganas una estrella; hay otra por la Vasija y otra por tirarlo todo.']));
-    } else if (b.recorrido) await this.ui.dialogo(this.ui.unaVez('camino', ['La aldea de los Resecos está en la otra punta de la isla. Toca un camino y tu gente va hasta ahí; si esperas un rato, siguen solos.', 'Arrastra el mapa para mirar qué hay más adelante. En los claros hay guardias, y a veces se puede dar la vuelta por otro lado.', 'Cuando se encuentran pelean por su cuenta: toca a un Reseco para que todos vayan por él, o el suelo para salir de ahí.', 'El humo de abajo se junta solo. Con él puedes animar a la tropa, lanzar un ollazo o pedirle un soplo a tu dragón.', 'Y fíjate en los desvíos: dicen que por esos bosques se perdió más de una carreta.']));
-    else if (b.campamento) await this.ui.dialogo(this.ui.unaVez('sacarlos', ['Ahí están. Tu gente sale de la plaza: toca el suelo y va caminando hasta donde le digas.', 'Las flechas muestran por dónde ir. También puedes tocar directamente una tienda o a un Reseco.']));
-    else await this.ui.dialogo(this.ui.unaVez('batalla', ['Tu gente pelea por su cuenta. Toca el suelo para llevarla a otro lado, o toca a un Reseco para que todos vayan por él.', 'El humo de abajo se junta solo. Con él puedes animar a la tropa, lanzar un ollazo o pedirle un soplo a tu dragón.']));
-    if (b.heroes().length || b.reserva.some((x) => x.heroe)) await this.ui.dialogo(this.ui.unaVez('poder', ['Tu héroe tiene un poder propio. No gasta humo, pero después de usarlo hay que esperar un rato.']));
+      await this.ui.dialogo(this.ui.unaVez('asalto', ['Elige a alguien de abajo y toca el suelo, fuera de la zona roja: por ahí entra.', 'Cuanto más derribes, más estrellas. La Vasija da una.']));
+    } else if (b.recorrido) await this.ui.dialogo(this.ui.unaVez('camino', ['Toca un camino y tu gente va hasta ahí. La aldea de los Resecos está al fondo.', 'Pelean solos. Cuando se junte humo, usa los botones de abajo para ayudarlos.']));
+    else if (b.campamento) await this.ui.dialogo(this.ui.unaVez('sacarlos', ['Toca una tienda o a un Reseco y tu gente va a sacarlos.']));
+    else await this.ui.dialogo(this.ui.unaVez('batalla', ['Tu gente pelea sola. Toca a un Reseco para que todos vayan por él.', 'Cuando se junte humo, usa los botones de abajo para ayudarlos.']));
+    if (b.heroes().length || b.reserva.some((x) => x.heroe)) await this.ui.dialogo(this.ui.unaVez('poder', ['Tu héroe tiene un poder propio y no gasta humo.']));
     q.pausa = false;
     if (plano) this.elegirChapa(this.barra!.querySelector<HTMLElement>('.chapa'));
     this.reloj = window.setInterval(() => this.pintar(), 100);

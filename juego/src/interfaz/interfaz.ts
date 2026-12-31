@@ -21,6 +21,7 @@ import { abrirEn, panelConstruir, panelParcela, panelPieza } from './paneles';
 import { panelTropas } from './tropas';
 import { nube } from '../nube/nube';
 import { barraVisita, panelAjustes, panelVecinos, type Visita } from './social';
+import { Tutorial } from './tutorial';
 
 export interface Panel {
   titulo: string;
@@ -45,6 +46,7 @@ export class Interfaz {
   private pendiente = false;
   private antes: Partial<Record<string, number>> = {};
   private dialogando = false;
+  readonly tutorial = new Tutorial(this);
   private visita: Visita | null = null;
   private barraVisita: HTMLElement | null = null;
   /** la pone el arranque: guarda una partida nueva y la abre */
@@ -124,14 +126,14 @@ export class Interfaz {
   /** Cada tanto unos Resecos acampan cerca. Llegan mientras se mira la aldea, con calma y sin nada entre manos. */
   private vigilar(): void {
     const j = app.juego;
-    const libre = j?.tocaCampamento() && !this.afuera && !this.visita && !this.panel && !this.dialogando && !this.raiz.querySelector('.velo, .cortina') && this.barraModo.classList.contains('oculta') && app.motor?.scene?.isActive('Aldea') && performance.now() - this.aldea.gestos.ultimo > 2500;
+    const libre = j?.tocaCampamento() && !this.afuera && !this.visita && !this.panel && !this.dialogando && !this.tutorial.activo && !this.raiz.querySelector('.velo, .cortina') && this.barraModo.classList.contains('oculta') && app.motor?.scene?.isActive('Aldea') && performance.now() - this.aldea.gestos.ultimo > 2500;
     this.calma = libre ? this.calma + 1 : 0;
     if (this.calma < 9) return;
     this.calma = 0;
     if (!j.acampar()) return;
     suena('grieta');
     this.aldea.irACampamento();
-    const l = this.unaVez('campamento', ['¿Escuchaste? Unos Resecos acaban de acampar al lado de la aldea.', 'Mientras estén ahí se llevan una parte de cada cosecha. Toca su campamento y lleva a tu gente a sacarlos.']);
+    const l = this.unaVez('campamento', ['¡Unos Resecos acamparon al lado! Se llevan parte de cada cosecha. Toca «Sacarlos».']);
     if (l.length) void this.dialogo(l);
     else this.aviso('Unos Resecos acamparon cerca de la aldea', 'mal');
   }
@@ -421,6 +423,7 @@ export class Interfaz {
   guiar(): void {
     const j = app.juego, q = j.encargosActivos()[0];
     this.aldea.senalar(null);
+    if (this.tutorial.activo) return;
     if (q?.id === 'cosecha' && !j.cumplido(q)) { const p = j.e.piezas.find((x) => x.t === 'huerta'); if (p) this.aldea.senalar(p.id); }
   }
 
@@ -436,14 +439,15 @@ export class Interfaz {
   }
 
   async bienvenida(): Promise<void> {
-    const l = this.unaVez('inicio', ['¡Al fin llega alguien! Soy Nana Greda. En esta isla hasta las casas son de barro.', 'Los Resecos se llevaron la lluvia y la gente se fue. Pero el barro se acuerda de quienes lo trabajan.', 'Empecemos por lo primero: la huerta está lista. Tócala para cosechar.']);
-    if (l.length) await this.dialogo(l);
-    const { cuenta } = app.juego.e;
+    const { cuenta } = app.juego.e, l = this.unaVez('inicio', ['¡Al fin llega alguien! Soy Nana Greda. Ven, te muestro cómo se vive aquí.']);
+    // 1: el tutorial está a medias; si se cierra el juego, sigue la próxima vez
+    if (l.length) { cuenta.guia = 1; await this.dialogo(l); }
     if (cuenta.crecio === 1) {
       cuenta.crecio = 2;
       await this.dialogo(['¡Mira cómo creció la isla! Ahora hay monte espeso, nieve, tierra seca y una bahía con islotes.', 'Tu aldea sigue igual, en el medio de todo. Aleja la vista con dos dedos para ver lo nuevo, y toca una parcela para ampliar.']);
     }
     this.guiar();
+    if (cuenta.guia === 1) this.tutorial.empezar();
   }
 
   private async regalo(): Promise<void> {
@@ -511,6 +515,7 @@ export class Interfaz {
     const velo = this.raiz.querySelector<HTMLElement>('.velo:not(.bajo)');
     if (velo) { velo.click(); return true; }
     if (this.raiz.querySelector('.velo.bajo')) { this.raiz.querySelector<HTMLElement>('.velo.bajo')!.click(); return true; }
+    if (this.tutorial.atras()) return true;
     if (this.duelo.enCurso) { void this.duelo.salir(); return true; }
     if (this.batalla.enCurso) { void this.batalla.salir(); return true; }
     if (this.visita) { void this.terminarVisita(); return true; }

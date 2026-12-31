@@ -162,7 +162,7 @@ export function panelAjustes(ui: Interfaz): Panel {
       h('h3', null, 'Tu partida'), ...cuenta(ui),
       h('h3', null, 'El juego'),
       h('p', { class: 'nota' }, 'Barro y Brasa es un juego original. Su mundo, sus personajes, sus dibujos y su música se hicieron para él.'),
-      h('div', { class: 'acciones' }, boton('Licencias', () => ui.abrir(panelLicencias(ui)), { clase: 'chico claro' }), boton('Empezar de nuevo', () => void reiniciar(ui), { clase: 'chico claro' })),
+      h('div', { class: 'acciones' }, boton('Ver el tutorial', () => { ui.cerrar(); ui.tutorial.empezar(true); }, { clase: 'chico verde' }), boton('Licencias', () => ui.abrir(panelLicencias(ui)), { clase: 'chico claro' }), boton('Empezar de nuevo', () => void reiniciar(ui), { clase: 'chico claro' })),
     ],
   };
 }

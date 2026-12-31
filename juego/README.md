@@ -9,6 +9,7 @@ Se puede jugar entero sin internet y sin Firebase. La nube agrega cuatro cosas: 
 ## Qué trae
 
 - **La aldea.** Una isla de 48 por 48 casillas que se abre de a parcelas, con 29 construcciones de cinco niveles que van cambiando de aspecto y 40 adornos. Hay día y noche, lluvia, nieve, vecinos y animales.
+- **Tutorial.** Siete pasos cortos la primera vez, con el lugar que hay que tocar iluminado. Se puede saltar, y repasar desde Ajustes.
 - **La campaña.** Seis regiones con cuatro batallas y un jefe cada una. Cada batalla es una isla con bosque y caminos: tu gente desembarca en la playa y hay que llevarla hasta la aldea de los Resecos, con guardias y una carreta perdida en el medio. Después sigue la Grieta Honda, que no termina.
 - **Campamentos.** Cada tanto unos Resecos se instalan al lado de la aldea y se llevan una parte de las cosechas, hasta que lleves a tu gente a sacarlos.
 - **Fortalezas.** Doce para tomar. Tú eliges quién baja, dónde y cuándo.

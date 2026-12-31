@@ -46,7 +46,7 @@ function tarjeta(ui: Interfaz, t: string, resalta: boolean): HTMLElement {
   const no = suelo ? null : j.porQueNo(t);
   const cerrado = no?.startsWith('Se desbloquea') ?? false;
   const e = h('button', {
-    type: 'button', class: `tarjeta ${no ? 'apagada' : ''} ${cerrado ? 'cerrada' : ''} ${resalta ? 'resalta' : ''}`,
+    type: 'button', 'data-id': t, class: `tarjeta ${no ? 'apagada' : ''} ${cerrado ? 'cerrada' : ''} ${resalta ? 'resalta' : ''}`,
     al: {
       click: () => {
         if (no) { avisar(no, 'mal'); suena('no'); return; }

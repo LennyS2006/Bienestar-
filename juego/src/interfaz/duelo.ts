@@ -131,7 +131,7 @@ export class DueloUI {
     e.alSuceso = (q) => this.pasa(q);
     e.alTerminar = () => void this.terminar();
     e.marca = () => (e.modo ? null : this.pasos[this.paso]?.marca?.() ?? null);
-    if (con.nivel !== 'linea') await this.ui.dialogo(this.ui.unaVez('duelo', ['Esto es un duelo: dos aldeas empiezan iguales, con cuatro aldeanos cada una. Gana quien derribe la Gran Tinaja de la otra.', 'Tú decides qué hace cada aldeano: recoger frutas, talar, picar piedra, sacar oro o levantar edificios. Toca a uno y dile.', 'Toca dos veces para elegir a todos los iguales, o deja el dedo apoyado y arrástralo para rodear a un grupo.']));
+    if (con.nivel !== 'linea') await this.ui.dialogo(this.ui.unaVez('duelo', ['Gana quien derribe la Gran Tinaja de la otra aldea. Te voy diciendo qué hacer.']));
     this.c.pausa = false;
     this.tic = window.setInterval(() => this.pintar(), 110);
     this.pintar();

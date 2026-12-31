@@ -501,6 +501,14 @@ export class Aldea extends Phaser.Scene {
     this.gestos.irA(aPantallaX(cx, cy), aPantallaY(cx, cy) - 40, zoom);
   }
 
+  /** Dónde se ve una pieza, en partes de 0 a 1 del ancho y del alto de la pantalla. */
+  enPantalla(id: number): { x: number; y: number; w: number; h: number } | null {
+    const v = this.vistas.get(id), m = this.cameras.main.worldView;
+    if (!v || !m.width) return null;
+    const r = v.img.getBounds(), x = Math.max(0, (r.x - m.x) / m.width), y = Math.max(0, (r.y - m.y) / m.height), x1 = Math.min(1, (r.right - m.x) / m.width), y1 = Math.min(1, (r.bottom - m.y) / m.height);
+    return x1 - x > 0.02 && y1 - y > 0.02 ? { x, y, w: x1 - x, h: y1 - y } : null;
+  }
+
   /** Flecha que salta sobre una pieza, para guiar a quien empieza. */
   senalar(id: number | null) {
     this.guiaId = id;

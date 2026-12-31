@@ -2,6 +2,10 @@
 export const CONSEJOS: string[] = [
   'Los animales contestan si los tocas.',
   'En una isla enemiga, toca el suelo y tu gente camina hasta ahí. Las flechas muestran por dónde seguir.',
+  'Toca a un Reseco para que todos vayan por él, o el suelo para salir de ahí.',
+  'Arrastra el mapa para mirar qué hay más adelante.',
+  'En un duelo, toca dos veces a alguien para elegir a todos los iguales.',
+  'En un duelo, deja el dedo apoyado y arrástralo para rodear a un grupo.',
   'Los guardias no te ven de lejos. Llega con todos juntos.',
   'En cada isla hay una carreta perdida. Está al final de un desvío.',
   'Si unos Resecos acampan cerca, sácalos pronto: se llevan una parte de cada cosecha.',

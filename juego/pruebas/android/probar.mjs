@@ -108,6 +108,7 @@ const hay = (sel) => `Boolean(document.querySelector(${JSON.stringify(sel)}))`;
 async function calla(v) {
   const dice = () => v.mira(`document.querySelector('.velo.bajo')?.innerText ?? ''`);
   for (let i = 0, antes; i < 14 && (antes = await dice()); i++) { await toca(v, '.velo.bajo'); for (let k = 0; k < 12 && (await dice()) === antes; k++) await espera(500); }
+  if (await v.mira(hay('.tuto'))) { await hasta(v, hay('.tuto:not(.oculta) .salta'), 10); await toca(v, '.tuto .salta'); await hasta(v, `!${hay('.tuto')}`, 10); }
 }
 
 /**
@@ -269,7 +270,7 @@ try {
       console.log('  cuadros por segundo:', await cuadros(v));
       paso('el sonido se puede leer', await v.mira(`fetch('recursos/sonido.mp3').then((r) => r.arrayBuffer()).then((b) => new OfflineAudioContext(1, 1, 48000).decodeAudioData(b)).then((x) => x.duration > 60)`));
       await calla(v);
-      paso('el diálogo de bienvenida se cierra al tocar', await hasta(v, `!${hay('.velo')}`, 10));
+      paso('el diálogo de bienvenida y el tutorial se cierran al tocar', await hasta(v, `!${hay('.velo, .tuto')}`, 10));
       await foto('aldea');
       paso('se abre el panel de construir', (await toca(v, '[data-id=construir]')) && (await hasta(v, hay('.hoja'), 10)));
       await espera(1800); await foto('construir');
