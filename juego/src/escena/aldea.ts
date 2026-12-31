@@ -6,7 +6,7 @@ import { REGIONES } from '../datos/misiones';
 import { HEROES, TROPA_IDS } from '../datos/tropas';
 import type { Batalla } from '../nucleo/batalla';
 import type { Juego } from '../nucleo/juego';
-import { FILAS, LADO, MITAD, PARCELA, PARCELAS, casilla, centroParcela, enMapa, parcelaDe } from '../nucleo/mundo';
+import { CENTRO, FILAS, LADO, MITAD, PARCELA, PARCELAS, casilla, centroParcela, enMapa, parcelaDe } from '../nucleo/mundo';
 import { Terreno } from '../nucleo/terreno';
 import type { Dragon, HeroeId, Pieza, Recurso } from '../nucleo/tipos';
 import { corto, duracion } from '../nucleo/util';
@@ -705,7 +705,7 @@ export class Aldea extends Phaser.Scene {
         continue;
       }
       vivos.add(d.id);
-      const base = junto ? { x: nidal.x + 1.5, y: nidal.y + 1.5, r: 3.4 } : horno ? { x: horno.x + 2, y: horno.y + 2, r: d.fase === 'cria' ? 5 : 10 } : null;
+      const base = junto ? { x: nidal.x + 1.5, y: nidal.y + 1.5, r: 3.4 } : horno ? { x: horno.x + 2, y: horno.y + 2, r: d.fase === 'cria' ? 5 : 10 } : d.fase === 'cria' ? { x: CENTRO.x + 2, y: CENTRO.y + 4, r: 6 } : null;
       if (b?.fase === d.fase) { b.p.base = base; if (junto && Math.hypot(b.p.x - base!.x, b.p.y - base!.y) > base!.r + 1) { const l = this.lugar(base); if (l) b.p.volarA(l[0], l[1]); } continue; }
       b?.p.vete();
       b?.hambre?.destroy();
@@ -730,9 +730,11 @@ export class Aldea extends Phaser.Scene {
     return this.bichos.get(id)?.p;
   }
 
-  irADragon(id: number) {
+  irADragon(id: number, fiesta = false) {
     const b = this.bicho(id);
-    if (b) this.gestos.irA(b.s.x, b.s.y - 30, Math.max(this.gestos.zoom, this.zoomBase() * 1.15));
+    if (!b) return;
+    this.gestos.irA(b.s.x, b.s.y - 30, Math.max(this.gestos.zoom, this.zoomBase() * 1.15));
+    if (fiesta) this.time.delayedCall(420, () => this.chispas.explode(50, b.s.x, b.s.y - 40));
   }
 
   private hambres() {

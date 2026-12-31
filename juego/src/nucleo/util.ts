@@ -27,6 +27,7 @@ export function duracion(seg: number): string {
   const min = Math.floor(seg / 60);
   if (min < 60) return seg % 60 && min < 10 ? `${min} min ${seg % 60} s` : `${min} min`;
   const horas = Math.floor(min / 60);
+  if (horas >= 24) return horas % 24 ? `${Math.floor(horas / 24)} d ${horas % 24} h` : `${horas / 24} d`;
   return min % 60 ? `${horas} h ${min % 60} min` : `${horas} h`;
 }
 

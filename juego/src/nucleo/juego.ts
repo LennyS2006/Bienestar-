@@ -4,7 +4,7 @@ import { ENCARGOS, type Encargo } from '../datos/encargos';
 import { FORTALEZAS, fortalezaPorId, type Fortaleza } from '../datos/fortalezas';
 import { LOGROS, PREMIO_LOGRO, RUTAS, TAREAS, ligaDe, tareaPorId, type Logro, type Tarea } from '../datos/logros';
 import { ORDEN_MISIONES, misionPorId } from '../datos/misiones';
-import { DRAGONES, ESPECIES, HEROES, HEROE_IDS, RESECOS, TROPAS, TROPA_IDS } from '../datos/tropas';
+import { DRAGONES, ESPECIES, HEROES, HEROE_IDS, RESECOS, RULETA, TROPAS, TROPA_IDS } from '../datos/tropas';
 import { ESPERAS, ROBO, bandaDe, buscarClaro, enClaro, sanearCampamento } from './campamento';
 import { FILAS, LADO, LADO_VIEJO, PARCELA, PARCELAS, PRIMERAS, VERSION, agrandar, casilla, centroParcela, enMapa, parcelaDe, sumaParcela, tieneParcela, zonaDe } from './mundo';
 import { type Amigo, type Campamento, Impedimento, NOMBRE_RECURSO, RECURSOS, type Costo, type Dragon, type Especie, type Estado, type HeroeId, type Pieza, type Recurso, type TropaId } from './tipos';
@@ -17,7 +17,7 @@ export type Avisos = {
   gana: { costo: Costo; p?: Pieza };
   termina: Pieza;
   entrena: { p: Pieza; t: TropaId };
-  dragon: { que: 'nace' | 'crece' | 'sube' | 'come'; d: Dragon };
+  dragon: { que: 'nace' | 'crece' | 'sube' | 'come' | 'llega'; d: Dragon };
   nivel: number;
   encargo: Encargo;
   heroe: HeroeId;
@@ -65,6 +65,10 @@ export const fuerzaNivel = (nivel: number) => 1 + PASO_NIVEL * (nivel - 1);
 export const fuerzaDragon = (nivel: number) => 1 + 0.25 * (nivel - 1);
 export const fuerzaHeroe = (nivel: number) => 1 + 0.14 * (nivel - 1);
 export const NIVEL_TROPA = 7;
+/** Cuánto vale una unidad de cada recurso, contra una de madera. */
+const VALE: Record<Recurso, number> = { madera: 1, barro: 1, comida: 0.8, piedra: 1.4, oro: 1.4 };
+/** Cada cuánto se gira la ruleta de la tienda. */
+export const SEMANA = 7 * 86400000;
 
 /** Qué huevo deja una pareja. Siempre es el mismo: no hay azar. */
 export function cruza(a: { especie: Especie; nivel: number }, b: { especie: Especie; nivel: number }): Especie {
@@ -1076,8 +1080,7 @@ export class Juego {
 
   cambioMercado(de: Recurso, a: Recurso, n: number): number {
     const m = this.hechos('mercado')[0];
-    const peso: Record<Recurso, number> = { madera: 1, barro: 1, comida: 0.8, piedra: 1.4, oro: 1.4 };
-    return m ? Math.floor(n * (peso[de] / peso[a]) * [0.6, 0.7, 0.8, 0.85, 0.9][m.n - 1]) : 0;
+    return m ? Math.floor(n * (VALE[de] / VALE[a]) * [0.6, 0.7, 0.8, 0.85, 0.9][m.n - 1]) : 0;
   }
 
   cambiar(de: Recurso, a: Recurso, n: number): number {
@@ -1112,6 +1115,59 @@ export class Juego {
     const dado = this.ganar(c, undefined, 1.25);
     this.cambio();
     return dado;
+  }
+
+  // ---- tienda
+
+  /** Cuánto da la tienda de un recurso por `precioOferta()` brasas: más o menos un cuarto del almacén. */
+  oferta(r: Recurso): number {
+    return Math.round(TINAJA[this.tinaja - 1].guarda / 4 / VALE[r] / 5) * 5;
+  }
+
+  precioOferta(): number {
+    return 5 + 3 * this.tinaja;
+  }
+
+  porQueNoComprar(r: Recurso): string | null {
+    if (this.espacio(r) < this.oferta(r)) return 'No te cabe en el almacén: gasta un poco antes';
+    return this.falta({ brasa: this.precioOferta() });
+  }
+
+  comprar(r: Recurso): Costo {
+    const no = this.porQueNoComprar(r);
+    if (no) throw new Impedimento(no);
+    this.pagar({ brasa: this.precioOferta() });
+    const dado = this.ganar({ [r]: this.oferta(r) });
+    this.contar('compra');
+    this.cambio();
+    return dado;
+  }
+
+  /** Cuándo se puede volver a girar la ruleta. Si el reloj del teléfono se atrasó, se espera una semana desde ahora y no más. */
+  proximoGiro(): number {
+    if (this.e.ruleta > this.ahora()) this.e.ruleta = this.ahora();
+    return this.e.ruleta ? this.e.ruleta + SEMANA : 0;
+  }
+
+  giroListo(): boolean {
+    return this.proximoGiro() <= this.ahora();
+  }
+
+  /** Un dragón al azar, una vez por semana. Llega la cría; si en la aldea no hay lugar, queda su huevo.
+   *  Lo que toca depende de la partida y de cuántas veces se giró: cerrar el juego en medio del giro no cambia la suerte. */
+  girar(): { casillero: number; especie: Especie; d: Dragon | null } {
+    if (!this.giroListo()) throw new Impedimento('La ruleta se gira una vez por semana');
+    const r = azar(this.e.semilla ^ Math.imul((this.e.cuenta.ruleta ?? 0) + 1, 0x9e3779b1)), casillero = Math.floor(r() * RULETA.length), especie = RULETA[casillero];
+    let d: Dragon | null = null;
+    if (this.e.dragones.length < this.lugarDragones()) {
+      d = { id: this.e.siguiente++, especie, fase: 'cria', comidas: 0, nivel: 1, hambre: this.ahora() };
+      this.e.dragones.push(d);
+      this.avisos.emitir('dragon', { que: 'llega', d });
+    } else this.e.huevos[especie] = (this.e.huevos[especie] ?? 0) + 1;
+    this.e.ruleta = this.ahora();
+    this.contar('ruleta');
+    this.cambio();
+    return { casillero, especie, d };
   }
 
   /** Un regalo por día. La racha crece hasta siete días. */
@@ -1381,6 +1437,7 @@ export function sanear(bruto: unknown): Estado | null {
   e.laureles = Math.max(0, num(e.laureles));
   e.campamento = sanearCampamento(e.campamento);
   e.proximoCampamento = num(e.proximoCampamento);
+  e.ruleta = Math.max(0, num(e.ruleta));
   if (!e.dia || !Array.isArray(e.dia.tareas) || !Array.isArray(e.dia.hechas) || !e.dia.base) e.dia = null;
   return e;
 }

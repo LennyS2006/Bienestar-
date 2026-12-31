@@ -13066,6 +13066,30 @@
    "atlas": "piezas_4"
   },
   {
+   "id": "i_tienda",
+   "nombre": "Tienda",
+   "categoria": "iconos",
+   "casillas": [
+    0,
+    0
+   ],
+   "sprite": {
+    "archivo": "iconos/i_tienda.png",
+    "ancho": 192,
+    "alto": 178,
+    "ancla": [
+     96.0,
+     91.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "iconos/i_tienda.glb",
+    "triangulos": 5114
+   },
+   "atlas": "piezas_4"
+  },
+  {
    "id": "castillo",
    "nombre": "Castillo",
    "categoria": "duelo",

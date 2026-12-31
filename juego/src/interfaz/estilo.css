@@ -471,7 +471,7 @@ input[type=text], input[type=email], input[type=password] { width: 100%; min-wid
 .ajustes { order: 3; }
 .nivel-aldea, .ficha-rec.brasa, .ajustes { flex: none; }
 .costado.izq { top: calc(var(--arriba) + 60px); max-width: 290px; }
-.costado.der { inset: auto auto calc(var(--abajo) + 10px) calc(var(--izq) + 10px); display: flex; flex-wrap: wrap-reverse; gap: 7px; max-width: calc(100% - 370px - var(--izq) - var(--der)); }
+.costado.der { inset: auto auto calc(var(--abajo) + 10px) calc(var(--izq) + 10px); display: flex; flex-wrap: wrap-reverse; gap: 7px; max-width: calc(100% - 436px - var(--izq) - var(--der)); }
 .suelto.cosecha { order: -1; }
 .muelle { inset: auto 0 0 auto; gap: 4px; padding: 0 calc(var(--der) + 10px) calc(var(--abajo) + 7px) 0; background: none; }
 .medalla { width: 64px; padding-top: 8px; }
@@ -507,6 +507,38 @@ input[type=text], input[type=email], input[type=password] { width: 100%; min-wid
 .preparar .columna + .columna > * { flex: none; }
 .pie { bottom: calc(-12px - var(--abajo)); margin: auto -12px calc(-12px - var(--abajo)) -4px; padding: 7px 12px calc(7px + var(--abajo)) 4px; }
 
+/* ---- tienda: la ruleta ocupa todo el alto, y al lado va lo demás */
+.medalla.llama .disco { background: var(--mostaza); animation: respira-gente .7s infinite alternate ease-in-out; }
+.hoja.tienda { top: 0; width: min(740px, calc(100% - 44px - var(--izq))); border-radius: 22px 0 0 22px; box-shadow: -4px 0 0 var(--barro), -12px 0 30px rgba(43, 26, 20, .4); }
+.tienda .cuerpo { flex: 1; min-height: 0; grid-template: minmax(0, 1fr) / auto minmax(0, 1fr); gap: 0; padding: 0; overflow: hidden; }
+.tienda .columna { gap: 9px; overflow-y: auto; overscroll-behavior: contain; touch-action: var(--baja); padding: 0 14px calc(var(--abajo) + 14px) 4px; }
+.tienda .columna > .boton { justify-self: start; }
+.ruleta { position: relative; align-self: center; height: calc(100% - var(--abajo) - 8px); max-height: 460px; aspect-ratio: 1; margin: 0 12px var(--abajo) 12px; border-radius: 50%; }
+.ruleta > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.r-disco { will-change: transform; }
+.r-aguja { transform-origin: 50% 5%; }
+.r-fondo, .r-toca { position: absolute; inset: 6.8%; border-radius: 50%; }
+/* el aro le hace sombra al disco */
+.r-fondo { box-shadow: inset 0 5px 11px rgba(43, 26, 20, .5), inset 0 -2px 5px rgba(43, 26, 20, .25); }
+.r-toca { opacity: 0; transition: opacity .25s; }
+.gano .r-toca { opacity: 1; }
+.r-foco { position: absolute; width: 7%; height: 7%; margin: -3.5%; border-radius: 50%; background: radial-gradient(circle, rgba(255, 240, 180, .95), rgba(255, 190, 70, .55) 35%, transparent 68%); animation: foco 1.2s infinite alternate ease-in-out; }
+.girando .r-foco { animation-duration: .26s; }
+.gano .r-foco { animation-duration: .13s; }
+@keyframes foco { from { opacity: 0; } }
+.r-espera { display: flex; align-items: center; gap: 8px; min-height: 46px; font-weight: 700; }
+.r-partes { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 6px; }
+.r-partes .nota { grid-column: span 3 / -1; align-self: center; padding: 0 4px; font-size: 13px; line-height: 1.25; }
+.r-partes li:not(.nota) { display: grid; justify-items: center; align-content: end; padding: 5px 2px 4px; border-radius: 12px; background: #fffaf0; box-shadow: 0 2px 0 var(--crema-3); text-align: center; }
+.r-partes strong { font-size: 12.5px; line-height: 1.15; }
+.r-partes small { color: var(--tinta-2); font-size: 11.5px; line-height: 1.15; }
+.ofertas { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.oferta { display: grid; justify-items: center; gap: 2px; padding: 7px 4px; border-radius: 14px; background: #fffaf0; box-shadow: 0 3px 0 var(--crema-3); }
+.oferta:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--crema-3); }
+.oferta strong { font-size: 14px; line-height: 1.15; }
+.oferta.apagada .dib, .oferta.apagada strong { opacity: .55; }
+.botin-dragon { margin: -4px 0 -6px; animation: brota .5s cubic-bezier(.2, .9, .3, 1.4); }
+
 .modo { left: 50%; right: auto; transform: translateX(-50%); width: min(620px, calc(94 * var(--vw))); padding-block: 10px calc(var(--abajo) + 10px); border-radius: 18px 18px 0 0; }
 .hud-batalla footer { grid-auto-flow: column; grid-template-columns: none; justify-content: space-between; align-items: end; padding-top: 12px; }
 .humo { width: 240px; align-self: end; }
@@ -525,6 +557,17 @@ input[type=text], input[type=email], input[type=password] { width: 100%; min-wid
   .poder .disco { width: min(54px, 100%); }
   .chapa { width: 54px; height: 56px; }
   .pasa { top: 26%; height: 76px; }
+}
+/* en los más angostos el menú se achica para dejarle lugar a los botones del otro lado */
+@media (orientation: landscape) and (max-width: 620px), (orientation: portrait) and (pointer: coarse) and (max-height: 620px) {
+  .muelle { gap: 1px; }
+  .medalla { width: 55.5px; }
+  .medalla .disco { width: 46px; height: 46px; }
+  .medalla.construir { width: 64px; }
+  .medalla.construir .disco { width: 56px; height: 56px; }
+  .muelle .rotulo { font-size: 11.5px; }
+  .costado.der { max-width: calc(100% - 372px - var(--izq) - var(--der)); }
+  .r-partes strong { font-size: 11.5px; }
 }
 /* con el teclado abierto casi no queda alto: el panel deja solo lo que se está escribiendo */
 @media (orientation: landscape) and (max-height: 250px) {

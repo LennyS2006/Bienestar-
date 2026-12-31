@@ -22,4 +22,5 @@ export const CONSEJOS: string[] = [
   'En un desafío nadie pierde nada. Es entre vecinos.',
   'Las murallas no son para siempre. Tampoco hace falta: alcanza con ganar tiempo.',
   'Si te llevas un huevo de una batalla, el horno hace el resto.',
+  'La ruleta de la tienda regala un dragón por semana.',
 ];

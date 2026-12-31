@@ -151,6 +151,8 @@ export interface Estado {
   /** Resecos instalados cerca, y cuándo pueden venir los próximos */
   campamento: Campamento | null;
   proximoCampamento: number;
+  /** última vez que se giró la ruleta de la tienda; 0 si nunca */
+  ruleta: number;
 }
 
 /** Una regla del juego impide la acción. El mensaje se muestra tal cual a quien juega. */

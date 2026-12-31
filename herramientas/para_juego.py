@@ -75,6 +75,12 @@ def piso():
     Image.open(f'{ARTE}/suelo/ruido.png').convert('RGB').save(f'{SALIDA}/piso-ruido.webp', lossless=True, method=6)
 
 
+def ruleta():
+    """Las tres partes de la ruleta de la tienda, cada una por separado: una gira y las otras no."""
+    for n in ('disco', 'marco', 'aguja'):
+        abrir(f'{ARTE}/ruleta/{n}.png').save(f'{SALIDA}/ruleta-{n}.webp', quality=88, alpha_quality=95, method=6)
+
+
 def miniatura(im, ancho, alto):
     im = im.crop(im.getbbox())
     k = min(ancho / im.width, alto / im.height, 1)
@@ -87,8 +93,10 @@ def convertir(tarea):
 
 
 def main():
-    if os.path.isdir(SALIDA):
-        shutil.rmtree(SALIDA)
+    for n in os.listdir(SALIDA) if os.path.isdir(SALIDA) else ():
+        r = f'{SALIDA}/{n}'
+        if n != 'sonido.mp3':      # ese lo hace sonido.py
+            shutil.rmtree(r) if os.path.isdir(r) else os.remove(r)
     os.makedirs(f'{SALIDA}/anim')
     os.makedirs(f'{SALIDA}/retratos')
 
@@ -112,6 +120,7 @@ def main():
     print('duelo', atlas('duelo', duelo))
     print('luces', atlas('luces', luces, 80))
     piso()
+    ruleta()
     print('suelo', atlas('suelo', [(p['id'], sd(p)) for p in CATALOGO if p['categoria'] == 'terreno'], 94))
 
     # interfaz: miniaturas e iconos en una sola lámina, para usarlos como fondo en la página

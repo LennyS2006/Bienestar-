@@ -21,6 +21,7 @@ import { abrirEn, panelConstruir, panelParcela, panelPieza } from './paneles';
 import { panelTropas } from './tropas';
 import { nube } from '../nube/nube';
 import { barraVisita, panelAjustes, panelNombreUnico, panelVecinos, type Visita } from './social';
+import { panelTienda } from './tienda';
 import { Tutorial } from './tutorial';
 
 export interface Panel {
@@ -156,6 +157,7 @@ export class Interfaz {
         redondo('encargos', 'i_estrella', 'Encargos', () => this.abrir(panelEncargos(this))),
         redondo('dragones', 'i_huevo', 'Dragones', () => this.abrir(panelDragones(this))),
         redondo('construir', 'i_construir', 'Construir', () => this.abrir(panelConstruir(this))),
+        redondo('tienda', 'i_tienda', 'Tienda', () => this.abrir(panelTienda(this))),
         redondo('mapa', 'i_mapa', 'Mapa', () => this.abrir(panelMapa(this))),
         redondo('vecinos', 'i_poblacion', 'Vecinos', () => this.abrir(panelVecinos(this)))));
     this.raiz.prepend(this.hud);
@@ -196,6 +198,10 @@ export class Interfaz {
     this.globo('dragones', pide);
     this.globo('mapa', FORTALEZAS.filter((f) => j.fortalezaAbierta(f) && !j.e.asaltos[f.id]).length);
     this.globo('vecinos', nube.regalos.length + nube.pedidos.length);
+    // la tienda llama la atención hasta que se gira por primera vez
+    const giro = j.giroListo();
+    this.globo('tienda', giro ? 1 : 0);
+    this.hud.querySelector('.medalla.tienda')!.classList.toggle('llama', giro && !j.e.cuenta.ruleta);
     this.lado();
   }
 

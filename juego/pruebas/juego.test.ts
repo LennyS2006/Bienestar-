@@ -5,8 +5,8 @@ import { ENCARGOS } from '../src/datos/encargos';
 import { MISIONES, REGIONES } from '../src/datos/misiones';
 import { CUANTOS, nombreAldea } from '../src/datos/nombres';
 import recursos from '../src/datos/recursos.json';
-import { DRAGONES, HEROES, RESECOS, TROPAS } from '../src/datos/tropas';
-import { COMIDAS_CRIA, Juego, sanear, xpPara } from '../src/nucleo/juego';
+import { DRAGONES, ESPECIES, HEROES, RESECOS, RULETA, TROPAS } from '../src/datos/tropas';
+import { COMIDAS_CRIA, Juego, SEMANA, sanear, xpPara } from '../src/nucleo/juego';
 import { CORRE, FILAS, LADO, PARCELAS, TODAS, casilla, estadoInicial, parcelaDe } from '../src/nucleo/mundo';
 import { Impedimento, RECURSOS, type Pieza, type Recurso } from '../src/nucleo/tipos';
 import { azar, corto, duracion } from '../src/nucleo/util';
@@ -404,6 +404,93 @@ describe('dragones', () => {
   });
 });
 
+describe('ruleta de la tienda', () => {
+  it('se gira apenas se empieza, y después una vez por semana', () => {
+    expect(j.giroListo()).toBe(true);
+    const r = j.girar();
+    expect(RULETA[r.casillero]).toBe(r.especie);
+    expect(j.e.dragones).toEqual([r.d]);
+    expect(r.d).toMatchObject({ especie: r.especie, fase: 'cria', nivel: 1 });
+    expect(j.giroListo()).toBe(false);
+    expect(j.proximoGiro()).toBe(T0 + SEMANA);
+    expect(() => j.girar()).toThrow(Impedimento);
+    t = T0 + SEMANA - 1000;
+    expect(() => j.girar()).toThrow('una vez por semana');
+    t = T0 + SEMANA;
+    expect(j.girar().d).not.toBeNull();
+    expect(j.e.dragones).toHaveLength(2);
+    expect(new Set(j.e.dragones.map((d) => d.id)).size).toBe(2);
+  });
+
+  it('el dragón que toca se cría como cualquiera, sin horno', () => {
+    const d = j.girar().d!;
+    for (let i = 0; i < COMIDAS_CRIA; i++) { rico(); t = Math.max(t, d.hambre!); j.alimentar(d.id); }
+    expect(d.fase).toBe('adulto');
+    expect(j.dragonesListos()).toEqual([d]);
+  });
+
+  it('cerrar el juego en medio del giro no cambia lo que toca', () => {
+    const antes = structuredClone(j.e), r = j.girar();
+    t += 5000;
+    expect(new Juego(antes, () => t).girar().especie).toBe(r.especie);
+  });
+
+  it('si no hay lugar en la aldea queda el huevo', () => {
+    for (let i = 0; j.e.dragones.length < j.lugarDragones(); i++) j.e.dragones.push({ id: 90000 + i, especie: 'hornalla', fase: 'adulto', comidas: 0, nivel: 1 });
+    const n = j.e.dragones.length, r = j.girar();
+    expect(r.d).toBeNull();
+    expect(j.e.dragones).toHaveLength(n);
+    expect(j.e.huevos[r.especie]).toBe(1);
+  });
+
+  it('todos los casilleros tienen la misma suerte y no hay dos iguales juntos', () => {
+    const veces = RULETA.map(() => 0), N = 12000;
+    for (let i = 0; i < N; i++) { const q = new Juego({ ...j.e, semilla: 1000 + i * 7919, dragones: [], cuenta: { ruleta: i % 5 }, ruleta: 0 }, () => t); veces[q.girar().casillero]++; }
+    for (const v of veces) expect(Math.abs(v / N - 1 / RULETA.length)).toBeLessThan(0.012);
+    RULETA.forEach((e, i) => expect(e).not.toBe(RULETA[(i + 1) % RULETA.length]));
+    expect(new Set(RULETA)).toEqual(new Set(ESPECIES.filter((e) => !DRAGONES[e].mezcla)));
+  });
+
+  it('en semanas seguidas van tocando especies distintas', () => {
+    const l = new Set<string>();
+    for (let i = 0; i < 20; i++) { l.add(j.girar().especie); j.e.dragones = []; t += SEMANA; }
+    expect(l.size).toBeGreaterThan(3);
+  });
+
+  it('con el reloj cambiado nunca se espera más de una semana', () => {
+    t = T0 + 400 * 86400000;
+    j.girar();
+    t = T0;
+    expect(j.giroListo()).toBe(false);
+    expect(j.proximoGiro()).toBe(T0 + SEMANA);
+    t = T0 + SEMANA;
+    expect(j.giroListo()).toBe(true);
+  });
+
+  it('por brasas se compran recursos, si caben en el almacén', () => {
+    for (const r of RECURSOS) {
+      j.e.rec[r] = 0; j.e.brasa = 100;
+      const n = j.oferta(r), p = j.precioOferta();
+      expect(j.comprar(r)).toEqual({ [r]: n });
+      expect([j.e.rec[r], j.e.brasa]).toEqual([n, 100 - p]);
+      j.e.rec[r] = j.guarda() - n + 1;
+      expect(() => j.comprar(r)).toThrow('No te cabe');
+      expect(j.e.brasa).toBe(100 - p);
+    }
+    j.e.rec.oro = 0; j.e.brasa = j.precioOferta() - 1;
+    expect(() => j.comprar('oro')).toThrow(Impedimento);
+    expect(j.e.rec.oro).toBe(0);
+  });
+
+  it('una partida de antes de la ruleta puede girar enseguida', () => {
+    const e = JSON.parse(JSON.stringify(j.e));
+    delete e.ruleta;
+    const s = sanear(e)!;
+    expect(s.ruleta).toBe(0);
+    expect(new Juego(s, () => t).giroListo()).toBe(true);
+  });
+});
+
 describe('batallas y premios', () => {
   it('la primera victoria da todo; repetir da menos y sin huevos', () => {
     j.e.estrellas = { 'llano-1': 1, 'llano-2': 1, 'llano-3': 1 };
@@ -482,6 +569,8 @@ describe('utilidades', () => {
     expect(duracion(90)).toBe('1 min 30 s');
     expect(duracion(3725)).toBe('1 h 2 min');
     expect(duracion(7200)).toBe('2 h');
+    expect(duracion(86400)).toBe('1 d');
+    expect(duracion(7 * 86400 - 60)).toBe('6 d 23 h');
   });
   it('el azar es parejo y repetible', () => {
     const a = azar(5), b = azar(5);

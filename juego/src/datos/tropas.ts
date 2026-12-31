@@ -136,6 +136,9 @@ export const DRAGONES: Record<Especie, DatosDragon> = {
   arcillon: { ...vuelo, nombre: 'Arcillón', vida: 2300, dano: 54, cadencia: 1.5, vel: 1.7, coraza: 4, incuba: 10800, lena: 900, texto: 'El primero de todos. Tiene parches de cada dragón que vino después.', soplo: { nombre: 'Volver a moldear', corto: 'Moldear', texto: 'Cura, protege y anima a tu gente.', tipo: 'molde', radio: 4, fuerza: 300, dura: 8, amigos: { escudo: 200, animo: 5 } } },
 };
 export const ESPECIES = Object.keys(DRAGONES) as Especie[];
+/** Los casilleros de la ruleta de la tienda, desde arriba y en el sentido del reloj. Todos tienen la misma suerte: la especie que ocupa más, toca más.
+ *  El dibujo (herramientas/ruleta.py) sigue este mismo orden. Los que solo nacen en el nidal no están. */
+export const RULETA: Especie[] = ['arcillon', 'hornalla', 'cerroverde', 'papalote', 'nenufaria', 'hornalla', 'candil', 'cerroverde', 'papalote', 'hornalla', 'carambara', 'nenufaria'];
 
 export interface DatosHeroe extends Combate {
   /** cómo se presenta */
