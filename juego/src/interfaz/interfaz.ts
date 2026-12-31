@@ -151,7 +151,7 @@ export class Interfaz {
         h('div', { class: 'quien' }, h('button', { type: 'button', class: 'nivel-aldea', 'aria-label': 'Ajustes', al: { click: () => { suena('toque'); this.abrir(panelAjustes(this)); } } }, dib('i_estrella', 42), h('b', { id: 'h-nivel' }, '1')), h('div', { class: 'nombre' }, h('strong', { id: 'h-nombre' }), h('span', { class: 'barra xp' }, h('i', { id: 'h-xp' }))),
           h('span', { class: 'ficha-rec brasa', id: 'r-brasa' }, dib('i_brasa', 26), h('b')), h('button', { type: 'button', class: 'ajustes', 'aria-label': 'Ajustes', al: { click: () => { suena('toque'); this.abrir(panelAjustes(this)); } } }, dib('i_ajustes', 30))),
         h('div', { class: 'recursos' }, RECURSOS.map((r) => h('span', { class: 'ficha-rec', id: `r-${r}` }, dib(ICONO[r], 24, 28), h('b'))))),
-      h('div', { class: 'costado izq' }, h('button', { type: 'button', class: 'encargo-actual', id: 'h-encargo', al: { click: () => this.tocarEncargo() } })),
+      h('div', { class: 'costado izq' }, h('button', { type: 'button', class: 'encargo-actual oculta', id: 'h-encargo', al: { click: () => this.tocarEncargo() } })),
       h('div', { class: 'costado der', id: 'h-lado' }),
       h('nav', { class: 'muelle', 'aria-label': 'Menú' },
         redondo('encargos', 'i_estrella', 'Encargos', () => this.abrir(panelEncargos(this))),
@@ -186,7 +186,8 @@ export class Interfaz {
     }
     document.getElementById('r-piedra')!.classList.toggle('oculta', j.tinaja < 2 && j.e.rec.piedra < 1);
 
-    const l = j.encargosActivos(), q = l.find((x) => j.cumplido(x)) ?? l[0], b = document.getElementById('h-encargo')!;
+    // el cartel solo acompaña el primer encargo, el del tutorial: después tapa la aldea, y para eso está el botón Encargos
+    const q = j.encargosActivos().find((x) => x.id === 'cosecha'), b = document.getElementById('h-encargo')!;
     const firma = q ? `${q.id}:${j.avance(q)}` : '';
     if (b.dataset.firma !== firma) {
       b.dataset.firma = firma;

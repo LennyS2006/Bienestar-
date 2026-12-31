@@ -167,7 +167,7 @@ export class Tutorial {
       { texto: () => 'Tienda: un dragón gratis cada semana', blanco: () => this.elemento('[data-id=tienda]') },
       { texto: () => 'Dragones: críalos y pelean contigo', blanco: () => this.elemento('[data-id=dragones]') },
       { texto: () => 'Duelo: tu aldea contra otra', blanco: () => this.elemento('.suelto.duelo') },
-      { texto: () => '¿No sabes qué hacer? Toca aquí y te lleva', blanco: () => this.elemento('#h-encargo') },
+      { texto: () => 'Encargos: ¿no sabes qué hacer? Mira aquí', blanco: () => this.elemento('[data-id=encargos]') },
     ];
   }
 
