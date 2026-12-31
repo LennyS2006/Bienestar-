@@ -150,7 +150,8 @@ export class Gestos {
     if (p.wasCanceled) { this.x = q.x0; this.y = q.y0; this.vx = this.vy = 0; return; }
     if (q.movido) { if (performance.now() - q.t > 70) this.vx = this.vy = 0; return; }
     this.vx = this.vy = 0;
-    if (!q.mantenido) this.alTocar?.(this.mundoX(p.x), this.mundoY(p.y));
+    // con el teléfono cargado, un deslizamiento puede llegar sin los pasos del medio: si el dedo se levantó lejos, no fue un toque
+    if (!q.mantenido && Math.hypot(p.x - q.x, p.y - q.y) < this.umbral) this.alTocar?.(this.mundoX(p.x), this.mundoY(p.y));
   }
 
   /** Olvida el dedo que está apoyado (por ejemplo, al abrir un panel). */

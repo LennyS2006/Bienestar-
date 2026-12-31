@@ -259,6 +259,8 @@ if (!apk || !existsSync(apk)) { console.log('Falta el APK'); process.exit(2); }
 console.log(`Android ${sh('getprop ro.build.version.release')} (API ${sh('getprop ro.build.version.sdk')}), pantalla ${sh('wm size').split(': ')[1]}, WebView ${intenta(() => sh('dumpsys webviewupdate').match(/Current WebView package[^\n]*/)?.[0] ?? '?')}`);
 intenta(() => adb('logcat', '-c')); // en Android 8 a veces no deja
 intenta(() => sh('settings put secure immersive_mode_confirmations confirmed')); // sin el aviso de «pantalla completa» del sistema
+// tres botones y la cámara a un costado, como muchos teléfonos: es donde más se nota si las barras corren el juego
+if (modo === 'completa') { for (const c of ['systemui.navbar.threebutton', 'display.cutout.emulation.hole']) console.log(`  ${c}: ${intenta(() => sh(`cmd overlay enable-exclusive --category com.android.internal.${c}`)) || 'puesto'}`); await espera(4000); }
 console.log(adb('install', '-r', apk).trim().split('\n').pop());
 // el 127.0.0.1 del teléfono pasa a ser el de esta máquina, donde corre el emulador de Firebase
 if (modo === 'nube') for (const p of [9099, 8080]) adb('reverse', `tcp:${p}`, `tcp:${p}`);
@@ -307,16 +309,23 @@ try {
       // mirar las notificaciones no puede achicar ni correr el juego
       const medida = () => v.mira(`JSON.stringify([innerWidth, innerHeight, ...['.recursos', '.ajustes', '[data-id=construir]'].flatMap((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y)]; })])`);
       const quieto = await medida(), [ancho, alto] = await v.mira('[Math.max(screen.width, screen.height) * devicePixelRatio, Math.min(screen.width, screen.height) * devicePixelRatio].map(Math.round)');
-      sh(`input swipe ${ancho >> 1} 1 ${ancho >> 1} ${alto >> 1} 250`); await espera(900); await foto('barras');
+      const desliza = () => sh(`input swipe ${ancho >> 1} 1 ${ancho >> 1} ${alto >> 1} 250`), abiertas = () => /mCurrentFocus=[^\n]*(NotificationShade|StatusBar)/.test(sh('dumpsys window displays'));
+      desliza(); await espera(900); await foto('barras');
       paso('deslizar desde arriba no corre el juego', (await medida()) === quieto, `${quieto} y ${await medida()}`);
       await espera(4500); await foto('barras-fuera');
-      sh('cmd statusbar expand-notifications'); await espera(1500); await foto('notificaciones'); sh('cmd statusbar collapse'); await espera(2500);
-      paso('después de mirar las notificaciones queda igual', (await medida()) === quieto && alFrente(), await medida()); await foto('despues-de-notificaciones');
+      // como se hace con el dedo: el primer deslizamiento muestra las barras y el segundo baja las notificaciones
+      desliza(); await espera(700); desliza(); await espera(1500);
+      const conElDedo = abiertas(); if (!conElDedo) sh('cmd statusbar expand-notifications');
+      await espera(3500); await foto('notificaciones');
+      paso('con las notificaciones abiertas no se corre nada', abiertas() && (await medida()) === quieto, `${conElDedo ? 'con el dedo' : 'por orden'}, ${await medida()}`);
+      sh('cmd statusbar collapse'); await espera(2500);
+      paso('después de mirar las notificaciones queda igual', (await medida()) === quieto && alFrente() && !(await v.mira(hay('.hoja'))), await medida()); await foto('despues-de-notificaciones');
       // hay teléfonos que las dejan puestas: ahí tampoco se corre nada, y al rato se van
-      const puestas = () => /statusBars[^\n]*isible=true/.test(sh('dumpsys window displays'));
+      const puestas = () => { const t = sh('dumpsys window windows'), i = t.search(/Window #\d+ Window\{\S+ u\d+ StatusBar\}/); return i < 0 ? null : t.slice(i).match(/isVisible=(\w+)/)?.[1] === 'true'; };
+      const habia = puestas();
       await v.mira(`Capacitor.nativePromise('SystemBars', 'show', {}).then(() => true)`); await espera(1200);
       const vistas = puestas(); await foto('barras-puestas');
-      paso('con las barras puestas tampoco se corre nada', vistas && (await medida()) === quieto, `${vistas ? 'a la vista' : 'escondidas'}, ${await medida()}`);
+      paso('con las barras puestas tampoco se corre nada', habia === false && vistas && (await medida()) === quieto, `barras ${habia} y ${vistas}, ${await medida()}`);
       let idas = false;
       for (let i = 0; i < 16 && !idas; i++) { await espera(500); idas = !puestas(); }
       paso('y al rato se van solas', idas && (await medida()) === quieto); await foto('barras-idas');

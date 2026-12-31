@@ -21,15 +21,20 @@ public class MainActivity extends BridgeActivity {
     /** Cuánto se dejan a la vista las barras del teléfono, en milisegundos, antes de volver a esconderlas. */
     private static final long BARRAS = 2500;
 
-    private final Runnable esconder = this::pantallaCompleta;
     private volatile boolean dibuja = false;
+    /** Si el teléfono las dejó puestas pero ya las da por escondidas, pedirle solo eso no hace nada: primero se muestran. */
+    private final Runnable esconder = () -> {
+        if (!hasWindowFocus()) return;
+        barras().show(Type.systemBars());
+        pantallaCompleta();
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         SplashScreen portada = SplashScreen.installSplashScreen(this);
         registerPlugin(Portada.class);
         super.onCreate(savedInstanceState);
-        // se va por reloj, y no con algo que después haya que sacar: así no puede quedar puesta
+        // la portada espera al juego, pero se va por reloj aunque el juego no avise
         long hasta = SystemClock.uptimeMillis() + PORTADA;
         portada.setKeepOnScreenCondition(() -> !dibuja && SystemClock.uptimeMillis() < hasta);
         // sin WebView, o con uno viejo, no hay juego que avise: enseguida se lee qué hacer
@@ -46,14 +51,19 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onWindowFocusChanged(boolean tieneFoco) {
         super.onWindowFocusChanged(tieneFoco);
-        if (tieneFoco) pantallaCompleta();
+        if (!tieneFoco) return;
+        pantallaCompleta();
+        ViewCompat.requestApplyInsets(getWindow().getDecorView()); // y `bordes` mira si se fueron
+    }
+
+    private WindowInsetsControllerCompat barras() {
+        return WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
     }
 
     /** Esconde las barras del teléfono. Al deslizar para mirar las notificaciones pasan por encima y se van solas. */
     private void pantallaCompleta() {
-        WindowInsetsControllerCompat barras = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-        barras.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-        barras.hide(Type.systemBars());
+        barras().setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        barras().hide(Type.systemBars());
     }
 
     /**
@@ -79,7 +89,7 @@ public class MainActivity extends BridgeActivity {
     private static int versionDelNavegador() {
         PackageInfo p = WebView.getCurrentWebViewPackage();
         try {
-            return p == null ? 0 : Integer.parseInt(p.versionName.split("\\.")[0]);
+            return p == null || p.versionName == null ? 0 : Integer.parseInt(p.versionName.split("\\.")[0]);
         } catch (NumberFormatException e) {
             return 0;
         }
