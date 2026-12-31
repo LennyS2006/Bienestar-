@@ -164,8 +164,11 @@ def posar(anim, t):
         if 'aire' in O: k = .62*s1+.10; l('aire', z=.045*c1); r('ala_d', y=k); r('ala_i', y=-k)      # el cuervo no camina
         for i in range(4): r(f'rueda_{i}', 0, 0, -TAU/6*t)
         for i in range(9): r(f'giro_{i}', 0, 0, TAU/3*t)
+        for n, q in (('remo_d', 1), ('remo_i', -1)): r(n, 0, .20*q*c1, .42*q*s1)      # los barcos: remos y vela
+        if 'vela' in O: O['vela'].scale = (1, 1+.16*s1, 1)
     elif anim == 'ataca':
-        g = [0, -1.15, -1.45, .55, .30, .10][int(t*6) % 6]; b = [0, .05, .10, -.12, -.08, -.03][int(t*6) % 6]; r('brazo_d', g); r('cuerpo', -b*1.2); l('cuerpo', y=b*.6); r('brazo_i', -.25 if g < 0 else .1); r('cuchara', [0, .10, .16, -1.25, -.95, -.40][int(t*6) % 6]*-1)
+        flota = 'remo_d' in O or 'vela' in O
+        g = [0, -1.15, -1.45, .55, .30, .10][int(t*6) % 6]; b = [0, .05, .10, -.12, -.08, -.03][int(t*6) % 6]; r('brazo_d', g); r('brazo2_d', g); r('cuerpo', -b*(.25 if flota else 1.2)); l('cuerpo', y=b*(.2 if flota else .6)); r('brazo_i', -.25 if g < 0 else .1); r('brazo2_i', -.25 if g < 0 else .1); r('cuchara', [0, .10, .16, -1.25, -.95, -.40][int(t*6) % 6]*-1)
         if 'proyectil' in O and int(t*6) % 6 > 2: O['proyectil'].scale = (1e-4,)*3      # ya lo soltó: desde el cuadro 4 lo dibuja el juego
         if cuad: r('cabeza', [0, .25, .35, -.45, -.25, -.1][int(t*6) % 6]*1.0); l('cabeza', y=[0, .03, .05, -.09, -.05, -.02][int(t*6) % 6])
         r('cuello', [0, -.20, -.28, .35, .25, .10][int(t*6) % 6])

@@ -1090,7 +1090,7 @@
     "triangulos": 1668
    },
    "vida": {},
-   "atlas": "piezas_3"
+   "atlas": "piezas_4"
   },
   {
    "id": "muralla_y",
@@ -4220,7 +4220,7 @@
     "triangulos": 2124
    },
    "vida": {},
-   "atlas": "piezas_3"
+   "atlas": "piezas_2"
   },
   {
    "id": "muralla_torre_2",
@@ -5504,7 +5504,7 @@
     "triangulos": 11872
    },
    "retrato": "dragones/nenufaria_huevo.png",
-   "atlas": "piezas_3"
+   "atlas": "piezas_4"
   },
   {
    "id": "nenufaria_cria",
@@ -5676,7 +5676,7 @@
     "triangulos": 9788
    },
    "retrato": "dragones/papalote_huevo.png",
-   "atlas": "piezas_3"
+   "atlas": "piezas_4"
   },
   {
    "id": "papalote_cria",
@@ -5848,7 +5848,7 @@
     "triangulos": 10152
    },
    "retrato": "dragones/cerroverde_huevo.png",
-   "atlas": "piezas_3"
+   "atlas": "piezas_4"
   },
   {
    "id": "cerroverde_cria",
@@ -6020,7 +6020,7 @@
     "triangulos": 7214
    },
    "retrato": "dragones/carambara_huevo.png",
-   "atlas": "piezas_3"
+   "atlas": "piezas_4"
   },
   {
    "id": "carambara_cria",
@@ -6192,7 +6192,7 @@
     "triangulos": 12018
    },
    "retrato": "dragones/candil_huevo.png",
-   "atlas": "piezas_3"
+   "atlas": "piezas_4"
   },
   {
    "id": "candil_cria",
@@ -6256,7 +6256,7 @@
     "triangulos": 22736
    },
    "retrato": "dragones/candil_cria.png",
-   "atlas": "piezas_2"
+   "atlas": "piezas_3"
   },
   {
    "id": "candil_adulto",
@@ -6364,7 +6364,7 @@
     "triangulos": 9828
    },
    "retrato": "dragones/vaporina_huevo.png",
-   "atlas": "piezas_3"
+   "atlas": "piezas_4"
   },
   {
    "id": "vaporina_cria",
@@ -6536,7 +6536,7 @@
     "triangulos": 8260
    },
    "retrato": "dragones/estelaria_huevo.png",
-   "atlas": "piezas_3"
+   "atlas": "piezas_4"
   },
   {
    "id": "estelaria_cria",
@@ -6708,7 +6708,7 @@
     "triangulos": 10654
    },
    "retrato": "dragones/morrena_huevo.png",
-   "atlas": "piezas_3"
+   "atlas": "piezas_4"
   },
   {
    "id": "morrena_cria",
@@ -7052,7 +7052,7 @@
     "triangulos": 9060
    },
    "retrato": "dragones/arcillon_huevo.png",
-   "atlas": "piezas_3"
+   "atlas": "piezas_4"
   },
   {
    "id": "arcillon_cria",
@@ -7263,7 +7263,7 @@
     "triangulos": 6172
    },
    "retrato": "gente/aldeano.png",
-   "atlas": "piezas_3"
+   "atlas": "piezas_4"
   },
   {
    "id": "aldeana",
@@ -7327,7 +7327,7 @@
     "triangulos": 6972
    },
    "retrato": "gente/aldeana.png",
-   "atlas": "piezas_3"
+   "atlas": "piezas_4"
   },
   {
    "id": "lancero",
@@ -7455,7 +7455,7 @@
     "triangulos": 6678
    },
    "retrato": "gente/arquera.png",
-   "atlas": "piezas_3"
+   "atlas": "piezas_4"
   },
   {
    "id": "espadachina",
@@ -7519,7 +7519,7 @@
     "triangulos": 8538
    },
    "retrato": "gente/espadachina.png",
-   "atlas": "piezas_3"
+   "atlas": "piezas_4"
   },
   {
    "id": "jinete",
@@ -7647,7 +7647,7 @@
     "triangulos": 10464
    },
    "retrato": "gente/ollero.png",
-   "atlas": "piezas_3"
+   "atlas": "piezas_4"
   },
   {
    "id": "maga",
@@ -7775,7 +7775,7 @@
     "triangulos": 7910
    },
    "retrato": "gente/curandera.png",
-   "atlas": "piezas_3"
+   "atlas": "piezas_4"
   },
   {
    "id": "cucharon",
@@ -8095,7 +8095,7 @@
     "triangulos": 6378
    },
    "retrato": "gente/grumo.png",
-   "atlas": "piezas_3"
+   "atlas": "piezas_1"
   },
   {
    "id": "golem",
@@ -8160,6 +8160,307 @@
    },
    "retrato": "gente/golem.png",
    "atlas": "piezas_1"
+  },
+  {
+   "id": "explorador",
+   "nombre": "Explorador a caballo",
+   "categoria": "gente",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "gente/explorador.png",
+    "ancho": 270,
+    "alto": 282,
+    "ancla": [
+     93.0,
+     239.0
+    ]
+   },
+   "animaciones": {
+    "camina": {
+     "archivo": "gente/explorador_camina.png",
+     "cuadro": [
+      332,
+      322
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      97,
+      280
+     ]
+    },
+    "ataca": {
+     "archivo": "gente/explorador_ataca.png",
+     "cuadro": [
+      404,
+      350
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      145,
+      282
+     ]
+    }
+   },
+   "modelo": {
+    "archivo": "gente/explorador.glb",
+    "triangulos": 15196
+   },
+   "retrato": "gente/explorador.png",
+   "atlas": "piezas_1"
+  },
+  {
+   "id": "caballero",
+   "nombre": "Caballero",
+   "categoria": "gente",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "gente/caballero.png",
+    "ancho": 326,
+    "alto": 308,
+    "ancla": [
+     134.0,
+     259.0
+    ]
+   },
+   "animaciones": {
+    "camina": {
+     "archivo": "gente/caballero_camina.png",
+     "cuadro": [
+      448,
+      408
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      144,
+      348
+     ]
+    },
+    "ataca": {
+     "archivo": "gente/caballero_ataca.png",
+     "cuadro": [
+      496,
+      450
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      175,
+      372
+     ]
+    }
+   },
+   "modelo": {
+    "archivo": "gente/caballero.glb",
+    "triangulos": 23546
+   },
+   "retrato": "gente/caballero.png",
+   "atlas": "piezas_3"
+  },
+  {
+   "id": "barca",
+   "nombre": "Barca de pesca",
+   "categoria": "gente",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "gente/barca.png",
+    "ancho": 272,
+    "alto": 208,
+    "ancla": [
+     107.0,
+     149.0
+    ]
+   },
+   "animaciones": {
+    "camina": {
+     "archivo": "gente/barca_camina.png",
+     "cuadro": [
+      308,
+      270
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      134,
+      187
+     ]
+    },
+    "ataca": {
+     "archivo": "gente/barca_ataca.png",
+     "cuadro": [
+      312,
+      288
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      118,
+      219
+     ]
+    }
+   },
+   "modelo": {
+    "archivo": "gente/barca.glb",
+    "triangulos": 14361
+   },
+   "retrato": "gente/barca.png",
+   "atlas": "piezas_4"
+  },
+  {
+   "id": "balsa",
+   "nombre": "Barcaza",
+   "categoria": "gente",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "gente/balsa.png",
+    "ancho": 364,
+    "alto": 332,
+    "ancla": [
+     143.0,
+     256.0
+    ]
+   },
+   "animaciones": {
+    "camina": {
+     "archivo": "gente/balsa_camina.png",
+     "cuadro": [
+      398,
+      342
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      163,
+      260
+     ]
+    }
+   },
+   "modelo": {
+    "archivo": "gente/balsa.glb",
+    "triangulos": 15021
+   },
+   "retrato": "gente/balsa.png",
+   "atlas": "piezas_3"
+  },
+  {
+   "id": "galera",
+   "nombre": "Barco de guerra",
+   "categoria": "gente",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "gente/galera.png",
+    "ancho": 404,
+    "alto": 362,
+    "ancla": [
+     169.0,
+     275.0
+    ]
+   },
+   "animaciones": {
+    "camina": {
+     "archivo": "gente/galera_camina.png",
+     "cuadro": [
+      440,
+      364
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      173,
+      280
+     ]
+    },
+    "ataca": {
+     "archivo": "gente/galera_ataca.png",
+     "cuadro": [
+      440,
+      368
+     ],
+     "cuadros": 6,
+     "fps": 10,
+     "filas": [
+      "SO",
+      "SE",
+      "NE",
+      "NO"
+     ],
+     "ancla": [
+      176,
+      279
+     ]
+    }
+   },
+   "modelo": {
+    "archivo": "gente/galera.glb",
+    "triangulos": 25839
+   },
+   "retrato": "gente/galera.png",
+   "atlas": "piezas_3"
   },
   {
    "id": "cardoncho",
@@ -8287,7 +8588,7 @@
     "triangulos": 9354
    },
    "retrato": "resecos/espinajo.png",
-   "atlas": "piezas_3"
+   "atlas": "piezas_4"
   },
   {
    "id": "zarzalobo",
@@ -8415,7 +8716,7 @@
     "triangulos": 12480
    },
    "retrato": "resecos/polvorin.png",
-   "atlas": "piezas_3"
+   "atlas": "piezas_4"
   },
   {
    "id": "pedrusco",
@@ -8927,7 +9228,7 @@
     "triangulos": 18430
    },
    "retrato": "resecos/escoria.png",
-   "atlas": "piezas_3"
+   "atlas": "piezas_4"
   },
   {
    "id": "tenaza",
@@ -9177,7 +9478,7 @@
      464
     ]
    },
-   "atlas": "piezas_2"
+   "atlas": "piezas_3"
   },
   {
    "id": "r_torre",
@@ -9603,7 +9904,7 @@
     "triangulos": 2916
    },
    "retrato": "animales/gallina.png",
-   "atlas": "piezas_4"
+   "atlas": "piezas_3"
   },
   {
    "id": "llama",
@@ -9693,7 +9994,7 @@
     "triangulos": 3116
    },
    "retrato": "animales/cerdito.png",
-   "atlas": "piezas_4"
+   "atlas": "piezas_3"
   },
   {
    "id": "armadillo",
@@ -9738,7 +10039,7 @@
     "triangulos": 6720
    },
    "retrato": "animales/armadillo.png",
-   "atlas": "piezas_3"
+   "atlas": "piezas_4"
   },
   {
    "id": "carpincho",
@@ -9873,7 +10174,7 @@
     "triangulos": 3154
    },
    "retrato": "animales/pato.png",
-   "atlas": "piezas_4"
+   "atlas": "piezas_3"
   },
   {
    "id": "velero",
@@ -9918,7 +10219,7 @@
     "triangulos": 7672
    },
    "retrato": "animales/velero.png",
-   "atlas": "piezas_2"
+   "atlas": "piezas_3"
   },
   {
    "id": "roble",
@@ -10351,7 +10652,7 @@
     "triangulos": 10330
    },
    "vida": {},
-   "atlas": "piezas_4"
+   "atlas": "piezas_3"
   },
   {
    "id": "flores_b",
@@ -10376,7 +10677,7 @@
     "triangulos": 10330
    },
    "vida": {},
-   "atlas": "piezas_4"
+   "atlas": "piezas_3"
   },
   {
    "id": "juncos",
@@ -10401,7 +10702,7 @@
     "triangulos": 3074
    },
    "vida": {},
-   "atlas": "piezas_3"
+   "atlas": "piezas_4"
   },
   {
    "id": "tocon",
@@ -10426,7 +10727,7 @@
     "triangulos": 2448
    },
    "vida": {},
-   "atlas": "piezas_4"
+   "atlas": "piezas_3"
   },
   {
    "id": "lena",
@@ -10476,7 +10777,7 @@
     "triangulos": 1128
    },
    "vida": {},
-   "atlas": "piezas_4"
+   "atlas": "piezas_3"
   },
   {
    "id": "roca_b",
@@ -10501,7 +10802,7 @@
     "triangulos": 1606
    },
    "vida": {},
-   "atlas": "piezas_3"
+   "atlas": "piezas_4"
   },
   {
    "id": "veta_oro",
@@ -10526,7 +10827,7 @@
     "triangulos": 9320
    },
    "vida": {},
-   "atlas": "piezas_3"
+   "atlas": "piezas_4"
   },
   {
    "id": "veta_cristal",
@@ -10566,7 +10867,7 @@
      176
     ]
    },
-   "atlas": "piezas_3"
+   "atlas": "piezas_4"
   },
   {
    "id": "barro_fresco",
@@ -10728,7 +11029,7 @@
      40
     ]
    },
-   "atlas": "piezas_4"
+   "atlas": "piezas_3"
   },
   {
    "id": "roca_volcanica",
@@ -10760,7 +11061,7 @@
      144
     ]
    },
-   "atlas": "piezas_3"
+   "atlas": "piezas_4"
   },
   {
    "id": "fumarola",
@@ -10905,7 +11206,7 @@
      176
     ]
    },
-   "atlas": "piezas_3"
+   "atlas": "piezas_2"
   },
   {
    "id": "banco",
@@ -11022,7 +11323,7 @@
     "triangulos": 3432
    },
    "vida": {},
-   "atlas": "piezas_3"
+   "atlas": "piezas_4"
   },
   {
    "id": "barril",
@@ -11047,7 +11348,7 @@
     "triangulos": 1048
    },
    "vida": {},
-   "atlas": "piezas_4"
+   "atlas": "piezas_3"
   },
   {
    "id": "caja",
@@ -11072,7 +11373,7 @@
     "triangulos": 2808
    },
    "vida": {},
-   "atlas": "piezas_4"
+   "atlas": "piezas_3"
   },
   {
    "id": "fogata",
@@ -11124,7 +11425,7 @@
      84
     ]
    },
-   "atlas": "piezas_4"
+   "atlas": "piezas_3"
   },
   {
    "id": "cartel",
@@ -11299,7 +11600,7 @@
     "triangulos": 2696
    },
    "vida": {},
-   "atlas": "piezas_3"
+   "atlas": "piezas_4"
   },
   {
    "id": "totem",
@@ -11324,7 +11625,7 @@
     "triangulos": 6718
    },
    "vida": {},
-   "atlas": "piezas_3"
+   "atlas": "piezas_4"
   },
   {
    "id": "globo",
@@ -11499,7 +11800,7 @@
      ]
     ]
    },
-   "atlas": "piezas_1"
+   "atlas": "piezas_3"
   },
   {
    "id": "reloj_sol",
@@ -11524,7 +11825,7 @@
     "triangulos": 3620
    },
    "vida": {},
-   "atlas": "piezas_3"
+   "atlas": "piezas_4"
   },
   {
    "id": "horno_pan",
@@ -12018,7 +12319,7 @@
     "archivo": "iconos/i_madera.glb",
     "triangulos": 1524
    },
-   "atlas": "piezas_4"
+   "atlas": "piezas_3"
   },
   {
    "id": "i_piedra",
@@ -12042,7 +12343,7 @@
     "archivo": "iconos/i_piedra.glb",
     "triangulos": 1176
    },
-   "atlas": "piezas_4"
+   "atlas": "piezas_3"
   },
   {
    "id": "i_comida",
@@ -12234,7 +12535,7 @@
     "archivo": "iconos/i_reloj.glb",
     "triangulos": 1802
    },
-   "atlas": "piezas_3"
+   "atlas": "piezas_4"
   },
   {
    "id": "i_cofre",
@@ -12258,7 +12559,7 @@
     "archivo": "iconos/i_cofre.glb",
     "triangulos": 956
    },
-   "atlas": "piezas_4"
+   "atlas": "piezas_3"
   },
   {
    "id": "i_ataque",
@@ -12306,7 +12607,7 @@
     "archivo": "iconos/i_defensa.glb",
     "triangulos": 1362
    },
-   "atlas": "piezas_3"
+   "atlas": "piezas_4"
   },
   {
    "id": "i_construir",
@@ -12474,7 +12775,7 @@
     "archivo": "iconos/i_olla.glb",
     "triangulos": 1264
    },
-   "atlas": "piezas_2"
+   "atlas": "piezas_4"
   },
   {
    "id": "i_fuego",
@@ -12546,7 +12847,7 @@
     "archivo": "iconos/i_heroe.glb",
     "triangulos": 1922
    },
-   "atlas": "piezas_3"
+   "atlas": "piezas_4"
   },
   {
    "id": "i_logro",
@@ -12666,7 +12967,7 @@
     "archivo": "iconos/i_rayo.glb",
     "triangulos": 192
    },
-   "atlas": "piezas_3"
+   "atlas": "piezas_2"
   },
   {
    "id": "i_campana",
@@ -12714,7 +13015,7 @@
     "archivo": "iconos/i_vuelo.glb",
     "triangulos": 1352
    },
-   "atlas": "piezas_1"
+   "atlas": "piezas_2"
   },
   {
    "id": "i_laurel",
@@ -12738,7 +13039,7 @@
     "archivo": "iconos/i_laurel.glb",
     "triangulos": 5864
    },
-   "atlas": "piezas_3"
+   "atlas": "piezas_4"
   },
   {
    "id": "i_fortaleza",
@@ -12866,6 +13167,163 @@
     ]
    },
    "atlas": "piezas_1"
+  },
+  {
+   "id": "caballeriza",
+   "nombre": "Cuartel de caballería",
+   "categoria": "duelo",
+   "casillas": [
+    3,
+    3
+   ],
+   "sprite": {
+    "archivo": "duelo/caballeriza.png",
+    "ancho": 904,
+    "alto": 528,
+    "ancla": [
+     374.0,
+     337.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "duelo/caballeriza.glb",
+    "triangulos": 36250
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      12.3,
+      -41.2,
+      0.5
+     ]
+    ],
+    "quieto": true,
+    "mueve": [
+     [
+      44.0,
+      -85.0,
+      42,
+      104
+     ],
+     [
+      178.0,
+      -119.0,
+      42,
+      102
+     ],
+     [
+      318.0,
+      -231.0,
+      78,
+      82
+     ]
+    ],
+    "luz": [
+     140.0,
+     -111.0,
+     192,
+     216
+    ]
+   },
+   "atlas": "piezas_2"
+  },
+  {
+   "id": "muelle",
+   "nombre": "Muelle",
+   "categoria": "duelo",
+   "casillas": [
+    2,
+    2
+   ],
+   "sprite": {
+    "archivo": "duelo/muelle.png",
+    "ancho": 554,
+    "alto": 456,
+    "ancla": [
+     242.0,
+     329.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "duelo/muelle.glb",
+    "triangulos": 23894
+   },
+   "vida": {
+    "puntos": [
+     [
+      "luz",
+      204.8,
+      -109.7,
+      0.6
+     ]
+    ],
+    "quieto": true,
+    "mueve": [
+     [
+      2.0,
+      -313.0,
+      64,
+      78
+     ]
+    ],
+    "luz": [
+     -102.0,
+     -317.0,
+     340,
+     388
+    ]
+   },
+   "atlas": "piezas_3"
+  },
+  {
+   "id": "cardumen",
+   "nombre": "Peces",
+   "categoria": "duelo",
+   "casillas": [
+    1,
+    1
+   ],
+   "sprite": {
+    "archivo": "duelo/cardumen.png",
+    "ancho": 172,
+    "alto": 112,
+    "ancla": [
+     84.0,
+     67.0
+    ]
+   },
+   "animaciones": {},
+   "modelo": {
+    "archivo": "duelo/cardumen.glb",
+    "triangulos": 7212
+   },
+   "vida": {
+    "quieto": true,
+    "mueve": [
+     [
+      -42.0,
+      -73.0,
+      50,
+      108
+     ],
+     [
+      22.0,
+      -73.0,
+      34,
+      122
+     ],
+     [
+      -48.0,
+      -73.0,
+      66,
+      74
+     ]
+    ]
+   },
+   "atlas": "piezas_3"
   }
  ]
 }

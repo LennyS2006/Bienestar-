@@ -1,5 +1,6 @@
 """Piezas del duelo de aldeas. Van en su propia lámina: el juego las baja recién al entrar a un duelo."""
 from edificios import *
+from monturas import caballo_, cabeza_caballo, pez
 
 def torreon(loc, r, h, techo='turquesa', cara=0, flag=True, ventanas=2):
     """Torre gruesa de esquina: zócalo de piedra, corona de almenas y tapa en punta."""
@@ -45,4 +46,47 @@ def castillo():
     ventana((W*.985, 0, z0+.70), math.pi/2, .12)
     maceta((-.62, -1.76, .09), .85, 'rosa', 3); maceta((.64, -1.74, .09), .85, 'mostaza', 5); barril((1.76, -.30, .09), .9); caja((1.74, .10, .09), .8, rot=.2)
 
-DUELO = {'castillo': ('Castillo', 4, castillo)}
+def herradura(loc, rot=0, s=1.0, m='oro', parent=None):
+    g = grp('herradura', loc, parent, (0, 0, rot)); a = [math.pi*(-.28+1.56*i/14) for i in range(15)]; tube([(math.cos(q)*.115*s, -.02, math.sin(q)*.135*s) for q in a], [(.030*s, .020*s)]*15, m, seg=8, n=2, parent=g); [ball(.011*s, (math.cos(a[i])*.115*s, -.045*s, math.sin(a[i])*.135*s), 'madera_osc', parent=g, sub=1) for i in (1, 4, 10, 13)]
+def fardo(x, y, z=.05, rot=0): g = grp('fardo', (x, y, z), rot=(0, 0, rot)); loft([(.17, 0), (.185, .03), (.185, .20), (.16, .23)], 'paja', (0, 0, 0), 1.35, .85, 5, 28, parent=g); [ring(.186, .008, (0, 0, zz), 'tela_roja', p=5, sx=1.36, sy=.86, parent=g) for zz in (.07, .16)]
+
+def caballeriza():
+    """Cuartel de caballería: establo largo con dos boxes, y un corral con un caballo ensillado."""
+    base(3, 'tierra', .05, 'arena'); T = 'turquesa'; c = (-.20, .58); muro(.80, .80, (*c, .04), 'yeso', sx=1.42, sy=.98, p=6, banda='barro', gr='crema', n=34); z = tapa(.98, .83, T, h=.62, loc=c, sx=1.40, sy=1.0, tiers=2, km='oro'); y = c[1]-.80*.98
+    for x, m, crin in ((-.88, 'cuero', 'crema'), (-.12, 'hollin', 'yeso_osc')):      # los boxes, cada uno con su caballo asomado
+        boca((x, y+.02, .05), 0, .50, .70, 'hollin', 'madera', prof=.06); box((.52, .05, .30), (x, y-.075, .06), 'madera_clara', .012); [box((.05, .02, .28), (x+q, y-.105, .07), 'madera', .006) for q in (-.20, 0, .20)]; q = grp('asoma', (x+.02, y+.02, .25), rot=(.16, 0, .12)); q.scale = (.90,)*3; cabeza_caballo(q, m, crin, 'barro_claro' if m == 'cuero' else 'cuero', m != 'cuero')
+    herradura((.40, y-.03, .60), 0, 1.25); colgante((.72, y+.02, .84), 0, .22, .54); [ventana((c[0]+.80*1.42*.985, c[1]+q, .52), math.pi/2, .11) for q in (-.34, .34)]; colgante((c[0]+.80*1.42*1.0, c[1], .84), math.pi/2, .22, .54)
+    # el corral del frente
+    cerca((-1.42, -1.42), (-.30, -1.42), 3, h=.36); cerca((.42, -1.42), (1.42, -1.42), 3, h=.36); cerca((1.42, -1.42), (1.42, -.38), 3, h=.36); cerca((-1.42, -1.42), (-1.42, -.30), 3, h=.36)
+    for x in (-.30, .42): cyl(.050, 1.02, (x, -1.42, 0), 'madera_osc', seg=10); ball(.055, (x, -1.42, 1.05), 'oro', sub=2)
+    tube([(-.30, -1.42, .92), (.06, -1.42, 1.00), (.42, -1.42, .92)], [.040]*3, 'madera_osc', seg=9); herradura((.06, -1.45, .84), 0, .92)
+    g, q, h = caballo_('madera', 'crema', 'crema', 'hollin', 'madera_clara'); g.location = (.74, -.86, .05); g.rotation_euler = (0, 0, .62); g.scale = (.96,)*3; from monturas import silla; silla(g)
+    fardo(-1.10, -.62, rot=.1); fardo(-.72, -.60, rot=-.12); fardo(-.92, -.61, .28, .05); b = grp('bebedero', (1.22, .62, .05)); box((.26, .74, .20), (0, 0, 0), 'madera', .02, taper=1.12, parent=b); box((.24, .70, .02), (0, 0, .192), 'agua', .004, parent=b); barril((-1.22, -1.14, .05), .95); saco((-.92, -1.20, .05), 1.0, seed=3); bandera((1.26, 1.26, .05), 1.45); marca('luz', (.40, y-.10, .55), s=.5)
+    rnd = random.Random(6); [tube([(x, y_, .055), (x+.12*math.cos(a), y_+.12*math.sin(a), .065)], [.006, .004], 'paja', seg=4, n=1) for x, y_, a in [(rnd.uniform(-1.2, 1.2), rnd.uniform(-1.3, -.3), rnd.uniform(0, 6)) for _ in range(34)]]
+
+def muelle():
+    """Muelle sobre pilotes: va entero en el agua, así que no lleva piso."""
+    T = 'turquesa'
+    for x in (-.80, 0, .80):
+        for y in (-.80, 0, .80): cyl(.062, .52 if (abs(x)+abs(y)) > 1 else .30, (x, y, -.02), 'madera_osc', seg=12); (loft([(.074, 0), (.080, .015), (.060, .05), (0, .06)], 'crema', (x, y, .50), seg=14) if abs(x)+abs(y) > 1 else None); ring(.088, .010, (x, y, .012), 'espuma', seg=18)
+    [box((1.86, .075, .06), (0, y, .20), 'madera', .012) for y in (-.72, 0, .72)]
+    for i in range(14): box((.118, 1.84+.05*((i*3) % 4)/3, .045), (-.858+.132*i, .0, .255), ('madera_clara', 'madera_clara', 'madera')[i*2 % 3], .008, rot=(0, 0, .012*((i*5) % 3-1)))
+    # la casilla, con su techo de tapa
+    c = (-.24, .30); muro(.42, .52, (*c, .29), 'yeso', n=16, seg=52, banda='barro'); tapa(.60, .80, T, h=.42, loc=c, tiers=2, seg=80, km='oro'); puerta((c[0]+.02, c[1]-.405, .30), 0, .22, .38); ventana((c[0]+.415, c[1], .62), math.pi/2, .08); bandera((c[0], c[1], 1.36), .44, w=.32)
+    # la grúa, con la red colgada
+    g = grp('grua', (.60, -.44, .29), rot=(0, 0, -.5)); cyl(.045, .78, (0, 0, 0), 'madera_osc', seg=10, parent=g); tube([(0, .20, .70), (0, -.18, .80), (0, -.62, .86)], [.030, .032, .022], 'madera', seg=9, parent=g); tube([(0, 0, .36), (0, -.34, .80)], [.022]*2, 'madera_osc', seg=7, n=1, parent=g); tube([(0, -.58, .86), (0, -.58, .50)], [.008]*2, 'paja', seg=5, n=1, parent=g); q = grp('red', (0, -.58, .30), g); loft(dens([(0, 0), (.10, .03), (.14, .10), (.10, .17), (.02, .22)], 3), 'paja', seg=20, rib=.10, ribn=9, parent=q); [pez((math.cos(a)*.075, math.sin(a)*.075, .15), .17, m, (.5, .3, a), q) for a, m in ((.6, 'naranja'), (2.4, 'celeste'), (4.6, 'naranja'))]
+    # cosas del muelle
+    barril((-.72, -.52, .30), .85); barril((-.52, -.70, .30), .75); k = caja((-.16, -.68, .30), .80, rot=.25); [pez((-.16+x, -.68+y, .53), .20, m, (0, 0, a), None) for x, y, a, m in ((-.05, .02, .4, 'naranja'), (.05, -.02, -.5, 'celeste'), (0, .05, 1.8, 'naranja'))]; ring(.10, .030, (.22, .02, .315), 'paja', seg=20); ring(.065, .028, (.22, .02, .345), 'paja', seg=18)
+    f = grp('farol', (.80, .80, .50)); cyl(.014, .34, (0, 0, 0), 'cobre', seg=6, parent=f); ball(.050, (0, 0, .38), 'brasa_fuerte', parent=f, sub=2); marca('luz', (.80, .80, .70), s=.6); [ring(r, .007, (x, y, .010), 'espuma', seg=24, sy=.8) for x, y, r in ((.98, -.30, .10), (-.98, .30, .12), (.30, -1.0, .10))]
+
+def cardumen():
+    """Peces: donde se ven, se puede pescar."""
+    arco_ = lambda x, y, r, a0, a1, t: tube([(x+math.cos(a0+(a1-a0)*i/12)*r, y+math.sin(a0+(a1-a0)*i/12)*r*.86, .010) for i in range(13)], [.003]+[t]*11+[.003], 'espuma', seg=6, n=2)
+    [arco_(*q) for q in ((0, 0, .47, .3, 2.0, .013), (0, 0, .46, 2.7, 4.3, .012), (0, 0, .47, 4.9, 6.1, .013), (.03, .02, .30, 1.2, 2.9, .010), (.03, .02, .29, 3.9, 5.6, .011))]
+    for x, y, a in ((-.24, -.20, .5), (.10, .27, .8), (.31, .00, .4), (-.33, .16, .7), (.04, -.32, .6)): q = pez((x, y, .004), .30, 'indigo_osc', (0, math.pi/2, a), None, 'indigo'); q.scale = (.03, .30, .30)
+    for k, (x, y, a, m, L) in enumerate(((-.06, -.08, .55, 'naranja', .40), (.20, .10, .85, 'celeste', .34), (-.24, .10, .30, 'naranja', .32))):
+        g = grp('salta', (x, y, 0), rot=(0, 0, a)); p = pez((0, 0, 0), L, m, (0, 0, 0), g)
+        def fn(n, p=p, k=k, L=L): t = (n/CICLO+k/3) % 1; f = min(1, t/.62); p.location = (0, .20-.40*f, -.06+.34*math.sin(math.pi*f) if t < .62 else -.4); p.rotation_euler = (1.9*(.5-f), 0, 0); p.scale = (L,)*3 if t < .62 else (1e-4,)*3
+        mueve(g, fn); fn(0)
+
+DUELO = {'castillo': ('Castillo', 4, castillo), 'caballeriza': ('Cuartel de caballería', 3, caballeriza), 'muelle': ('Muelle', 2, muelle), 'cardumen': ('Peces', 1, cardumen)}

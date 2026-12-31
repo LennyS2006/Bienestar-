@@ -8,7 +8,7 @@ Con «todo» en lugar de ids lista lo que hay.
 import sys, json, os
 from figuras import *
 from naturaleza import NATURALEZA, DECO, TERRENO, ICONOS
-import heroes, novedades
+import heroes, novedades, monturas
 from fortaleza import FORTALEZA
 from duelo import DUELO
 
@@ -21,6 +21,7 @@ FPS = {'camina': 10, 'vuelo': 8, 'ataca': 10}
 def anims(id):
     c = TODO[id][0]
     if c == 'dragones': return [] if id.endswith('huevo') else ['camina', 'vuelo', 'ataca'] if id.endswith('adulto') else ['camina', 'vuelo']
+    if id == 'balsa': return ['camina']      # la barcaza no pelea
     return {'gente': ['camina', 'ataca'], 'resecos': ['camina', 'ataca'], 'animales': ['camina']}.get(c, [])
 
 def grabar_anims(lista):
