@@ -427,7 +427,9 @@ describe('los barcos', () => {
     for (const u of ids) expect(d.unidad(u)).toBeUndefined();
     const [x, y] = CENTROS_D[1], k = d.centro(1)!;
     expect(d.ordenar(0, { o: 'bajar', b: b.id, x: x - 6, y: y - 6 })).toBeNull();
-    const baja = pasos(d, 90);
+    // hasta que bajan todos: después les tira la aldea rival, que está al lado
+    const baja: SucesoD[] = [];
+    for (let i = 0; i < 90 && b.dentro.length; i++) baja.push(...pasos(d, 1));
     expect(baja.filter((s) => s.s === 'baja').length).toBe(4);
     for (const u of gente) { expect(d.unidad(u.id)).toBe(u); expect(u.reg).toBe(d.regionDe(k)); }
     expect(d.ordenar(0, { o: 'bajar', b: b.id, x: x - 6, y: y - 6 })).toBe('La barcaza está vacía');
@@ -609,6 +611,68 @@ describe('cuando cae la Gran Tinaja', () => {
       for (const t of CONSTRUIBLES) d.porQueNoLevantar(j, t);
       expect(d.porQueNoMejorar(j), como).toBeTruthy();
       for (let i = 0; i < 5; i++) expect(d.paso(), como).toEqual([]);
+    }
+  });
+});
+
+describe('los grupos', () => {
+  it('dos que van al mismo punto desde lados opuestos no se traban', () => {
+    const d = new Duelo(5, 'pradera'), c = d.centro(0)!, [x, y] = d.libre(c.x + 5, c.y + 5, d.regionDe(c));
+    const l = [-0.25, 0.25].map((k) => nace(d, 0, 'espadachina', x + k, y));
+    for (const u of l) { u.tarea = { h: 'ir', x, y: y + 4 }; u.via = [[x, y], [x, y + 4]]; u.iv = 0; }
+    pasos(d, 6);
+    for (const u of l) expect(lejosDe(u, x, y + 4)).toBeLessThan(0.8);
+  });
+
+  it('si el lugar ya está ocupado por los suyos, se quedan al lado', () => {
+    const d = new Duelo(5, 'pradera'), quieto = nace(d, 0, 'golem', 0.5, 0.5), u = nace(d, 0, 'golem', 3.5, 0.5);
+    u.tarea = { h: 'ir', x: 0.5, y: 0.5 }; u.via = [[0.5, 0.5]]; u.iv = 0;
+    pasos(d, 6);
+    expect(u.tarea.h).toBe('nada');
+    expect(lejosDe(u, quieto.x, quieto.y)).toBeLessThan(1);
+  });
+
+  it('una obra no deja encerrado a nadie: salen por encima y la terminan de afuera', () => {
+    const d = descubierto(new Duelo(5, 'pradera'), 0), [u, v] = aldeanos(d, 0), n = EDIFICIOS_D.casa.lado, c = d.centro(0)!;
+    // un patio de dos casillas con casas alrededor, y la última que lo cierra la levanta quien está adentro
+    const alrededor = (x: number, y: number) => [[x - n, y - 1], [x - n, y + 1], [x, y - n], [x + 2, y - 1], [x + 2, y + 1]];
+    let q: [number, number] | null = null;
+    for (let y = c.y0 - 14; y < c.y0 + 16 && !q; y++) for (let x = c.x0 - 14; x < c.x0 + 16 && !q; x++) if (x > n && y > n && [...alrededor(x, y), [x, y + 1]].every(([a, b]) => d.cabe(0, 'casa', a, b))) q = [x, y];
+    const [x, y] = q!;
+    for (const [a, b] of alrededor(x, y)) listo(d, 0, 'casa', a, b);
+    [u, v].forEach((w, i) => { w.x = w.ax = x + 0.5 + i; w.y = w.ay = y + 0.5; w.via = []; w.tarea = { h: 'nada' }; w.cx = w.x; w.cy = w.y; });
+    rico(d, 0);
+    const antes = d.edificios.length;
+    expect(d.ordenar(0, { o: 'levantar', u: [u.id], t: 'casa', x, y: y + 1 })).toBeNull();
+    pasos(d, 40);
+    expect(d.edificios.length).toBe(antes + 1);
+    expect(d.edificios[antes].avance, 'la obra se termina').toBe(1);
+    for (const w of [u, v]) expect(lejosDe(w, x + 1, y + 0.5), 'nadie queda en el patio').toBeGreaterThan(1.1);
+  });
+
+  it('nadie nace en un hueco sin salida', () => {
+    const d = new Duelo(5, 'pradera'), c = d.centro(0)!, reg = d.regionDe(c);
+    d.solido.fill(1);
+    // un hueco pegado a la Gran Tinaja, y el resto de la tierra del otro lado
+    d.solido[(c.y0 + 1) * LADO_D + c.x0 - 1] = 0;
+    for (let y = c.y0 - 4; y < c.y0 + 8; y++) for (let x = c.x0 + c.d.lado; x < c.x0 + c.d.lado + 8; x++) d.solido[y * LADO_D + x] = 0;
+    (d as unknown as { revuelto: boolean }).revuelto = true;
+    expect(d.libre(c.x0 - 0.5, c.y0 + 1.5, reg)[0]).toBeGreaterThan(c.x0 + c.d.lado);
+  });
+
+  it.each(MAPA_IDS)('%s: todos llegan adonde los mandan', (id) => {
+    const n = azar(MAPA_IDS.indexOf(id) + 1), tipos: UnidadId[] = ['lancero', 'arquera', 'espadachina', 'caballero', 'jinete', 'golem'];
+    for (let s = 1; s <= 24; s++) {
+      const d = descubierto(new Duelo(s * 7919, id), 0), c = d.centro(0)!, reg = d.regionDe(c), [ex, ey] = CENTROS_D[1];
+      const l = Array.from({ length: 16 }, (_, i) => { const [x, y] = d.libre(c.x + 1 + n() * 6, c.y + 1 + n() * 6, reg); return nace(d, 0, tipos[Math.floor(n() * (i % 2 ? 6 : 3))], x, y); });
+      for (let o = 0; o < 4; o++) {
+        let x = 0, y = 0;
+        do [x, y] = d.libre(n() * LADO_D, n() * LADO_D, reg); while (Math.hypot(x - ex, y - ey) < 16);
+        const van = l.filter(() => n() < 0.6);
+        d.ordenar(0, { o: 'ir', u: van.map((u) => u.id), x, y });
+        for (let i = 0; i < 75 / PASO_D && van.some((u) => u.tarea.h === 'ir'); i++) d.paso();
+        expect(van.filter((u) => u.tarea.h === 'ir' && u.vida > 0).map((u) => `${u.t} en ${u.x.toFixed(2)},${u.y.toFixed(2)}`), `${id} ${s} orden ${o}`).toEqual([]);
+      }
     }
   });
 });

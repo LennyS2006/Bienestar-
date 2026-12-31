@@ -6,7 +6,7 @@ import type { Conductor } from './duelo_partida';
  * Cambia cada vez que cambian las reglas o los números de un duelo.
  * Dos teléfonos solo juegan juntos si tienen la misma versión: si no, cada uno vería otra partida.
  */
-export const VERSION_D = 3;
+export const VERSION_D = 4;
 
 /** pasos que dura un turno: dos décimas de segundo */
 const PASOS = 2;

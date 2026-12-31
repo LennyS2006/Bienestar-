@@ -220,5 +220,5 @@ it('la versión del duelo cambia cuando cambian las reglas', () => {
     for (let i = 0; i < 4200 && !d.fin; i++) { d.paso(); l[0].paso(); l[1].paso(); }
     return d.huella();
   }).reduce((a, b) => (Math.imul(a ^ b, 16777619) >>> 0), 7);
-  expect({ version: VERSION_D, huella }).toEqual({ version: 3, huella: 2019877784 });
+  expect({ version: VERSION_D, huella }).toEqual({ version: 4, huella: 606935825 });
 });

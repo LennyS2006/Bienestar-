@@ -40,7 +40,7 @@ type Tarea =
   | { h: 'atacar'; a: number }
   /** `n` es un nodo o una huerta; `f` dice en qué anda: yendo, juntando o llevando */
   | { h: 'juntar'; n: number; r: RecursoD; f: 'va' | 'junta' | 'lleva'; a: number }
-  | { h: 'obra'; e: number; cerca: boolean }
+  | { h: 'obra'; e: number; cerca: boolean; n: number }
   /** le pegaron: corre a la Gran Tinaja y vuelve al trabajo cuando pasa el susto */
   | { h: 'huir'; hasta: number }
   /** `c` es la casilla que va a descubrir */
@@ -81,6 +81,8 @@ export interface Unidad {
   /** casilla que tiene tomada para trabajar, o −1 */
   puesto: number;
   junta: number; atasco: number;
+  /** Desde dónde y hace cuántos pasos que camina sin avanzar. */
+  px: number; py: number; quieto: number;
   anda: boolean; trabaja: boolean;
   /** la gente que lleva una barcaza */
   dentro: Unidad[];
@@ -148,6 +150,8 @@ const celda = (x: number, y: number) => (x < 0 || y < 0 || x >= L || y >= L ? -1
 const medio = (c: number): P => [(c % L) + 0.5, Math.floor(c / L) + 0.5];
 const dist = (ax: number, ay: number, bx: number, by: number) => Math.sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by));
 /** casillas en orden de cercanía al (0, 0), para repartir a la gente que marcha junta */
+/** Un pedazo de tierra con menos casillas que estas, rodeado de cosas macizas, es un hueco. */
+const HUECO = 40;
 const RUEDA: P[] = [];
 for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) RUEDA.push([x, y]);
 RUEDA.sort((a, b) => a[0] * a[0] + a[1] * a[1] - b[0] * b[0] - b[1] * b[1] || a[1] - b[1] || a[0] - b[0]);
@@ -176,6 +180,10 @@ export class Duelo {
   fin: { gana: Bando | -1; por: FinDuelo } | null = null;
   /** 1 donde no se puede caminar, y 1 donde no se puede navegar */
   readonly solido = new Uint8Array(N);
+  /** Tierra desde donde se puede ir a cualquier lado. Lo demás que está libre son huecos cerrados por árboles, piedras o edificios. */
+  private readonly abierto = new Uint8Array(N);
+  private readonly fila = new Int32Array(N);
+  private revuelto = true;
   readonly marino = new Uint8Array(N);
   /** quién ocupa cada casilla: un nodo o un edificio, también las huertas, que sí se pisan */
   readonly dueno = new Int32Array(N);
@@ -527,13 +535,14 @@ export class Duelo {
   private cobrar(j: Bando, c: CostoD): void { for (const r of RECURSOS_D) this.aldeas[j].rec[r] += c[r] ?? 0; }
 
   /** Una casilla vuelve a ser lo que era: tierra o agua, sin nada encima. */
-  private despeja(c: number): void { this.dueno[c] = 0; this.solido[c] = this.mapa.agua[c]; this.marino[c] = this.mapa.agua[c] ^ 1; }
+  private despeja(c: number): void { this.revuelto = true; this.dueno[c] = 0; this.solido[c] = this.mapa.agua[c]; this.marino[c] = this.mapa.agua[c] ^ 1; }
 
   private poner(j: Bando, t: EdificioId, x0: number, y0: number): Edificio {
     const d = EDIFICIOS_D[t], m = d.lado / 2;
     const e: Edificio = { k: 'e', id: this.siguiente++, j, t, d, x: x0 + m, y: y0 + m, x0, y0, vida: Math.round(d.vida * 0.1), max: d.vida, avance: 0, cola: [], punto: null, reloj: 0, granjero: 0, visto: false };
     this.edificios.push(e);
     this.porId.set(e.id, e);
+    this.revuelto = true;
     for (let y = y0; y < y0 + d.lado; y++) for (let x = x0; x < x0 + d.lado; x++) { const c = y * L + x; this.dueno[c] = e.id; if (t !== 'huerta') this.solido[c] = this.marino[c] = 1; }
     return e;
   }
@@ -562,7 +571,7 @@ export class Duelo {
     const d = UNIDADES[t], m = j ? -1 : 1, vida = this.vidaDe(j, t);
     const u: Unidad = {
       k: 'u', id: this.siguiente++, j, t, d, x, y, ax: x, ay: y, mx: m * 0.7, my: m * 0.7, vida, max: vida, reg: this.mapa.region[celda(x, y)], tarea: { h: 'nada' }, antes: null, via: [], iv: 0, carga: 0, de: null, reloj: 0, gesto: -1, pego: false,
-      foco: 0, piensa: 0, bravo: false, nueva: true, nolo: 0, nohasta: 0, cx: x, cy: y, puesto: -1, junta: 0, atasco: 0, anda: false, trabaja: false, dentro: [],
+      foco: 0, piensa: 0, bravo: false, nueva: true, nolo: 0, nohasta: 0, cx: x, cy: y, puesto: -1, junta: 0, atasco: 0, px: x, py: y, quieto: 0, anda: false, trabaja: false, dentro: [],
     };
     this.unidades.push(u);
     this.porId.set(u.id, u);
@@ -643,20 +652,45 @@ export class Duelo {
   /** En qué pedazo de tierra o de agua está alguien o algo. */
   regionDe(a: Unidad | Edificio | Nodo): number { return a.k === 'u' ? a.reg : this.mapa.region[a.k === 'n' ? a.c : a.y0 * L + a.x0]; }
 
-  /** ¿Hay algo encima de esa casilla que no deja pasar a quien anda por ese terreno? */
-  private tapada(c: number): boolean { return (this.mapa.agua[c] ? this.marino[c] : this.solido[c]) !== 0; }
+  /** Donde no hay que dejar a nadie: tapado por algo, o un hueco del que no podría salir. */
+  private cerrada(c: number): boolean {
+    if (this.mapa.agua[c]) return this.marino[c] !== 0;
+    if (this.revuelto) this.abrir();
+    return !this.abierto[c];
+  }
+
+  /** Separa la tierra abierta de los huecos chicos que quedan entre cosas macizas. */
+  private abrir(): void {
+    const { solido, abierto, fila } = this, { region } = this.mapa, partes: P[] = [], mayor = new Map<number, number>();
+    this.revuelto = false;
+    abierto.fill(0);
+    let n = 0;
+    for (let c = 0; c < N; c++) {
+      if (solido[c] || abierto[c]) continue;
+      const ini = n;
+      fila[n++] = c;
+      abierto[c] = 1;
+      for (let i = ini; i < n; i++) {
+        const q = fila[i], x = q % L;
+        for (const k of [x ? q - 1 : -1, x < L - 1 ? q + 1 : -1, q - L, q + L]) if (k >= 0 && k < N && !solido[k] && !abierto[k]) { abierto[k] = 1; fila[n++] = k; }
+      }
+      partes.push([ini, n]);
+      mayor.set(region[c], Math.max(mayor.get(region[c]) ?? 0, n - ini));
+    }
+    for (const [a, b] of partes) if (b - a < HUECO && b - a < mayor.get(region[fila[a]])!) for (let i = a; i < b; i++) abierto[fila[i]] = 0;
+  }
 
   /** La casilla libre más cercana a un punto, sin salir de un pedazo de tierra o de agua. */
   libre(x: number, y: number, reg: number): P {
     const c = celda(x, y), { region } = this.mapa;
-    if (c >= 0 && region[c] === reg && !this.tapada(c)) return [x, y];
+    if (c >= 0 && region[c] === reg && !this.cerrada(c)) return [x, y];
     const i = Math.max(0, Math.min(L - 1, Math.floor(x))), j = Math.max(0, Math.min(L - 1, Math.floor(y)));
     let mejor: P | null = null, d = Infinity;
     // una vuelta más de la primera que encuentra: en las esquinas del cuadrado las casillas quedan más lejos
     for (let r = 1; r < L && d > (r - 1) * (r - 1); r++) for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) {
       if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue;
       const u = i + a, v = j + b, k = celda(u, v);
-      if (k < 0 || region[k] !== reg || this.tapada(k)) continue;
+      if (k < 0 || region[k] !== reg || this.cerrada(k)) continue;
       const q = (u + 0.5 - x) * (u + 0.5 - x) + (v + 0.5 - y) * (v + 0.5 - y);
       if (q < d) { d = q; mejor = [u + 0.5, v + 0.5]; }
     }
@@ -668,7 +702,7 @@ export class Duelo {
     for (let y = y0 - 1; y <= y0 + n; y++) for (let x = x0 - 1; x <= x0 + n; x++) {
       if (x >= x0 && y >= y0 && x < x0 + n && y < y0 + n) continue;
       const c = celda(x, y);
-      if (c >= 0 && this.mapa.region[c] === reg && !this.tapada(c)) return true;
+      if (c >= 0 && this.mapa.region[c] === reg && !this.cerrada(c)) return true;
     }
     return false;
   }
@@ -702,7 +736,7 @@ export class Duelo {
     const { region, orillas } = this.mapa, { sello } = this, vb = this.marcar(b), vu = u ? this.marcar(u) : 0;
     let mejor: P | null = null, d = Infinity;
     for (const o of orillas) {
-      if (region[o[0]] !== tierra || sello[o[1]] !== vb || this.solido[o[0]] || (u && sello[o[0]] !== vu)) continue;
+      if (region[o[0]] !== tierra || sello[o[1]] !== vb || this.cerrada(o[0]) || (u && sello[o[0]] !== vu)) continue;
       const [tx, ty] = medio(o[0]), [mx, my] = medio(o[1]), q = dist(tx, ty, x, y) + dist(mx, my, b.x, b.y) * peso;
       if (q < d - 1e-9) { d = q; mejor = o; }
     }
@@ -807,6 +841,7 @@ export class Duelo {
   /** Avanza por su camino. Devuelve true cuando llegó. */
   private camina(u: Unidad): boolean {
     let falta = this.velDe(u) * (u.carga >= cargaDe(u.t) ? 0.92 : 1) * PASO_D;
+    if (dist(u.x, u.y, u.px, u.py) > 0.4) { u.px = u.x; u.py = u.y; u.quieto = 0; } else u.quieto++;
     while (falta > 1e-6 && u.iv < u.via.length) {
       const [x, y] = u.via[u.iv], dx = x - u.x, dy = y - u.y, d = Math.sqrt(dx * dx + dy * dy);
       if (d < 0.02) { u.iv++; continue; }
@@ -860,7 +895,7 @@ export class Duelo {
   private bajar(b: Unidad, k: Extract<Tarea, { h: 'bajar' }>): void {
     if (!b.dentro.length) { this.queda(b); return; }
     if (!this.camina(b)) return;
-    if (dist(b.x, b.y, ...medio(k.m)) > 1.3 || this.solido[k.q]) {
+    if (dist(b.x, b.y, ...medio(k.m)) > 1.3 || this.cerrada(k.q)) {
       // algo le tapó el lugar: busca otro cerca
       const q = ++k.n > 6 ? null : this.orilla(this.mapa.region[k.q], k.x, k.y, b, 0.15);
       if (!q) { this.queda(b); this.s.push({ s: 'lejos', j: b.j }); return; }
@@ -906,7 +941,7 @@ export class Duelo {
 
   private aObra(u: Unidad, e: Edificio): void {
     this.arrimar(u, e, true);
-    u.tarea = { h: 'obra', e: e.id, cerca: false };
+    u.tarea = { h: 'obra', e: e.id, cerca: false, n: 0 };
   }
 
   private aNodo(u: Unidad, n: Nodo): boolean {
@@ -964,7 +999,7 @@ export class Duelo {
   /** ¿Queda alguna casilla libre al lado para trabajar? */
   private alLado(n: Nodo): boolean {
     const x = n.c % L, y = Math.floor(n.c / L), reg = this.mapa.region[n.c];
-    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const c = celda(x + a, y + b); if (c >= 0 && this.mapa.region[c] === reg && !this.tapada(c) && !this.tomada[c]) return true; }
+    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const c = celda(x + a, y + b); if (c >= 0 && this.mapa.region[c] === reg && !this.cerrada(c) && !this.tomada[c]) return true; }
     return false;
   }
 
@@ -1057,7 +1092,17 @@ export class Duelo {
     if (!e || (e.avance >= 1 && e.vida >= e.max)) { this.terminoObra(u, e); return; }
     if (!k.cerca) {
       if (!this.camina(u)) return;
-      if (this.hasta(u.x, u.y, e) > 0.95 && !(e.t === 'huerta' && this.hasta(u.x, u.y, e) < 0.01)) { if (u.atasco++ > 12) { u.atasco = 0; if (!this.arrimar(u, e, true)) this.arrimar(u, e, false); } return; }
+      if (this.hasta(u.x, u.y, e) > 0.95 && !(e.t === 'huerta' && this.hasta(u.x, u.y, e) < 0.01)) {
+        if (u.atasco++ <= 12) return;
+        if (this.arrimar(u, e, true) || this.arrimar(u, e, false)) { k.n = 0; return; }
+        // le cerraron el paso: no se queda esperando para siempre
+        if (++k.n < 4) return;
+        const { antes } = u;
+        this.soltar(u);
+        this.noLlega(u.j);
+        if (antes?.h === 'juntar') this.seguir(u, antes.r);
+        return;
+      }
       k.cerca = true;
     }
     u.trabaja = true;
@@ -1097,7 +1142,7 @@ export class Duelo {
     let mejor: P | null = null, d = Infinity;
     for (let y = Math.max(0, Math.floor(a.y - m)); y <= Math.min(L - 1, Math.floor(a.y + m)); y++) for (let x = Math.max(0, Math.floor(a.x - m)); x <= Math.min(L - 1, Math.floor(a.x + m)); x++) {
       const c = y * L + x;
-      if (this.mapa.region[c] !== u.reg || this.tapada(c) || this.hasta(x + 0.5, y + 0.5, a) > r) continue;
+      if (this.mapa.region[c] !== u.reg || this.cerrada(c) || this.hasta(x + 0.5, y + 0.5, a) > r) continue;
       const q = dist(x + 0.5, y + 0.5, u.x, u.y);
       if (q < d) { d = q; mejor = [x + 0.5, y + 0.5]; }
     }
@@ -1116,7 +1161,7 @@ export class Duelo {
     if (!bajoTiro(l, x, y)) return null;
     let mejor: P | null = null, v = Infinity;
     for (let i = 0; i < N; i++) {
-      if (this.mapa.region[i] !== reg || this.tapada(i)) continue;
+      if (this.mapa.region[i] !== reg || this.cerrada(i)) continue;
       const a = (i % L) + 0.5, b = Math.floor(i / L) + 0.5, q = dist(a, b, x, y) + (c ? dist(a, b, c.x, c.y) * 0.35 : 0);
       if (q < v && !bajoTiro(l, a, b)) { v = q; mejor = [a, b]; }
     }
@@ -1173,8 +1218,13 @@ export class Duelo {
     if (u.tarea.h === 'marchar') this.rumbear(u, x, y);
     if (!orden) return;
     this.queda(u);
-    const q = this.aldeas[u.j];
-    if (this.t - q.aviso > 6) { q.aviso = this.t; this.s.push({ s: 'lejos', j: u.j }); }
+    this.noLlega(u.j);
+  }
+
+  /** Avisa que alguien no puede llegar, sin repetirlo a cada rato. */
+  private noLlega(j: Bando): void {
+    const q = this.aldeas[j];
+    if (this.t - q.aviso > 6) { q.aviso = this.t; this.s.push({ s: 'lejos', j }); }
   }
 
   private pelear(u: Unidad): void {
@@ -1338,7 +1388,7 @@ export class Duelo {
     for (let b = -1; b <= e.d.lado; b++) for (let a = -1; a <= e.d.lado; a++) {
       if (a >= 0 && b >= 0 && a < e.d.lado && b < e.d.lado) continue;
       const u = e.x0 + a + 0.5, v = e.y0 + b + 0.5, c = celda(u, v);
-      if (c < 0 || this.mapa.region[c] !== reg || this.tapada(c)) continue;
+      if (c < 0 || this.mapa.region[c] !== reg || this.cerrada(c)) continue;
       const q = mar && !p && !lejos ? this.mapa.costa(u, v) : dist(u, v, hx, hy);
       if (q < d) { d = q; x = u; y = v; }
     }
@@ -1375,8 +1425,7 @@ export class Duelo {
       // cayó una Gran Tinaja: nadie más hace nada
       if (this.fin) break;
       if (u.vida <= 0) continue;
-      // si le construyeron encima, sale por donde pueda
-      if (this.tapada(celda(u.x, u.y))) { const [x, y] = this.libre(u.x, u.y, u.reg), d = dist(u.x, u.y, x, y), k = Math.min(1, 0.32 / (d || 1)); u.x += (x - u.x) * k; u.y += (y - u.y) * k; u.anda = true; u.atasco = 9; continue; }
+      if (this.cerrada(celda(u.x, u.y)) && this.escapar(u)) continue;
       const k = u.tarea;
       if (obrero(u.t) && u.piensa > 0) u.piensa -= PASO_D;
       if (k.h === 'juntar') this.juntar(u, k);
@@ -1405,9 +1454,26 @@ export class Duelo {
     return s;
   }
 
+  /** Le construyeron encima, o quedó encerrado entre el monte y una obra nueva: sale por donde pueda y sigue con lo suyo. */
+  private escapar(u: Unidad): boolean {
+    const [x, y] = this.libre(u.x, u.y, u.reg), d = dist(u.x, u.y, x, y), k = Math.min(1, 0.32 / (d || 1)), t = u.tarea;
+    if (d < 1e-6) return false;
+    u.mx = (x - u.x) / d; u.my = (y - u.y) / d;
+    u.x += (x - u.x) * k; u.y += (y - u.y) * k;
+    u.anda = true;
+    u.gesto = -1;
+    u.via = [];
+    u.iv = 0;
+    u.atasco = 9;
+    if (t.h === 'juntar' && t.f === 'junta') t.f = 'va';
+    else if (t.h === 'obra') t.cerca = false;
+    else if (t.h === 'ir' && k === 1) this.rumbear(u, t.x, t.y);
+    return true;
+  }
+
   /** Nadie queda parado encima de otro. */
   private separar(): void {
-    const l = this.unidades;
+    const l = this.unidades, turno = (this.n >> 4) & 1;
     for (let i = 0; i < l.length; i++) for (let k = i + 1; k < l.length; k++) {
       const a = l[i], b = l[k], dx = b.x - a.x, m = a.d.radio + b.d.radio;
       if (dx > m || dx < -m) continue;
@@ -1417,9 +1483,31 @@ export class Duelo {
       if (a.t === b.t && obrero(a.t) && a.j === b.j && (a.anda || b.anda || (a.trabaja && b.trabaja))) continue;
       const d = Math.sqrt(dx * dx + dy * dy);
       if (d >= m) continue;
-      const ux = d > 0.001 ? dx / d : i % 2 ? 1 : -1, uy = d > 0.001 ? dy / d : 0, o = (m - d) * 0.3, fa = a.gesto >= 0 || a.trabaja ? 0.25 : 1, fb = b.gesto >= 0 || b.trabaja ? 0.25 : 1;
-      this.pisa(a, a.x - ux * o * fa, a.y - uy * o * fa);
-      this.pisa(b, b.x + ux * o * fb, b.y + uy * o * fb);
+      const ux = d > 0.001 ? dx / d : i % 2 ? 1 : -1, uy = d > 0.001 ? dy / d : 0, o = (m - d) * 0.3;
+      let fa = a.gesto >= 0 || a.trabaja ? 0.25 : 1, fb = b.gesto >= 0 || b.trabaja ? 0.25 : 1;
+      // si caminan los dos cede uno solo: empujándose parejo hacia el mismo punto no pasaba ninguno
+      if (a.anda && b.anda) { if (a.j === b.j ? a.id < b.id : a.j === turno) fa = 0; else fb = 0; }
+      if (a.j === b.j) {
+        // quien hace rato que no avanza se abre paso entre los suyos
+        if (a.anda && a.quieto > 15) fa = 0;
+        if (b.anda && b.quieto > 15) fb = 0;
+        this.ocupado(a, b, m);
+        this.ocupado(b, a, m);
+      }
+      this.empujar(a, -ux * o * fa, -uy * o * fa);
+      this.empujar(b, ux * o * fb, uy * o * fb);
     }
+  }
+
+  /** A quien está parado, el empujón le corre también el puesto: si no, volvía y empujaba sin parar. */
+  private empujar(u: Unidad, dx: number, dy: number): void {
+    const { x, y } = u;
+    if (this.pisa(u, x + dx, y + dy) && !u.anda && u.tarea.h === 'nada' && !u.foco) { u.cx += dx; u.cy += dy; }
+  }
+
+  /** Si en el lugar adonde va ya hay alguien de los suyos parado, alcanza con quedar al lado. */
+  private ocupado(u: Unidad, q: Unidad, m: number): void {
+    if (!u.anda || q.anda || !['ir', 'marchar', 'nada'].includes(u.tarea.h) || u.iv !== u.via.length - 1) return;
+    if (dist(...u.via[u.iv], q.x, q.y) < m) this.queda(u);
   }
 }
