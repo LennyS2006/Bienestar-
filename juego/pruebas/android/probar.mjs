@@ -205,7 +205,17 @@ async function probarNube() {
   const enLaNube = async (uid) => (await (await fetch(`http://127.0.0.1:8080/v1/projects/demo-barro/databases/(default)/documents/partidas/${uid}`, { headers: { Authorization: 'Bearer owner' } })).json()).fields;
   const conectada = `Boolean(nube.fb) && !['conectando', 'sin_red'].includes(nube.situacion)`, nombre = 'Prueba 7', cerrada = `!${hay('.inicio')}`;
   /** Escribe en el teclado del teléfono, y con su tecla pasa al renglón que sigue o manda todo. */
-  const escribe = async (id, t) => { if (!(await v.mira(`document.activeElement?.id === '${id}'`))) await tocaHasta(v, `#${id}`, `document.activeElement?.id === '${id}'`); await espera(1200); sh(`input text '${t.replaceAll(' ', '%s')}'`); await hasta(v, `document.getElementById('${id}')?.value.length === ${t.length}`, 20); };
+  const escribe = async (id, t) => {
+    for (let n = 1; n <= 3; n++) {
+      if (!(await v.mira(`document.activeElement?.id === '${id}'`))) await tocaHasta(v, `#${id}`, `document.activeElement?.id === '${id}'`);
+      await espera(1200); sh(`input text '${t.replaceAll(' ', '%s')}'`);
+      if (await hasta(v, `document.getElementById('${id}')?.value === ${JSON.stringify(t)}`, 20)) return;
+      // a un emulador lento se le pierde alguna letra: se borra y se escribe otra vez, como haría cualquiera
+      const mal = await v.mira(`document.getElementById('${id}')?.value`); console.log(`  (en ${id} quedó «${mal}»: se escribe de nuevo)`); await foto(`mal-escrito-${n}`);
+      sh('input keyevent 123'); for (let i = 0; i < (mal?.length ?? 0) + 2; i++) sh('input keyevent 67');
+      await hasta(v, `!document.getElementById('${id}')?.value`, 10);
+    }
+  };
   const nueva = async () => { console.log(`  arranque: ${abre()} ms`); const v = await entrar(); if (!(await listo(v))) throw new Error('el juego no terminó de cargar'); return v; };
   let v = await nueva();
   paso('la app se conecta con Firebase', await hasta(v, conectada), await v.mira('nube.situacion'));
@@ -302,6 +312,14 @@ try {
       await espera(4500); await foto('barras-fuera');
       sh('cmd statusbar expand-notifications'); await espera(1500); await foto('notificaciones'); sh('cmd statusbar collapse'); await espera(2500);
       paso('después de mirar las notificaciones queda igual', (await medida()) === quieto && alFrente(), await medida()); await foto('despues-de-notificaciones');
+      // hay teléfonos que las dejan puestas: ahí tampoco se corre nada, y al rato se van
+      const puestas = () => /statusBars[^\n]*isible=true/.test(sh('dumpsys window displays'));
+      await v.mira(`Capacitor.nativePromise('SystemBars', 'show', {}).then(() => true)`); await espera(1200);
+      const vistas = puestas(); await foto('barras-puestas');
+      paso('con las barras puestas tampoco se corre nada', vistas && (await medida()) === quieto, `${vistas ? 'a la vista' : 'escondidas'}, ${await medida()}`);
+      let idas = false;
+      for (let i = 0; i < 16 && !idas; i++) { await espera(500); idas = !puestas(); }
+      paso('y al rato se van solas', idas && (await medida()) === quieto); await foto('barras-idas');
       paso('se abre el panel de construir', await tocaHasta(v, '[data-id=construir]', hay('.hoja')));
       await espera(1800); await foto('construir');
       sh('input keyevent 4');

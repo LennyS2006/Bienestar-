@@ -1,6 +1,8 @@
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 
 export const enAndroid = Capacitor.isNativePlatform();
+/** La portada del teléfono, la del dragón solo: está en `MainActivity.java`. */
+const Portada = registerPlugin<{ quitar(): Promise<void> }>('Portada');
 
 /** Vibra apenas. En el navegador usa lo que haya. */
 export function vibra(fuerte = false): void {
@@ -8,9 +10,11 @@ export function vibra(fuerte = false): void {
   else navigator.vibrate?.(fuerte ? 28 : 12);
 }
 
-/** Quita la portada nativa: desde aquí se ve la pantalla de carga del juego, con su barra. */
-export function quitarPortada(): void {
-  if (enAndroid) void import('@capacitor/splash-screen').then(({ SplashScreen }) => SplashScreen.hide({ fadeOutDuration: 250 }));
+/** Quita la portada del teléfono: desde aquí se ve la pantalla de carga del juego, con su dibujo ya listo. */
+export async function quitarPortada(): Promise<void> {
+  if (!enAndroid) return;
+  await Promise.all([...document.querySelectorAll<HTMLImageElement>('#carga img')].map((i) => i.decode().catch(() => {})));
+  await Portada.quitar();
 }
 
 /** Comparte un texto con el menú del teléfono. Devuelve false si no hay cómo. */

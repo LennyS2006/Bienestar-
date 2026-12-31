@@ -10,10 +10,8 @@ const config: CapacitorConfig = {
   android: { allowMixedContent: false, minWebViewVersion: 93 },
   server: { errorPath: 'actualiza.html' },
   plugins: {
-    // pantalla completa: el juego deja libre el borde de la cámara y de los gestos
-    SystemBars: { hidden: true, style: 'DARK', initialViewportFitValueHint: 'cover' },
-    // la quita el juego en cuanto puede dibujar; si algo falla, se va sola
-    SplashScreen: { launchAutoHide: true, launchShowDuration: 4000, launchFadeOutDuration: 250, backgroundColor: '#7a3118' },
+    // pantalla completa: qué borde queda libre lo decide `MainActivity.java`
+    SystemBars: { hidden: true, style: 'DARK', insetsHandling: 'disable' },
   },
 };
 

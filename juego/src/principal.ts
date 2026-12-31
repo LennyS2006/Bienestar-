@@ -94,7 +94,7 @@ function noTildar(motor: Phaser.Game): void {
 }
 
 async function arrancar(): Promise<void> {
-  quitarPortada();
+  void quitarPortada();
   const carga = document.getElementById('carga')!;
   const tubo = carga.querySelector<HTMLElement>('.tubo i')!, minimo = new Promise((r) => setTimeout(r, 1500));
   const cartel = carga.querySelector('.avance p')!;
