@@ -612,3 +612,71 @@ describe('cuando cae la Gran Tinaja', () => {
     }
   });
 });
+
+describe('quien ya está parado al lado', () => {
+  /** Las casillas pegadas a un cuadrado, y de cada una el medio y las cuatro puntas. */
+  const puntas = (x0: number, y0: number, n: number): [number, number][] => {
+    const l: [number, number][] = [];
+    for (let y = y0 - 1; y <= y0 + n; y++) for (let x = x0 - 1; x <= x0 + n; x++) if (x < x0 || y < y0 || x >= x0 + n || y >= y0 + n) for (const [a, b] of [[0.5, 0.5], [0.03, 0.03], [0.97, 0.03], [0.03, 0.97], [0.97, 0.97]]) l.push([x + a, y + b]);
+    return l;
+  };
+  const libre = (d: Duelo, u: Unidad, [x, y]: [number, number]) => { const [a, b] = d.libre(x, y, u.reg); return a === x && b === y; };
+  const para = (u: Unidad, [x, y]: [number, number]) => { u.x = u.ax = u.cx = x; u.y = u.ay = u.cy = y; };
+
+  it('construye desde cualquier punta de la casilla', () => {
+    const n = EDIFICIOS_D.casa.lado, [x0, y0] = hueco(new Duelo(11), 0, 'casa'), mal: string[] = [];
+    let vistas = 0;
+    for (const p of puntas(x0, y0, n)) {
+      const d = new Duelo(11), [u] = aldeanos(d, 0);
+      if (!libre(d, u, p)) continue;
+      para(u, p); vistas++;
+      expect(d.ordenar(0, { o: 'levantar', u: [u.id], t: 'casa', x: x0, y: y0 })).toBeNull();
+      pasos(d, EDIFICIOS_D.casa.seg + 10);
+      if (!d.tiene(0, 'casa')) mal.push(p.join());
+    }
+    expect(vistas).toBeGreaterThan(30);
+    expect(mal).toEqual([]);
+  });
+
+  it('junta desde cualquier punta de la casilla', () => {
+    const base = new Duelo(11), c = base.centro(0)!, mal: string[] = [];
+    let vistas = 0;
+    for (const n of base.nodos.filter((q) => NODOS[q.t].r === 'comida' && !NODOS[q.t].mar && lejosDe(c, q.x, q.y) < 13)) for (const p of puntas(Math.floor(n.x), Math.floor(n.y), 1)) {
+      const d = descubierto(new Duelo(11), 0), [u] = aldeanos(d, 0);
+      if (!libre(d, u, p)) continue;
+      para(u, p); vistas++;
+      expect(d.ordenar(0, { o: 'juntar', u: [u.id], n: n.id })).toBeNull();
+      pasos(d, 6);
+      if (!u.carga) mal.push(p.join());
+    }
+    expect(vistas).toBeGreaterThan(30);
+    expect(mal).toEqual([]);
+  });
+
+  it('si lo empujan contra un rincón, da la vuelta', () => {
+    const d = new Duelo(11), [u] = aldeanos(d, 0), n = EDIFICIOS_D.casa.lado, c = d.centro(0)!;
+    let q: [number, number] | null = null;
+    for (let y = c.y0 - 12; y < c.y0 + 14 && !q; y++) for (let x = c.x0 - 12; x < c.x0 + 14 && !q; x++) if (x > n && y > n && d.cabe(0, 'casa', x + 1, y + 1 - n) && d.cabe(0, 'casa', x + 1 - n, y + 1) && libre(d, u, [x + 0.5, y + 0.5]) && libre(d, u, [x + 1.5, y + 1.5])) q = [x, y];
+    const [x, y] = q!;
+    listo(d, 0, 'casa', x + 1, y + 1 - n); listo(d, 0, 'casa', x + 1 - n, y + 1);
+    para(u, [x + 0.97, y + 0.97]);
+    u.tarea = { h: 'ir', x: x + 1.5, y: y + 1.5 }; u.via = [[x + 1.5, y + 1.5]]; u.iv = 0;
+    pasos(d, 15);
+    expect(lejosDe(u, x + 1.5, y + 1.5)).toBeLessThan(0.3);
+  });
+
+  it.each(['lancero', 'jinete'] as UnidadId[])('%s: le pega a un edificio desde cualquier punta de la casilla', (t) => {
+    const n = EDIFICIOS_D.casa.lado, [x0, y0] = hueco(new Duelo(11), 0, 'casa'), mal: string[] = [];
+    let vistas = 0;
+    for (const p of puntas(x0, y0, n)) {
+      const d = descubierto(new Duelo(11), 0), e = listo(d, 1, 'casa', x0, y0), u = nace(d, 0, t, x0 - 3, y0 - 3);
+      if (!libre(d, u, p)) continue;
+      para(u, p); vistas++;
+      expect(d.ordenar(0, { o: 'atacar', u: [u.id], a: e.id })).toBeNull();
+      pasos(d, 6);
+      if (e.vida >= e.max) mal.push(p.join());
+    }
+    expect(vistas).toBeGreaterThan(30);
+    expect(mal).toEqual([]);
+  });
+});

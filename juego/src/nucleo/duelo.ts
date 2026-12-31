@@ -789,7 +789,8 @@ export class Duelo {
     const [x0, y0, n] = a.k === 'n' ? [a.c % L, Math.floor(a.c / L), 1] : [a.x0, a.y0, a.d.lado];
     if (u.puesto >= 0) { this.tomada[u.puesto] = 0; u.puesto = -1; }
     const q = this.camino(u.x, u.y, x0 - 1, y0 - 1, x0 + n, y0 + n, trabajo ? u.id : 0, Boolean(u.d.mar));
-    u.via = q.via;
+    // si ya está en la casilla de al lado puede estar parado en la punta de más lejos: se arrima al medio, donde sí alcanza
+    u.via = q.llega && !q.via.length ? [medio(q.fin)] : q.via;
     u.iv = 0;
     u.atasco = 0;
     if (trabajo && q.llega) { this.tomada[q.fin] = u.id; u.puesto = q.fin; }
@@ -811,12 +812,13 @@ export class Duelo {
       if (d < 0.02) { u.iv++; continue; }
       const k = Math.min(1, falta / d), nx = u.x + dx * k, ny = u.y + dy * k;
       u.mx = dx / d; u.my = dy / d;
+      let pudo = true;
       if (this.pisa(u, nx, ny)) { if (k === 1) u.iv++; }
-      else if (!this.pisa(u, nx, u.y) && !this.pisa(u, u.x, ny)) { u.atasco++; break; }
-      else u.atasco++;
-      u.anda = true;
-      falta -= d * k;
-      if (u.atasco > 6 && u.via.length) { const [fx, fy] = u.via[u.via.length - 1]; this.rumbear(u, fx, fy); break; }
+      else { u.atasco++; pudo = this.pisa(u, nx, u.y) || this.pisa(u, u.x, ny); }
+      if (pudo) { u.anda = true; falta -= d * k; }
+      // también si lo empujaron a un rincón, de donde no sale ni de costado: busca otro camino desde ahí
+      if (u.atasco > 6) { const [fx, fy] = u.via[u.via.length - 1]; this.rumbear(u, fx, fy); break; }
+      if (!pudo) break;
     }
     return u.iv >= u.via.length;
   }
