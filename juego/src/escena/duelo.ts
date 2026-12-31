@@ -275,7 +275,7 @@ export class EscenaDuelo extends Phaser.Scene {
     if (hay.edificio && hay.edificio.j === yo && !(gente.length && aldeanos.length < gente.length)) { this.eligeEdificio(hay.edificio.id); suena('toque'); return; }
     if (gente.length) {
       const o = { u: gente.map((u) => u.id), x: cx, y: cy };
-      if (this.manda({ o: aldeanos.length === gente.length ? 'ir' : 'marchar', ...o })) { this.aro(x, y, 1, 0x35c9b5); suena('marcha'); }
+      if (this.manda({ o: 'ir', ...o })) { this.aro(x, y, 1, 0x35c9b5); suena('marcha'); }
       return;
     }
     if (hay.nodo) { this.alAvisar?.(`${NODOS[hay.nodo.t].nombre}: quedan ${hay.nodo.queda}. Elige un aldeano y tócalo para juntar`); suena('toque'); return; }
@@ -478,7 +478,7 @@ export class EscenaDuelo extends Phaser.Scene {
       aro.setPosition(q.sx, q.sy).setTint(mia ? BLANCO : COLOR[this.lado(u.j)]).setAlpha(mia ? 0.95 : 0.55).setScale(u.d.radio * (mia ? 1.18 + late * 0.08 : 0.92));
       if (c.destello > 0 && (c.destello -= seg) <= 0) s.setTintMode(Phaser.TintModes.MULTIPLY).setTint(BLANCO);
       this.bulto(c, q.sx, q.sy, q.prof);
-      if (u.vida < u.d.vida || mia) this.barra(g, q.sx, q.sy - c.alto - 10, u.d.cupo > 1 ? 58 : 40, u.vida / u.d.vida, u.j, 6);
+      if (u.vida < u.max || mia) this.barra(g, q.sx, q.sy - c.alto - 10, u.d.cupo > 1 ? 58 : 40, u.vida / u.max, u.j, 6);
     }
     for (const o of this.obras.values()) this.dibujarObra(o, g, s0, seg);
     this.volar(k);
@@ -705,7 +705,7 @@ export class EscenaDuelo extends Phaser.Scene {
     this.elegidos.clear();
     this.elegido = 0;
     this.alElegir?.();
-    if (f.gana >= 0 && f.por !== 'tiempo') {
+    if (f.gana >= 0) {
       const p = this.d.edificios.find((e) => e.t === 'centro' && e.j !== f.gana) ?? { x: (f.gana ? 0 : 1) * (LADO_D - 20) + 10, y: (f.gana ? 0 : 1) * (LADO_D - 20) + 10 };
       this.mirar(p.x, p.y, 700);
     }

@@ -33,7 +33,7 @@ const caraDe = (u: Unidad) => (u.t === 'aldeano' ? (u.id % 2 ? 'aldeano' : 'alde
 function haciendo(u: Unidad): string {
   const k = u.tarea;
   if (k.h === 'juntar') return k.f === 'lleva' ? 'Lleva su carga' : HACE[k.r];
-  return { nada: u.t === 'aldeano' ? 'Sin hacer nada' : 'De guardia', ir: 'En camino', marchar: 'En marcha', atacar: 'Pelea', obra: 'Construye', huir: 'Se refugia' }[k.h];
+  return { nada: u.t === 'aldeano' ? 'Sin hacer nada' : 'De guardia', ir: 'En camino', marchar: 'En marcha', atacar: 'Pelea', obra: 'Construye', huir: 'Se refugia', explorar: 'Explora', subir: 'Va a la barcaza', bajar: 'Lleva gente' }[k.h];
 }
 
 /** El dibujo de un edificio con el color propio, como se ve en la isla. */
@@ -152,7 +152,7 @@ export class DueloUI {
     this.barra = h('div', { class: 'hud-batalla duelo' },
       h('header', null,
         h('div', { class: 'd-rec' }, RECURSOS_D.map((r) => h('span', { class: 'ficha-rec', 'data-r': r, title: NOMBRE_D[r] }, dib(ICONO_D[r], 21), h('b', null, '0'), h('span', { class: 'd-n', title: 'aldeanos en eso' }, '0'))), h('span', { class: 'ficha-rec', 'data-r': 'gente', title: 'Gente y lugar en las casas' }, dib('i_poblacion', 21), h('b', null, '0/0'))),
-        h('div', { class: 'junto' }, h('p', { class: 'marcador' }, h('span', { title: this.con.nombre }, retrato(this.con.retrato, 26), h('b', { id: 'd-rival' }, '100 %')), h('span', null, dib('i_reloj', 20), h('b', { id: 'd-tiempo' }, '15:00'))),
+        h('div', { class: 'junto' }, h('p', { class: 'marcador' }, h('span', { title: this.con.nombre }, retrato(this.con.retrato, 26), h('b', { id: 'd-rival' }, '100 %')), h('span', null, dib('i_reloj', 20), h('b', { id: 'd-tiempo' }, '0:00'))),
           sola && doble, h('button', { type: 'button', class: 'interruptor', 'aria-label': 'Menú', al: { click: () => { suena('toque'); void this.salir(); } } }, sola ? '❚❚' : '☰'))),
       h('div', { class: 'd-lado' },
         rapido('ver', dib('i_ataque', 27), 'Ataque', () => { suena('toque'); this.e.mirar(this.alarma.x, this.alarma.y); }),
@@ -235,7 +235,7 @@ export class DueloUI {
     let quien: Node[];
     if (l.length === 1) {
       const u = l[0], que = h('small'), vida = h('i');
-      this.vivos.push(() => { que.textContent = haciendo(u); vida.style.transform = `scaleX(${Math.max(0, u.vida / u.d.vida).toFixed(3)})`; });
+      this.vivos.push(() => { que.textContent = haciendo(u); vida.style.transform = `scaleX(${Math.max(0, u.vida / u.max).toFixed(3)})`; });
       quien = [retrato(caraDe(u), 46), h('div', null, h('strong', null, u.t === 'aldeano' && u.id % 2 === 0 ? 'Aldeana' : u.d.nombre), h('span', { class: 'barra' }, vida), que)];
     } else {
       const orden = UNIDAD_IDS.filter((t) => mezcla.includes(t));
@@ -303,8 +303,7 @@ export class DueloUI {
     const ocupa = d.ocupa(yo), cupo = d.cupo(yo), gente = b.querySelector('[data-r=gente]')!;
     pon(gente.querySelector('b'), `${ocupa}/${cupo}`);
     gente.classList.toggle('lleno', ocupa >= cupo);
-    pon(document.getElementById('d-tiempo'), c.espera ? '…' : reloj(d.resta));
-    document.getElementById('d-tiempo')!.classList.toggle('apura', d.resta < 60);
+    pon(document.getElementById('d-tiempo'), c.espera ? '…' : reloj(d.t));
     const suyo = d.centro(yo ? 0 : 1);
     pon(document.getElementById('d-rival'), `${suyo ? Math.max(1, Math.ceil((suyo.vida / suyo.max) * 100)) : 0} %`);
     let libres = 0, tropa = 0;
@@ -384,7 +383,7 @@ export class DueloUI {
     if (!c || c.d.fin || this.ui.raiz.querySelector('.velo, .cortina')) return;
     const sola = c instanceof PartidaSola;
     if (sola) c.pausa = true;
-    const n = await this.ui.ventana(sola ? 'Pausa' : 'Duelo en juego', [h('p', null, sola ? `Contra ${this.con.nombre}. Quedan ${reloj(c.d.resta)}.` : 'La partida sigue mientras miras esto.')], [{ texto: 'Seguir', clase: 'verde' }, { texto: 'Rendirse', clase: 'claro' }]);
+    const n = await this.ui.ventana(sola ? 'Pausa' : 'Duelo en juego', [h('p', null, sola ? `Contra ${this.con.nombre}. Van ${reloj(c.d.t)}.` : 'La partida sigue mientras miras esto.')], [{ texto: 'Seguir', clase: 'verde' }, { texto: 'Rendirse', clase: 'claro' }]);
     if (this.c !== c) return;
     if (sola) c.pausa = false;
     if (n === 1) c.manda({ o: 'rendirse' });
@@ -399,13 +398,13 @@ export class DueloUI {
     setTimeout(() => c.cerrar?.(), 4000);
     const { d, yo } = c, f = c.d.fin, otro: Bando = yo ? 0 : 1, gana = f.gana === yo, empate = f.gana < 0, liga = ligaDe(j.e.laureles), r = this.con.nombre;
     this.ui.callar(true);
-    const q = j.terminarDuelo({ gana, nivel: this.con.nivel, seg: d.t }, hoy()), quedan = j.duelosConPremio(hoy()), sube = ligaDe(j.e.laureles) > liga;
+    const q = j.terminarDuelo({ gana, nivel: this.con.nivel, seg: d.t, por: f.por }, hoy()), quedan = j.duelosConPremio(hoy()), sube = ligaDe(j.e.laureles) > liga;
     this.barra?.remove();
     this.barra = null;
-    const que = f.por === 'centro' ? (gana ? `Cayó la Gran Tinaja de ${r}.` : 'Cayó tu Gran Tinaja.') : f.por === 'gente' ? (gana ? `${r} se quedó sin gente.` : 'Te quedaste sin gente.') : f.por === 'rendicion' ? (gana ? `${r} se rindió.` : 'Te rendiste. Otra vez será.') : f.por === 'abandono' ? (gana ? `${r} se fue de la partida.` : empate ? `${r} no llegó a entrar.` : 'Se cortó tu conexión y la partida siguió sin ti.') : f.por === 'desfase' ? 'Los dos teléfonos dejaron de coincidir. No gana nadie.' : `Se acabó el tiempo y se contaron los puntos: ${d.puntos(yo)} a ${d.puntos(otro)}.`;
+    const que = f.por === 'centro' ? (gana ? `Cayó la Gran Tinaja de ${r}.` : 'Cayó tu Gran Tinaja.') : f.por === 'gente' ? (gana ? `${r} se quedó sin gente.` : 'Te quedaste sin gente.') : f.por === 'rendicion' ? (gana ? `${r} se rindió.` : 'Te rendiste. Otra vez será.') : f.por === 'abandono' ? (gana ? `${r} se fue de la partida.` : empate ? `${r} no llegó a entrar.` : 'Se cortó tu conexión y la partida siguió sin ti.') : 'Los dos teléfonos dejaron de coincidir. No gana nadie.';
     const suma = (b: Bando) => RECURSOS_D.reduce((s, k) => s + d.aldeas[b].cuenta.junto[k], 0), fila = (t: string, a: number, b: number) => h('tr', null, h('td', { class: a >= b ? 'mejor' : '' }, String(Math.round(a))), h('th', { scope: 'row' }, t), h('td', { class: b >= a ? 'mejor' : '' }, String(Math.round(b))));
     const A = d.aldeas[yo].cuenta, B = d.aldeas[otro].cuenta, premio = Object.keys(q.premio).length > 0 || Boolean(q.laureles);
-    const n = await this.ui.ventana(gana ? '¡Ganaste el duelo!' : empate ? (f.por === 'tiempo' ? '¡Empate!' : 'Partida anulada') : `Ganó ${r}`, [
+    const n = await this.ui.ventana(gana ? '¡Ganaste el duelo!' : empate ? 'Partida anulada' : `Ganó ${r}`, [
       h('div', { class: 'd-fin' }, h('div', null, h('p', null, que),
       premio ? h('div', { class: 'botin' }, Object.keys(q.premio).length > 0 && precio(q.premio, true, 30), q.laureles ? laureles(q.laureles, 30) : null) : '',
       sube ? h('p', { class: 'liga-nueva' }, dib('i_laurel', 30), `¡Subiste a la liga ${LIGAS[ligaDe(j.e.laureles)].nombre}!`) : '',

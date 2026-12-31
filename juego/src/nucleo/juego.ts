@@ -51,6 +51,10 @@ const PREMIO_DUELO: Record<NivelDuelo, { k: number; brasa: number; laureles: num
   dificil: { k: 1.7, brasa: 6, laureles: 14, primera: 15 }, linea: { k: 1.7, brasa: 6, laureles: 14, primera: 10 },
 };
 export const DUELOS_DIA = 3;
+/** Cómo puede terminar un duelo. */
+export type FinDuelo = 'centro' | 'gente' | 'rendicion' | 'abandono' | 'desfase';
+/** La parte del premio que se lleva quien pelea hasta el final y pierde. */
+const CONSUELO = 0.25;
 
 /** Experiencia total que hace falta para llegar a un nivel. */
 export const xpPara = (nivel: number) => Math.round(45 * (nivel - 1) ** 1.75);
@@ -949,8 +953,8 @@ export class Juego {
     return { premio, laureles: entero ? q.laureles : 1, entero };
   }
 
-  /** Termina un duelo de aldeas. Quien pierde después de jugar en serio también se lleva algo. */
-  terminarDuelo(r: { gana: boolean; nivel: NivelDuelo; seg: number }, dia: string): Ganado {
+  /** Termina un duelo de aldeas. A quien le ganan peleando también se lleva algo; quien se rinde o se va, nada. */
+  terminarDuelo(r: { gana: boolean; nivel: NivelDuelo; seg: number; por: FinDuelo }, dia: string): Ganado {
     // si la otra persona se va apenas empieza, no cuenta como un duelo entero
     const enSerio = r.nivel !== 'linea' || r.seg >= 90, q = this.premioDuelo(r.nivel, dia, enSerio), { k } = PREMIO_DUELO[r.nivel];
     let premio: Costo = {}, laureles = 0, xp = 5, primera = false;
@@ -963,9 +967,9 @@ export class Juego {
       xp = Math.round((25 + 5 * this.nivel) * k * (q.entero ? 1 : 0.3));
       primera = enSerio && !this.e.cuenta[`duelo:${r.nivel}`];
       if (enSerio) for (const c of ['duelo', `duelo:${r.nivel}`, 'gana']) this.contar(c);
-    } else if (r.seg >= 180) {
-      premio = Object.fromEntries(Object.entries(q.premio).filter(([c]) => c !== 'brasa').map(([c, n]) => [c, Math.round(n * 0.15)]));
-      xp = 10 + this.nivel;
+    } else if (r.por === 'centro' || r.por === 'gente') {
+      premio = Object.fromEntries(Object.entries(q.premio).filter(([c]) => c !== 'brasa').map(([c, n]) => [c, Math.round(n * CONSUELO)]));
+      xp = 10 + 2 * this.nivel;
     }
     this.e.laureles += laureles;
     const dado = this.ganar(premio, undefined, 1.5);

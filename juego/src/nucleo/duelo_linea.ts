@@ -1,4 +1,4 @@
-import { COLA_MAX, CONSTRUIBLES, EDIFICIOS_D, MEJORA, RECURSOS_D, UNIDADES, UNIDAD_IDS, type CostoD } from '../datos/duelo';
+import { COLA_MAX, CONSTRUIBLES, EDIFICIOS_D, MEJORA, MERCADO, RECURSOS_D, TECNICA_IDS, UNIDADES, UNIDAD_IDS, type CostoD } from '../datos/duelo';
 import { PASO_D, type Bando, type Duelo, type Orden, type SucesoD } from './duelo';
 import type { Conductor } from './duelo_partida';
 
@@ -6,7 +6,7 @@ import type { Conductor } from './duelo_partida';
  * Cambia cada vez que cambian las reglas o los números de un duelo.
  * Dos teléfonos solo juegan juntos si tienen la misma versión: si no, cada uno vería otra partida.
  */
-export const VERSION_D = 1;
+export const VERSION_D = 2;
 
 /** pasos que dura un turno: dos décimas de segundo */
 const PASOS = 2;
@@ -40,7 +40,7 @@ const de = <T extends string>(l: readonly T[], v: unknown): v is T => l.includes
 /** Arma la orden de nuevo, solo con lo que corresponde: del otro teléfono puede llegar cualquier cosa. */
 export function limpia(q: unknown): Orden | null {
   if (!q || typeof q !== 'object') return null;
-  const o = q as Record<string, unknown>, { x, y, a, n, e, t, i, r } = o;
+  const o = q as Record<string, unknown>, { x, y, a, b, n, e, t, i, r } = o;
   const u = Array.isArray(o.u) && o.u.length > 0 && o.u.length <= 60 && o.u.every(ent) ? (o.u as number[]).slice() : null;
   switch (o.o) {
     case 'ir': case 'marchar': return u && num(x) && num(y) ? { o: o.o, u, x, y } : null;
@@ -50,7 +50,12 @@ export function limpia(q: unknown): Orden | null {
     case 'levantar': return u && de(CONSTRUIBLES, t) && ent(x) && ent(y) ? { o: 'levantar', u, t, x, y } : null;
     case 'ayudar': return u && ent(e) ? { o: 'ayudar', u, e } : null;
     case 'parar': return u ? { o: 'parar', u } : null;
+    case 'explorar': return u ? { o: 'explorar', u } : null;
+    case 'subir': return u && ent(b) ? { o: 'subir', u, b } : null;
+    case 'bajar': return ent(b) && num(x) && num(y) ? { o: 'bajar', b, x, y } : null;
     case 'crear': return ent(e) && de(UNIDAD_IDS, t) ? { o: 'crear', e, t } : null;
+    case 'investigar': return ent(e) && de(TECNICA_IDS, t) ? { o: 'investigar', e, t } : null;
+    case 'cambiar': return de(RECURSOS_D, o.de) && de(RECURSOS_D, a) ? { o: 'cambiar', de: o.de, a } : null;
     case 'mejorar': return { o: 'mejorar' };
     case 'sacar': return ent(e) && ent(i) && i >= 0 && i < COLA_MAX ? { o: 'sacar', e, i } : null;
     case 'punto': return ent(e) && num(x) && num(y) ? { o: 'punto', e, x, y, n: ent(n) ? n : 0 } : null;
@@ -59,8 +64,6 @@ export function limpia(q: unknown): Orden | null {
     default: return null;
   }
 }
-
-const costo = (o: Orden): CostoD => (o.o === 'levantar' ? EDIFICIOS_D[o.t].costo : o.o === 'crear' ? UNIDADES[o.t].costo : o.o === 'mejorar' ? MEJORA.costo : {});
 
 /**
  * Un duelo entre dos teléfonos. Cada uno juega la partida entera por su cuenta y solo se mandan las órdenes,
@@ -202,18 +205,31 @@ export class PartidaLinea implements Conductor {
     return no;
   }
 
+  private costo(o: Orden): CostoD {
+    switch (o.o) {
+      case 'levantar': return EDIFICIOS_D[o.t].costo;
+      case 'crear': return UNIDADES[o.t].costo;
+      case 'mejorar': return MEJORA.costo;
+      case 'investigar': return this.d.siguienteDe(this.yo, o.t)?.costo ?? {};
+      case 'cambiar': return { [o.de]: MERCADO.lote };
+      default: return {};
+    }
+  }
+
   /** ¿Se podrá? Cuenta también lo que ya se pidió y todavía no se cumplió. */
   private porQueNo(o: Orden): string | null {
-    const { d, yo } = this, { rec } = d.aldeas[yo], van = [...[...this.mios.values()].flat(), ...this.pendientes], gasto = van.map(costo);
+    const { d, yo } = this, { rec } = d.aldeas[yo], van = [...[...this.mios.values()].flat(), ...this.pendientes], gasto = van.map((q) => this.costo(q));
     const suma = (k: 1 | -1) => { for (const c of gasto) for (const r of RECURSOS_D) rec[r] += k * (c[r] ?? 0); };
     suma(-1);
     try {
       if (o.o === 'levantar') return d.porQueNoLevantar(yo, o.t) ?? (d.cabe(yo, o.t, o.x, o.y) ? null : 'Ahí no entra');
       if (o.o === 'mejorar') return van.some((q) => q.o === 'mejorar') ? 'Ya se está mejorando' : d.porQueNoMejorar(yo);
-      if (o.o === 'crear') {
+      if (o.o === 'cambiar') return d.porQueNoCambiar(yo, o.de, o.a);
+      if (o.o === 'crear' || o.o === 'investigar') {
         const e = d.edificio(o.e);
         if (!e) return 'Todavía no se puede';
-        return d.porQueNoCrear(yo, e, o.t) ?? (e.cola.length + van.filter((q) => q.o === 'crear' && q.e === o.e).length >= COLA_MAX ? 'Ya hay cinco en la fila' : null);
+        if (o.o === 'investigar' && van.some((q) => q.o === 'investigar' && q.t === o.t)) return 'Ya se está haciendo';
+        return (o.o === 'crear' ? d.porQueNoCrear(yo, e, o.t) : d.porQueNoInvestigar(yo, e, o.t)) ?? (e.cola.length + van.filter((q) => (q.o === 'crear' || q.o === 'investigar') && q.e === o.e).length >= COLA_MAX ? 'Ya hay cinco en la fila' : null);
       }
       return null;
     } finally { suma(1); }

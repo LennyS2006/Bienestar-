@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { NivelRival } from '../src/datos/duelo';
+import { MAPA_IDS, type NivelRival } from '../src/datos/duelo';
 import { Duelo, type Bando, type Orden } from '../src/nucleo/duelo';
 import { PartidaLinea, VERSION_D, limpia, type Canal } from '../src/nucleo/duelo_linea';
 import { RivalSolo } from '../src/nucleo/duelo_rival';
@@ -77,7 +77,7 @@ describe('el duelo entre dos teléfonos', () => {
 
   it('una partida entera termina igual en los dos', () => {
     const red = new Red(90, 60), { l, corre } = dos(red, 404, { manos: ['dificil', 'facil'], cuadro: [50, 50] });
-    corre(905);
+    corre(2400);
     expect(l[0].d.fin).toEqual(l[1].d.fin);
     expect(l[0].d.fin?.gana).toBe(0);
     expect(l[0].d.aldeas).toEqual(l[1].d.aldeas);
@@ -214,7 +214,11 @@ describe('las órdenes antes de mandarlas', () => {
  * subir VERSION_D y anotar acá la huella nueva: así nadie juega en línea con dos versiones distintas.
  */
 it('la versión del duelo cambia cuando cambian las reglas', () => {
-  const d = new Duelo(2026), l = ([0, 1] as Bando[]).map((j) => new RivalSolo(d, j, 'dificil', (o) => d.ordenar(j, o)));
-  for (let i = 0; i < 4200 && !d.fin; i++) { d.paso(); l[0].paso(); l[1].paso(); }
-  expect({ version: VERSION_D, huella: d.huella() }).toEqual({ version: 1, huella: 195074873 });
+  // un rato de cada mapa, para que entren también los barcos
+  const huella = MAPA_IDS.map((id) => {
+    const d = new Duelo(2026, id), l = ([0, 1] as Bando[]).map((j) => new RivalSolo(d, j, j ? 'normal' : 'dificil', (o) => d.ordenar(j, o)));
+    for (let i = 0; i < 4200 && !d.fin; i++) { d.paso(); l[0].paso(); l[1].paso(); }
+    return d.huella();
+  }).reduce((a, b) => (Math.imul(a ^ b, 16777619) >>> 0), 7);
+  expect({ version: VERSION_D, huella }).toEqual({ version: 2, huella: 289689854 });
 });
