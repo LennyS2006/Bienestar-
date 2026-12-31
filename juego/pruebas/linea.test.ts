@@ -184,7 +184,7 @@ describe('las órdenes antes de mandarlas', () => {
   it('no deja gastar dos veces lo mismo mientras la orden viaja', () => {
     const red = new Red(60, 0), { l, corre } = dos(red, 9, { manos: [null, null] });
     corre(5);
-    const { c, d } = l[0], e = d.centro(0).id, comida = d.aldeas[0].rec.comida, crear: Orden = { o: 'crear', e, t: 'aldeano' };
+    const { c, d } = l[0], e = d.centro(0)!.id, comida = d.aldeas[0].rec.comida, crear: Orden = { o: 'crear', e, t: 'aldeano' };
     let van = 0;
     while (!c.manda(crear)) van++;
     expect(van).toBe(Math.min(5, Math.floor(comida / 50)));
@@ -197,7 +197,7 @@ describe('las órdenes antes de mandarlas', () => {
   it('avisa si una orden que parecía posible ya no se pudo cumplir', () => {
     const red = new Red(60, 0), { l, corre } = dos(red, 9, { manos: [null, null] }), quejas: string[] = [];
     corre(5);
-    const { c, d } = l[0], u = d.gente(0).map((q) => q.id), k = d.centro(0);
+    const { c, d } = l[0], u = d.gente(0).map((q) => q.id), k = d.centro(0)!;
     c.alFallar = (no) => quejas.push(no);
     let lugar: [number, number] = [0, 0];
     for (let x = k.x0 - 6; x < k.x0 + 10; x++) for (let y = k.y0 - 6; y < k.y0 + 10; y++) if (d.cabe(0, 'casa', x, y)) lugar = [x, y];

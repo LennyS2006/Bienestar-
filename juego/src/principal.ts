@@ -78,6 +78,21 @@ function crearMotor(): Phaser.Game {
   return motor;
 }
 
+/** Si un cuadro falla, el motor de dibujo no pide el siguiente y el juego queda tildado: se anota el error y se sigue. */
+function noTildar(motor: Phaser.Game): void {
+  const { loop } = motor;
+  // el motor pone su función recién cuando arranca, apenas después de avisar que está listo
+  if (!loop.started) { motor.events.once('ready', () => queueMicrotask(() => noTildar(motor))); return; }
+  const paso = loop.callback;
+  let ultimo = '';
+  loop.callback = (t: number, dt: number) => {
+    try { paso(t, dt); } catch (e) {
+      if (String(e) !== ultimo) console.error('Falló un cuadro', e);
+      ultimo = String(e);
+    }
+  };
+}
+
 async function arrancar(): Promise<void> {
   quitarPortada();
   const carga = document.getElementById('carga')!;
@@ -91,6 +106,7 @@ async function arrancar(): Promise<void> {
   }
   const motor = app.motor = crearMotor();
   await new Promise<void>((r) => (motor.isBooted ? r() : motor.events.once('ready', () => r())));
+  noTildar(motor);
   await cargarLaminas(motor, (n) => { tubo.style.transform = `scaleX(${n})`; });
   app.juego.revisar();
   app.juego.prepararDia(hoy());

@@ -91,7 +91,10 @@ const partida = (v) => v.mira(`Capacitor.nativePromise('Preferences', 'get', { k
 async function listo(v, s = 120) { for (let i = 0; i < s * 2; i++) { if (await v.mira(`!document.getElementById('carga')`)) return true; await espera(500); } return false; }
 /** Toca con el dedo el centro de un elemento de la página. Con un WebView viejo la página no llega al borde: la franja de la cámara queda afuera, a la izquierda. */
 async function toca(v, sel) {
-  const q = await v.mira(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const r = e.getBoundingClientRect(), k = devicePixelRatio, x0 = screen.orientation.angle === 90 ? Math.max(screen.width, screen.height) - innerWidth : 0; return [(x0 + r.x + r.width / 2) * k, (r.y + r.height / 2) * k]; })()`);
+  const mide = () => v.mira(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const r = e.getBoundingClientRect(), k = devicePixelRatio, x0 = screen.orientation.angle === 90 ? Math.max(screen.width, screen.height) - innerWidth : 0; return [(x0 + r.x + r.width / 2) * k, (r.y + r.height / 2) * k]; })()`);
+  // en un emulador lento los paneles tardan en llegar a su lugar: se toca cuando ya está quieto
+  let q = await mide();
+  for (let i = 0; i < 20 && q; i++) { await espera(300); const otra = await mide(); if (!otra || Math.hypot(otra[0] - q[0], otra[1] - q[1]) < 3) { q = otra; break; } q = otra; }
   if (!q) return false;
   sh(`input tap ${Math.round(q[0])} ${Math.round(q[1])}`);
   await espera(900);

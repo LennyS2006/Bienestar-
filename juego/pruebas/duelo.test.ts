@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALDEANOS_AL_EMPEZAR, CONSTRUIBLES, CUPO_MAX, DURACION, EDIFICIOS_D, MEJORA, NODOS, RECURSOS_D, UNIDAD_IDS, type EdificioId, type NivelRival } from '../src/datos/duelo';
+import { ALDEANOS_AL_EMPEZAR, CONSTRUIBLES, CUPO_MAX, DURACION, EDIFICIOS_D, MEJORA, NODOS, RECURSOS_D, UNIDAD_IDS, type EdificioId, type NivelRival, type UnidadId } from '../src/datos/duelo';
 import { Duelo, PASO_D, type Bando, type Orden, type SucesoD } from '../src/nucleo/duelo';
 import { CENTROS_D, LADO_D, MapaDuelo } from '../src/nucleo/duelo_mapa';
 import { PartidaSola } from '../src/nucleo/duelo_partida';
@@ -13,7 +13,7 @@ const aldeanos = (d: Duelo, j: Bando) => d.gente(j).filter((u) => u.t === 'aldea
 const rico = (d: Duelo, j: Bando, n = 5000) => { for (const r of RECURSOS_D) d.aldeas[j].rec[r] = n; };
 /** Un lugar donde entra un edificio, lo más cerca posible de la Gran Tinaja. */
 function hueco(d: Duelo, j: Bando, t: EdificioId): [number, number] {
-  const c = d.centro(j);
+  const c = d.centro(j)!;
   for (let r = 3; r < 16; r++) for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (Math.max(Math.abs(x), Math.abs(y)) === r && d.cabe(j, t, c.x0 + x, c.y0 + y)) return [c.x0 + x, c.y0 + y];
   throw new Error(`no entra ${t}`);
 }
@@ -90,7 +90,7 @@ describe('los aldeanos hacen lo que se les manda', () => {
     expect(d.ordenar(0, { o: 'levantar', u: [u.id], t: 'torre', x, y })).toMatch(/Falta/);
     expect(d.aldeas[0].rec).toEqual(new Duelo(11).aldeas[0].rec);
     rico(d, 0);
-    expect(d.ordenar(0, { o: 'levantar', u: [u.id], t: 'casa', x: d.centro(0).x0, y: d.centro(0).y0 }), 'encima de otra cosa').toBe('Ahí no entra');
+    expect(d.ordenar(0, { o: 'levantar', u: [u.id], t: 'casa', x: d.centro(0)!.x0, y: d.centro(0)!.y0 }), 'encima de otra cosa').toBe('Ahí no entra');
   });
 });
 
@@ -129,7 +129,7 @@ describe('la Gran Tinaja y el castillo', () => {
   });
 
   it('sacar a alguien de la fila devuelve lo que costó', () => {
-    const d = new Duelo(5), c = d.centro(0), antes = { ...d.aldeas[0].rec };
+    const d = new Duelo(5), c = d.centro(0)!, antes = { ...d.aldeas[0].rec };
     d.ordenar(0, { o: 'crear', e: c.id, t: 'aldeano' });
     expect(d.aldeas[0].rec.comida).toBeLessThan(antes.comida);
     d.ordenar(0, { o: 'sacar', e: c.id, i: 0 });
@@ -139,7 +139,7 @@ describe('la Gran Tinaja y el castillo', () => {
 
 describe('cómo termina', () => {
   it('gana quien derriba la Gran Tinaja', () => {
-    const d = new Duelo(9), c = d.centro(1);
+    const d = new Duelo(9), c = d.centro(1)!;
     c.vida = 30;
     const l = Array.from({ length: 4 }, (_, i) => (d as unknown as { nacer(j: Bando, t: string, x: number, y: number): { id: number } }).nacer(0, 'lancero', c.x - 4, c.y - 2 + i));
     d.ordenar(0, { o: 'atacar', u: l.map((u) => u.id), a: c.id });
@@ -193,7 +193,7 @@ describe('sirve para jugar entre dos teléfonos', () => {
     const suya = aldeanos(d, 1)[0], tarea = suya.tarea;
     expect(d.ordenar(0, { o: 'ir', u: [suya.id], x: 5, y: 5 })).toBe('No hay nadie para mandar');
     expect(suya.tarea).toBe(tarea);
-    expect(d.ordenar(0, { o: 'crear', e: d.centro(1).id, t: 'aldeano' })).toBe('Todavía no se puede');
+    expect(d.ordenar(0, { o: 'crear', e: d.centro(1)!.id, t: 'aldeano' })).toBe('Todavía no se puede');
     rico(d, 0, 90000); rico(d, 1, 90000);
     for (let i = 0; i < 4000 && !d.fin; i++) {
       const j = (i % 2) as Bando, u = [...d.gente(j).filter(() => r() < 0.4).map((q) => q.id), id()];
@@ -281,4 +281,32 @@ describe('los premios para la aldea', () => {
 
 it('hay de todo para juntar en la isla', () => {
   expect(new Set(Object.values(NODOS).map((n) => n.r))).toEqual(new Set(RECURSOS_D));
+});
+
+describe('cuando cae la Gran Tinaja', () => {
+  /** Una aldea llena de gente trabajando, y un ejército encima de su Gran Tinaja a punto de caer. */
+  const alBorde = (j: Bando, vida: number, golpe: UnidadId, espera: number): Duelo => {
+    const d = new Duelo(77 + espera), m = d as unknown as { nacer(j: Bando, t: UnidadId, x: number, y: number): { id: number } }, c = d.centro(j)!, otro: Bando = j ? 0 : 1, suyo = d.centro(otro)!, k = otro ? -5 : 5;
+    // los soldados existen desde antes que los aldeanos: así a ellos les toca moverse después de que cae
+    const l = Array.from({ length: 10 }, (_, i) => m.nacer(otro, golpe, suyo.x + k + (i % 3), suyo.y + k).id);
+    for (let i = 0; i < 16; i++) m.nacer(j, 'aldeano', c.x - 4 + (i % 8), c.y + (i < 8 ? -3.5 : 3.5));
+    RECURSOS_D.forEach((r, i) => d.ordenar(j, { o: 'oficio', u: aldeanos(d, j).filter((_, k) => k % 4 === i).map((u) => u.id), r }));
+    pasos(d, espera);
+    l.forEach((id, i) => { const u = d.unidad(id)!; u.x = c.x - 3 + i * 0.6; u.y = c.y - 3.2; });
+    c.vida = vida;
+    d.ordenar(otro, { o: 'atacar', u: l, a: c.id });
+    return d;
+  };
+
+  it('la partida termina aunque haya aldeanos yendo a dejar cosas ahí', () => {
+    for (const j of [0, 1] as Bando[]) for (const golpe of ['lancero', 'arquera', 'cucharon'] as UnidadId[]) for (let espera = 6; espera < 22; espera++) {
+      const d = alBorde(j, 90, golpe, espera), l = pasos(d, 40), como = `${j} ${golpe} ${espera}`;
+      expect(d.fin, como).toEqual({ gana: j ? 0 : 1, por: 'centro' });
+      expect(l.map((s) => s.s).filter((s) => s === 'fin' || s === 'derrumbe'), como).toEqual(['fin', 'derrumbe']);
+      // después de terminar, los botones siguen ahí un momento: nada de lo que se toque puede romperse
+      for (const t of CONSTRUIBLES) d.porQueNoLevantar(j, t);
+      expect(d.porQueNoMejorar(j), como).toBeTruthy();
+      for (let i = 0; i < 5; i++) expect(d.paso(), como).toEqual([]);
+    }
+  });
 });

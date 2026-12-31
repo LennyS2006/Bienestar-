@@ -71,6 +71,8 @@ export class EscenaDuelo extends Phaser.Scene {
   private caja: { x0: number; y0: number; x1: number; y1: number } | null = null;
   private lastTap = { t: 0, id: 0 };
   private final = -1;
+  /** ya se mostró que terminó */
+  private acabo = false;
   private roto = false;
   private agarre: [number, number] | null = null;
 
@@ -90,7 +92,7 @@ export class EscenaDuelo extends Phaser.Scene {
     this.fantasma = this.bandera = null;
     this.caja = this.agarre = null;
     this.final = -1;
-    this.roto = false;
+    this.acabo = this.roto = false;
     this.alElegir = this.alSuceso = this.alAvisar = this.alTerminar = this.marca = null;
   }
 
@@ -136,7 +138,7 @@ export class EscenaDuelo extends Phaser.Scene {
     this.gestos.alMantener = (x, y) => { if (this.modo || this.final >= 0) return false; this.caja = { x0: x, y0: y, x1: x, y1: y }; if (app.ajustes.vibrar) vibra(); return 'arrastra'; };
     this.gestos.alArrastrar = (fase, x, y) => this.arrastra(fase, x, y);
     this.medir();
-    const c = this.d.centro(this.yo), p = enPantalla(c.x, c.y);
+    const c = this.d.centro(this.yo)!, p = enPantalla(c.x, c.y);
     this.gestos.irA(p.sx, p.sy, this.gestos.zoomMin, 0);
     this.gestos.irA(p.sx, p.sy, this.cerca, 1100);
     this.scale.on('resize', this.medir, this);
@@ -360,6 +362,7 @@ export class EscenaDuelo extends Phaser.Scene {
   ponerEdificio(t: EdificioId): void {
     const l = this.gente(), c = this.d.centro(this.yo), n = EDIFICIOS_D[t].lado, g = this.gestos, vx = aCasillaX(g.x, g.y), vy = aCasillaY(g.x, g.y);
     const cerca = l.length ? { x: l.reduce((s, u) => s + u.x, 0) / l.length, y: l.reduce((s, u) => s + u.y, 0) / l.length } : c;
+    if (!cerca) return;
     // cerca de la gente y a la vista, con un pasillo alrededor
     const ox = (cerca.x + vx) / 2, oy = (cerca.y + vy) / 2;
     let mejor: [number, number] | null = null, v = Infinity;
@@ -433,7 +436,11 @@ export class EscenaDuelo extends Phaser.Scene {
 
   update(t: number, dt: number) {
     dt = Math.min(dt, 200);
-    for (const s of this.c.avanza(dt)) { this.suceso(s); this.alSuceso?.(s); }
+    for (const s of this.c.avanza(dt)) {
+      // que falle el dibujo de una cosa no puede llevarse puesto lo que sigue, y menos el final de la partida
+      try { this.suceso(s); this.alSuceso?.(s); } catch (e) { console.error('No se pudo mostrar', s.s, e); }
+    }
+    if (this.d.fin && this.final < 0 && !this.acabo) this.acaba();
     this.dibujar(dt);
     this.gestos.actualizar(dt);
     for (const o of this.obras.values()) o.vivo?.actualizar(t / 1000, dt, o.e.avance < 1);
@@ -638,7 +645,7 @@ export class EscenaDuelo extends Phaser.Scene {
       case 'cimiento': { this.levanta(s.e); const o = this.obras.get(s.e.id)!; this.nube.explode(5, o.x, o.img.y); break; }
       case 'hecho': { const o = this.obras.get(s.e.id); if (o) { this.brillo.setParticleTint(0xffe08a); this.brillo.explode(16, o.x, o.img.y - o.alto * 0.5); this.nube.explode(4, o.x, o.img.y); } if (s.e.j === yo) suena('listo'); break; }
       case 'mejora': {
-        const o = this.obras.get(this.d.centro(s.j).id);
+        const o = this.obras.get(this.d.centro(s.j)?.id ?? 0);
         if (!o) break;
         o.vivo?.destruir();
         o.dib = this.dibujoDe(o.e);
@@ -688,13 +695,16 @@ export class EscenaDuelo extends Phaser.Scene {
   }
 
   private acaba() {
+    if (this.acabo) return;
+    this.acabo = true;
+    // lo primero es el reloj del cartel: pase lo que pase con los adornos, tiene que salir
+    this.final = 2600;
     const f = this.d.fin!, gano = f.gana === this.yo;
     this.quitarModo();
     this.caja = null;
     this.elegidos.clear();
     this.elegido = 0;
     this.alElegir?.();
-    this.final = 2600;
     if (f.gana >= 0 && f.por !== 'tiempo') {
       const p = this.d.edificios.find((e) => e.t === 'centro' && e.j !== f.gana) ?? { x: (f.gana ? 0 : 1) * (LADO_D - 20) + 10, y: (f.gana ? 0 : 1) * (LADO_D - 20) + 10 };
       this.mirar(p.x, p.y, 700);

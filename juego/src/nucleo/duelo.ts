@@ -162,7 +162,8 @@ export class Duelo {
   unidad(id: number): Unidad | undefined { const q = this.porId.get(id); return q?.k === 'u' ? q : undefined; }
   edificio(id: number): Edificio | undefined { const q = this.porId.get(id); return q?.k === 'e' ? q : undefined; }
   nodo(id: number): Nodo | undefined { const q = this.porId.get(id); return q?.k === 'n' ? q : undefined; }
-  centro(j: Bando): Edificio { return this.edificios.find((e) => e.j === j && e.t === 'centro')!; }
+  /** La Gran Tinaja de una aldea. Ya no está en el momento en que cae. */
+  centro(j: Bando): Edificio | undefined { return this.edificios.find((e) => e.j === j && e.t === 'centro'); }
   gente(j: Bando): Unidad[] { return this.unidades.filter((u) => u.j === j); }
   tiene(j: Bando, t: EdificioId): boolean { return this.edificios.some((e) => e.j === j && e.t === t && e.avance >= 1); }
   alcanza(j: Bando, c: CostoD): boolean { const { rec } = this.aldeas[j]; return RECURSOS_D.every((r) => rec[r] >= (c[r] ?? 0)); }
@@ -204,6 +205,7 @@ export class Duelo {
   porQueNoMejorar(j: Bando): string | null {
     const c = this.centro(j);
     if (this.aldeas[j].mejora) return 'La Gran Tinaja ya está mejorada';
+    if (!c) return 'La Gran Tinaja cayó';
     if (c.cola.some((q) => q.t === 'mejora')) return 'Ya se está mejorando';
     if (c.cola.length >= COLA_MAX) return 'Ya hay cinco en la fila';
     return this.faltaPara(j, MEJORA.costo);
@@ -316,7 +318,7 @@ export class Duelo {
         const no = this.porQueNoMejorar(j);
         if (no) return no;
         this.pagar(j, MEJORA.costo);
-        const { cola } = this.centro(j);
+        const { cola } = this.centro(j)!;
         // pasa adelante de los aldeanos que todavía esperan
         cola.splice(cola[0]?.va ? 1 : 0, 0, { t: 'mejora', falta: MEJORA.seg, de: MEJORA.seg, va: false });
         return null;
@@ -565,8 +567,8 @@ export class Duelo {
   }
 
   /** El lugar más cercano para dejar lo que se junta. */
-  private entrega(j: Bando, x: number, y: number): Edificio {
-    let mejor = this.centro(j), d = this.hasta(x, y, mejor);
+  private entrega(j: Bando, x: number, y: number): Edificio | undefined {
+    let mejor = this.centro(j), d = mejor ? this.hasta(x, y, mejor) : Infinity;
     for (const e of this.edificios) if (e.j === j && e.d.recibe && e.avance >= 1) { const q = this.hasta(x, y, e); if (q < d) { d = q; mejor = e; } }
     return mejor;
   }
@@ -577,9 +579,9 @@ export class Duelo {
     for (const q of this.unidades) if (q !== u && q.tarea.h === 'juntar') van.set(q.tarea.n, (van.get(q.tarea.n) ?? 0) + 1);
     for (const n of this.nodos) {
       if (NODOS[n.t].r !== r) continue;
-      const d = dist(x, y, n.x, n.y);
-      if (cerca && d > 9) continue;
-      const v = d * (cerca ? 1 : 0.5) + this.hasta(n.x, n.y, this.entrega(u.j, n.x, n.y)) * (cerca ? 0.5 : 1.5) + (van.get(n.id) ?? 0) * 1.1;
+      const d = dist(x, y, n.x, n.y), e = this.entrega(u.j, n.x, n.y);
+      if (!e || (cerca && d > 9)) continue;
+      const v = d * (cerca ? 1 : 0.5) + this.hasta(n.x, n.y, e) * (cerca ? 0.5 : 1.5) + (van.get(n.id) ?? 0) * 1.1;
       l.push({ n, v });
     }
     l.sort((a, b) => a.v - b.v || a.n.id - b.n.id);
@@ -611,7 +613,7 @@ export class Duelo {
     const n = this.ver(k.n), huerta = n?.k === 'e' ? n : null;
     if (k.f === 'lleva') {
       const e = this.edificio(k.a);
-      if (!e || e.avance < 1) { const q = this.entrega(u.j, u.x, u.y); k.a = q.id; this.arrimar(u, q, false); return; }
+      if (!e || e.avance < 1) { const q = this.entrega(u.j, u.x, u.y); if (q) { k.a = q.id; this.arrimar(u, q, false); } return; }
       if (!this.camina(u) && this.hasta(u.x, u.y, e) > 0.55) return;
       if (this.hasta(u.x, u.y, e) > 1.2) { if (u.atasco++ > 20) { u.atasco = 0; this.arrimar(u, e, false); } return; }
       this.aldeas[u.j].rec[k.r] += u.carga;
@@ -639,6 +641,7 @@ export class Duelo {
 
   private llevar(u: Unidad, k: Extract<Tarea, { h: 'juntar' }>): void {
     const e = this.entrega(u.j, u.x, u.y);
+    if (!e) return;
     if (u.puesto >= 0) { this.tomada[u.puesto] = 0; u.puesto = -1; }
     k.f = 'lleva';
     k.a = e.id;
@@ -666,7 +669,7 @@ export class Duelo {
 
   private huir(u: Unidad): void {
     const c = this.centro(u.j);
-    if (this.hasta(u.x, u.y, c) < 4) return;
+    if (!c || this.hasta(u.x, u.y, c) < 4) return;
     this.recordar(u);
     this.arrimar(u, c, false);
     u.tarea = { h: 'huir', hasta: this.t + 7 };
@@ -910,6 +913,8 @@ export class Duelo {
     for (const e of [...this.edificios]) if (e.vida > 0) this.edificar(e);
     const manos = new Map<number, number>();
     for (const u of [...this.unidades]) {
+      // cayó una Gran Tinaja: nadie más hace nada
+      if (this.fin) break;
       if (u.vida <= 0) continue;
       // si le construyeron encima, sale por donde pueda
       if (this.solido[celda(u.x, u.y)]) { const [x, y] = this.libre(u.x, u.y), d = dist(u.x, u.y, x, y), k = Math.min(1, 0.32 / (d || 1)); u.x += (x - u.x) * k; u.y += (y - u.y) * k; u.anda = true; u.atasco = 9; continue; }
@@ -921,6 +926,7 @@ export class Duelo {
       else this.pelear(u);
     }
     for (const t of [...this.tiros]) {
+      if (this.fin) break;
       t.t += PASO_D;
       const a = this.ver(t.a);
       if (a && a.k === 'u' && t.clase === 'flecha') { t.x = a.x; t.y = a.y; }

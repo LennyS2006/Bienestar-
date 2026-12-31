@@ -52,6 +52,7 @@ export class RivalSolo {
     const { d, j } = this, m = MANERAS[this.nivel], yo = d.aldeas[j], gente = d.gente(j), aldeanos = gente.filter((u) => u.t === 'aldeano'), soldados = gente.filter((u) => u.t !== 'aldeano');
     const mios = d.edificios.filter((e) => e.j === j), hechos = (t: EdificioId) => mios.filter((e) => e.t === t && e.avance >= 1), hay = (t: EdificioId) => mios.filter((e) => e.t === t).length;
     const centro = d.centro(j), otro = d.centro(j ? 0 : 1);
+    if (!centro || !otro) return;
     /** lo que está guardando para algo grande: no se gasta en lo demás */
     const guarda: CostoD = {};
     const puede = (c: CostoD) => (Object.entries(c) as [RecursoD, number][]).every(([r, n]) => yo.rec[r] - (guarda[r] ?? 0) >= n);
@@ -99,7 +100,7 @@ export class RivalSolo {
     // con el tiempo se anima más: un duelo no puede quedar trabado
     const cuida = m.cuida * Math.max(0, Math.min(1, (780 - d.t) / 240)), listos = soldados.filter((u) => u.tarea.h === 'nada' && !u.foco), pide = Math.min(m.sale + m.suma * this.salidas, 24);
     if (this.atacando) {
-      if (soldados.length < Math.max(3, pide * 0.3) || (cuida && this.fuerza(soldados) < this.defensa(otro) * cuida * 0.45 && d.centro(otro.j).vida > 900)) { this.atacando = false; if (soldados.length && this.nivel !== 'facil') this.manda({ o: 'ir', u: soldados.map((u) => u.id), ...this.frente(centro) }); } else if (listos.length) { const b = this.objetivo(otro, listos[0]); this.manda({ o: 'marchar', u: listos.map((u) => u.id), x: b.x, y: b.y }); }
+      if (soldados.length < Math.max(3, pide * 0.3) || (cuida && this.fuerza(soldados) < this.defensa(otro) * cuida * 0.45 && otro.vida > 900)) { this.atacando = false; if (soldados.length && this.nivel !== 'facil') this.manda({ o: 'ir', u: soldados.map((u) => u.id), ...this.frente(centro) }); } else if (listos.length) { const b = this.objetivo(otro, listos[0]); this.manda({ o: 'marchar', u: listos.map((u) => u.id), x: b.x, y: b.y }); }
     } else if (d.t > m.paz && soldados.length >= pide && (d.ocupa(j) >= CUPO_MAX - 3 || this.fuerza(soldados) >= this.defensa(otro) * cuida)) {
       this.atacando = true;
       this.salidas++;
@@ -199,6 +200,7 @@ export class RivalSolo {
   /** Busca un lugar para un edificio, dejando un pasillo alrededor, y manda a construirlo. */
   private levantar(t: EdificioId, aldeanos: Unidad[], manos: number, cerca?: { x: number; y: number }): boolean {
     const { d, j } = this, c = cerca ?? d.centro(j), n = EDIFICIOS_D[t].lado, s = j ? -1 : 1, aire = t === 'deposito' ? 0 : 1;
+    if (!c) return false;
     // los cuarteles van adelante; las casas y las huertas, atrás
     const ideal = cerca ? 0 : ['cuartel', 'tiro', 'castillo', 'torre'].includes(t) ? 1 : -1;
     let mejor: [number, number] | null = null, v = Infinity;
