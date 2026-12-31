@@ -74,7 +74,8 @@ jobs:
           - { api: '37.2', tipo: debug, modo: completa }
           - { api: '36.1', tipo: debug, modo: completa }
           - { api: '35', tipo: debug, modo: completa }
-          - { api: '35', tipo: debug, modo: campo }
+          - { api: '36.1', tipo: debug, modo: campo }
+          - { api: '36.1', tipo: debug, modo: duelo }
           - { api: '35', tipo: release, modo: portada }
           - { api: '35', tipo: nube, modo: nube }
           - { api: '26', tipo: debug, modo: viejo }

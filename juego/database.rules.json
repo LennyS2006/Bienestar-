@@ -1,0 +1,59 @@
+{
+  "rules": {
+    "salas": {
+      "$sala": {
+        ".read": "auth != null && (!data.child('b').exists() || data.child('a/uid').val() === auth.uid || data.child('b/uid').val() === auth.uid)",
+        ".write": "auth != null && (newData.exists() ? newData.child('a/uid').val() === auth.uid && !newData.child('b').exists() && !newData.child('m').exists() && !newData.child('fin').exists() && !newData.child('ida').exists() && (!data.exists() || data.child('cuando').val() < now - 7200000) : !data.exists() || data.child('a/uid').val() === auth.uid || data.child('b/uid').val() === auth.uid || data.child('cuando').val() < now - 7200000)",
+        ".validate": "$sala.matches(/^[A-Z0-9]{5,9}$/) && newData.hasChildren(['v', 'semilla', 'cuando', 'a'])",
+        "v": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() < 10000" },
+        "semilla": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 4294967296" },
+        "cuando": { ".validate": "newData.val() === now" },
+        "a": {
+          ".validate": "newData.hasChildren(['uid', 'nombre', 'nivel'])",
+          "uid": { ".validate": "newData.val() === auth.uid" },
+          "nombre": { ".validate": "newData.hasChildren(['0', '1'])", "$i": { ".validate": "$i.matches(/^[01]$/) && newData.isNumber() && newData.val() >= 0 && newData.val() <= 99 && newData.val() % 1 === 0" } },
+          "nivel": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 500" },
+          "$otro": { ".validate": false }
+        },
+        "b": {
+          ".write": "auth != null && !data.exists() && newData.exists() && data.parent().child('a').exists() && data.parent().child('a/uid').val() !== auth.uid",
+          ".validate": "newData.hasChildren(['uid', 'nombre', 'nivel'])",
+          "uid": { ".validate": "newData.val() === auth.uid" },
+          "nombre": { ".validate": "newData.hasChildren(['0', '1'])", "$i": { ".validate": "$i.matches(/^[01]$/) && newData.isNumber() && newData.val() >= 0 && newData.val() <= 99 && newData.val() % 1 === 0" } },
+          "nivel": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 500" },
+          "$otro": { ".validate": false }
+        },
+        "m": {
+          "$j": {
+            "$n": {
+              ".write": "auth != null && newData.exists() && root.child('salas').child($sala).child('b').exists() && (($j === '0' && root.child('salas').child($sala).child('a/uid').val() === auth.uid) || ($j === '1' && root.child('salas').child($sala).child('b/uid').val() === auth.uid))",
+              ".validate": "$n.matches(/^([0-9]|[12][0-9]|3[01])$/) && newData.isString() && newData.val().length < 6000"
+            }
+          }
+        },
+        "ida": {
+          "$j": {
+            ".write": "auth != null && data.parent().parent().child('b').exists() && (($j === '0' && data.parent().parent().child('a/uid').val() === auth.uid) || ($j === '1' && data.parent().parent().child('b/uid').val() === auth.uid))",
+            ".validate": "newData.val() === now"
+          }
+        },
+        "fin": {
+          ".write": "auth != null && !data.exists() && newData.exists() && data.parent().child('b').exists() && (data.parent().child('a/uid').val() === auth.uid || data.parent().child('b/uid').val() === auth.uid)",
+          ".validate": "newData.val() === -1 || newData.val() === 0 || newData.val() === 1"
+        },
+        "$otro": { ".validate": false }
+      }
+    },
+    "espera": {
+      "$version": {
+        ".read": "auth != null",
+        ".write": "auth != null && (!newData.exists() || !data.exists() || data.child('uid').val() === auth.uid || data.child('cuando').val() < now - 40000)",
+        ".validate": "$version.matches(/^v[0-9]{1,4}$/) && newData.hasChildren(['sala', 'uid', 'cuando'])",
+        "sala": { ".validate": "newData.isString() && newData.val().matches(/^[A-Z0-9]{9}$/)" },
+        "uid": { ".validate": "newData.val() === auth.uid" },
+        "cuando": { ".validate": "newData.val() === now" },
+        "$otro": { ".validate": false }
+      }
+    }
+  }
+}

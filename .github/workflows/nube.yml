@@ -1,9 +1,9 @@
-# Prueba las reglas de Firestore contra el emulador cada vez que cambia algo de la nube.
+# Prueba las reglas de Firestore y de Realtime Database contra los emuladores cada vez que cambia algo de la nube.
 name: Reglas de la nube
 
 on:
   push:
-    paths: ['juego/firestore.rules', 'juego/firebase.json', 'juego/src/nube/**', 'juego/pruebas/reglas.test.ts', 'juego/package.json', '.github/workflows/nube.yml']
+    paths: ['juego/firestore.rules', 'juego/database.rules.json', 'juego/firebase.json', 'juego/src/nube/**', 'juego/pruebas/reglas.test.ts', 'juego/package.json', '.github/workflows/nube.yml']
   workflow_dispatch:
 
 permissions:

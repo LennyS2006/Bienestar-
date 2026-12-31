@@ -940,18 +940,19 @@ export class Juego {
   }
 
   /** Lo que da ganar un duelo ahora. Crece con la aldea y con la liga. */
-  premioDuelo(nivel: NivelDuelo, dia: string): { premio: Costo; laureles: number; entero: boolean } {
-    const q = PREMIO_DUELO[nivel], entero = this.duelosConPremio(dia) > 0, n = (180 + 45 * this.nivel) * q.k * (entero ? 1 : 0.3) * (1 + 0.1 * ligaDe(this.e.laureles));
+  premioDuelo(nivel: NivelDuelo, dia: string, enSerio = true): { premio: Costo; laureles: number; entero: boolean } {
+    const q = PREMIO_DUELO[nivel], entero = enSerio && this.duelosConPremio(dia) > 0, n = (180 + 45 * this.nivel) * q.k * (entero ? 1 : 0.3) * (1 + 0.1 * ligaDe(this.e.laureles));
     const premio: Costo = { oro: Math.round(n), comida: Math.round(n), madera: Math.round(n * 0.8), barro: Math.round(n * 0.8) };
     if (this.tinaja >= 2) premio.piedra = Math.round(n * 0.5);
-    const brasa = (entero ? q.brasa : 0) + (this.e.cuenta[`duelo:${nivel}`] ? 0 : q.primera);
+    const brasa = (entero ? q.brasa : 0) + (this.e.cuenta[`duelo:${nivel}`] || !enSerio ? 0 : q.primera);
     if (brasa) premio.brasa = brasa;
     return { premio, laureles: entero ? q.laureles : 1, entero };
   }
 
   /** Termina un duelo de aldeas. Quien pierde después de jugar en serio también se lleva algo. */
   terminarDuelo(r: { gana: boolean; nivel: NivelDuelo; seg: number }, dia: string): Ganado {
-    const q = this.premioDuelo(r.nivel, dia), { k } = PREMIO_DUELO[r.nivel];
+    // si la otra persona se va apenas empieza, no cuenta como un duelo entero
+    const enSerio = r.nivel !== 'linea' || r.seg >= 90, q = this.premioDuelo(r.nivel, dia, enSerio), { k } = PREMIO_DUELO[r.nivel];
     let premio: Costo = {}, laureles = 0, xp = 5, primera = false;
     if (r.gana) {
       ({ premio, laureles } = q);
@@ -960,8 +961,8 @@ export class Juego {
         for (let i = 1; i <= DUELOS_DIA; i++) if (!this.desafiada(`duelo:${i}`, dia)) { this.e.desafios[`duelo:${i}`] = dia; break; }
       }
       xp = Math.round((25 + 5 * this.nivel) * k * (q.entero ? 1 : 0.3));
-      primera = !this.e.cuenta[`duelo:${r.nivel}`];
-      for (const c of ['duelo', `duelo:${r.nivel}`, 'gana']) this.contar(c);
+      primera = enSerio && !this.e.cuenta[`duelo:${r.nivel}`];
+      if (enSerio) for (const c of ['duelo', `duelo:${r.nivel}`, 'gana']) this.contar(c);
     } else if (r.seg >= 180) {
       premio = Object.fromEntries(Object.entries(q.premio).filter(([c]) => c !== 'brasa').map(([c, n]) => [c, Math.round(n * 0.15)]));
       xp = 10 + this.nivel;

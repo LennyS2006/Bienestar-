@@ -14,7 +14,7 @@ export interface Copia { datos: string; rev: number; nivel: number; cuando: numb
 export interface Vecino { uid: string; nombre: NombreAldea; nivel: number; encanto: number; codigo: string; mapa: string }
 export interface Regalo { id: string; nombre: NombreAldea }
 
-const EMULADOR = import.meta.env.VITE_EMULADOR as string | undefined;
+export const EMULADOR = import.meta.env.VITE_EMULADOR as string | undefined;
 const datosProyecto = EMULADOR ? { apiKey: 'demo', projectId: 'demo-barro' } : FIREBASE;
 
 let app: FirebaseApp, auth: Auth, db: Firestore;
@@ -34,6 +34,8 @@ export async function conectar(alCambiar: (u: User | null) => void): Promise<voi
   onAuthStateChanged(auth, alCambiar);
 }
 
+/** La app ya conectada, para lo que se carga después. */
+export const laApp = () => app;
 const yo = () => { if (!auth.currentUser) throw new Error('sin sesión'); return auth.currentUser; };
 export const usuario = () => auth.currentUser;
 export const dia = () => Math.floor(Date.now() / 86400000);

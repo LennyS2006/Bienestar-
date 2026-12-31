@@ -121,7 +121,7 @@ export class Duelo {
   nodos: Nodo[] = [];
   tiros: TiroD[] = [];
   readonly aldeas: [Aldea, Aldea];
-  fin: { gana: Bando | -1; por: 'centro' | 'gente' | 'rendicion' | 'tiempo' | 'abandono' } | null = null;
+  fin: { gana: Bando | -1; por: 'centro' | 'gente' | 'rendicion' | 'tiempo' | 'abandono' | 'desfase' } | null = null;
   /** 1 donde no se puede pasar */
   readonly solido = new Uint8Array(N);
   /** quién ocupa cada casilla: un nodo o un edificio, también las huertas, que sí se pisan */

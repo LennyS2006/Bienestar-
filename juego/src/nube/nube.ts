@@ -6,6 +6,7 @@ import { empacar } from './aldea_publica';
 import { FIREBASE } from './config';
 import { decidir, type Marca } from './decidir';
 import type { Copia, Regalo, Vecino } from './firebase';
+import type { Ficha } from './sala';
 
 export type Situacion = 'apagada' | 'conectando' | 'sin_red' | 'fuera' | 'anonima' | 'cuenta';
 type Fb = typeof import('./firebase');
@@ -29,6 +30,12 @@ const MENSAJES: Record<string, string> = {
   'auth/network-request-failed': 'No hay conexión. Prueba otra vez en un rato.',
   'auth/operation-not-allowed': 'Este acceso todavía no está activado en Firebase.',
   'permission-denied': 'La nube no aceptó los datos. Revisa las reglas de Firestore.',
+  PERMISSION_DENIED: 'La nube no dejó abrir la sala. Revisa las reglas de Realtime Database.',
+  'sala/no_existe': 'No hay ninguna partida esperando con ese código.',
+  'sala/llena': 'Esa partida ya empezó con otra persona.',
+  'sala/propia': 'Ese código es el tuyo: pásaselo a la otra persona.',
+  'sala/version': 'Uno de los dos tiene una versión vieja del juego. Actualícenlo y prueben otra vez.',
+  'sala/sin_red': 'No hay conexión. Prueba otra vez en un rato.',
 };
 const codigo = (e: unknown) => String((e as { code?: string })?.code ?? '');
 export const mensaje = (e: unknown) => MENSAJES[codigo(e)] ?? 'No se pudo conectar. Prueba otra vez en un rato.';
@@ -46,6 +53,7 @@ class Nube {
   private marca: Marca | null = null;
   private cambios = 0;
   private ocupada = 0;
+  private enlace: Promise<void> | null = null;
   private cola: Promise<unknown> = Promise.resolve();
   private aldeaSubida = '';
   private bellas: { t: number; l: Vecino[] } = { t: 0, l: [] };
@@ -53,6 +61,8 @@ class Nube {
   private preguntar: (c: Copia) => Promise<'nube' | 'telefono'> = async () => 'telefono';
 
   get hay(): boolean { return this.situacion !== 'apagada'; }
+  /** ¿Está preparada la nube para jugar contra otra persona? */
+  get haySalas(): boolean { return this.hay && Boolean(FIREBASE.databaseURL || import.meta.env.VITE_EMULADOR); }
   get lista(): boolean { return this.situacion === 'anonima' || this.situacion === 'cuenta'; }
   get codigo(): string | null { return this.uid && this.fb ? this.fb.codigoDe(this.uid) : null; }
 
@@ -83,16 +93,18 @@ class Nube {
 
   private async conectar(): Promise<void> {
     if (this.fb) return;
-    try {
+    try { await this.enlazar(); await this.turno(true); } catch { this.pon('sin_red'); }
+  }
+
+  /** Carga Firebase y recupera la sesión. Si ya se está haciendo, espera lo mismo. */
+  private enlazar(): Promise<void> {
+    return this.enlace ??= (async () => {
       const fb = await import('./firebase');
-      await fb.conectar((u) => { this.uid = u?.uid ?? null; this.correo = u?.email ?? null; this.pon(u ? (u.isAnonymous ? 'anonima' : 'cuenta') : 'fuera'); });
+      const ve = () => { const u = fb.usuario(); this.uid = u?.uid ?? null; this.correo = u?.email ?? null; this.pon(u ? (u.isAnonymous ? 'anonima' : 'cuenta') : 'fuera'); };
+      await fb.conectar(ve);
       this.fb = fb;
-      const u = fb.usuario();
-      this.uid = u?.uid ?? null;
-      this.correo = u?.email ?? null;
-      this.pon(u ? (u.isAnonymous ? 'anonima' : 'cuenta') : 'fuera');
-      await this.turno(true);
-    } catch { this.pon('sin_red'); }
+      ve();
+    })().finally(() => { this.enlace = null; });
   }
 
   private async turno(primera = false): Promise<void> {
@@ -216,6 +228,18 @@ class Nube {
     this.regalos = [];
     this.guardarMarca();
     this.pon('fuera');
+  }
+
+  // ------------------------------------------------------------ duelos en línea
+
+  /** Carga las salas y entra sin pedir cuenta, si todavía no había entrado. */
+  async salas(): Promise<{ sala: typeof import('./sala'); yo: Ficha }> {
+    const sinRed = () => { throw Object.assign(new Error(), { code: 'sala/sin_red' }); };
+    if (!this.fb) await this.enlazar().catch(sinRed);
+    const fb = this.fb!;
+    if (!fb.usuario()) await fb.entrarAnonimo();
+    const sala = await import('./sala').catch(sinRed);
+    return { sala, yo: { uid: fb.usuario()!.uid, nombre: app.juego.e.nombre, nivel: Math.max(1, Math.min(500, app.juego.nivel)) } };
   }
 
   // ------------------------------------------------------------ vecinos

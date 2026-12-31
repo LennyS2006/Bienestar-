@@ -4,10 +4,14 @@
  *
  * No son secretos: viajan dentro de la app. Lo que cuida los datos son las reglas de firestore.rules.
  * Mientras `projectId` esté vacío el juego funciona completo, pero guarda solo en el teléfono.
+ *
+ * `databaseURL` hace falta para los duelos contra otra persona. Aparece después de crear la Realtime Database
+ * y termina en `.firebaseio.com` o en `.firebasedatabase.app`.
  */
 export const FIREBASE = {
   apiKey: '',
   authDomain: '',
+  databaseURL: '',
   projectId: '',
   storageBucket: '',
   messagingSenderId: '',

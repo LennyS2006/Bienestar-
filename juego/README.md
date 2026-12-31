@@ -4,7 +4,7 @@ Un juego original de aldeas, dragones y batallas para teléfonos. Está hecho co
 
 El juego es horizontal. En Android la pantalla queda fija acostada, para cualquiera de los dos lados. En una página web vertical se dibuja girado en un teléfono y con forma horizontal en una computadora.
 
-Se puede jugar entero sin internet y sin Firebase. La nube agrega tres cosas: copia de la partida, cuentas para cambiar de teléfono y visitas entre personas.
+Se puede jugar entero sin internet y sin Firebase. La nube agrega cuatro cosas: copia de la partida, cuentas para cambiar de teléfono, visitas entre personas y duelos en vivo contra otra persona.
 
 ## Qué trae
 
@@ -12,6 +12,7 @@ Se puede jugar entero sin internet y sin Firebase. La nube agrega tres cosas: co
 - **La campaña.** Seis regiones con cuatro batallas y un jefe cada una. Cada batalla es una isla con bosque y caminos: tu gente desembarca en la playa y hay que llevarla hasta la aldea de los Resecos, con guardias y una carreta perdida en el medio. Después sigue la Grieta Honda, que no termina.
 - **Campamentos.** Cada tanto unos Resecos se instalan al lado de la aldea y se llevan una parte de las cosechas, hasta que lleves a tu gente a sacarlos.
 - **Fortalezas.** Doce para tomar. Tú eliges quién baja, dónde y cuándo.
+- **Duelos.** Una partida de estrategia en tiempo real, uno contra uno. Las dos aldeas empiezan iguales en una isla simétrica y tú decides qué hace cada aldeano: recoger frutas, talar, picar piedra, sacar oro o levantar edificios. La Gran Tinaja tiene una sola mejora, que abre el castillo. Gana quien derribe la Gran Tinaja de la otra aldea, y se lleva premios para la suya. Se juega contra la máquina, con tres rivales, o contra otra persona al azar o invitada con un código.
 - **Desafíos amistosos.** Contra las aldeas de otras personas o tres rivales nuevos cada día, con seis ligas. Nadie pierde nada de lo que construyó.
 - **Dragones.** Once especies. Cinco solo nacen al juntar dos adultos en el Nidal.
 - **Héroes.** Cuatro, cada uno con su poder.
@@ -33,11 +34,14 @@ Funciona desde Android 8. Si Android dice que la app «no se instaló», borra l
 2. **Authentication → Método de acceso:** activa **Anónimo** y **Correo electrónico/contraseña**.
 3. **Firestore Database → Crear base de datos:** elige la región más cercana a quienes van a jugar, porque no se puede cambiar después. Empieza en modo de producción.
 4. **Firestore Database → Reglas:** borra lo que haya, pega el contenido de [`firestore.rules`](firestore.rules) y publica. Sin este paso el juego no puede guardar.
-5. **Configuración del proyecto → Tus apps:** agrega una app **web** (también para Android: el juego usa esa conexión) y copia los datos de `firebaseConfig` en [`src/nube/config.ts`](src/nube/config.ts).
+5. **Realtime Database → Crear base de datos:** es otra base, para los duelos entre dos personas. Elige la región y empieza en modo bloqueado. En su pestaña **Reglas** borra lo que haya, pega el contenido de [`database.rules.json`](database.rules.json) y publica.
+6. **Configuración del proyecto → Tus apps:** agrega una app **web** (también para Android: el juego usa esa conexión) y copia los datos de `firebaseConfig` en [`src/nube/config.ts`](src/nube/config.ts). Tiene que estar `databaseURL`; si falta, recarga esa página después del paso 5.
 
 Esos datos no son secretos, porque viajan dentro de la app. Lo que protege las partidas son las reglas. Lo que nunca debe subirse es una clave de cuenta de servicio (un JSON con `private_key`); este juego no la necesita.
 
 **Cuánto alcanza gratis.** Firestore regala 20 000 escrituras y 50 000 lecturas por día ([precios](https://firebase.google.com/pricing)). El juego copia la partida cada dos minutos y solo si cambió, así que son unas 60 escrituras por hora de juego de cada persona. Si se acaba la cuota, el juego sigue andando y guarda en el teléfono.
+
+Realtime Database regala [100 teléfonos conectados a la vez y 10 GB de bajada por mes](https://firebase.google.com/docs/database/usage/limits). El juego se conecta solo mientras alguien busca rival o juega un duelo, así que alcanza para unas 50 partidas al mismo tiempo. Una partida de 15 minutos gasta alrededor de 1 MB entre los dos teléfonos.
 
 ## Qué se guarda y dónde
 
@@ -47,6 +51,7 @@ Esos datos no son secretos, porque viajan dentro de la app. Lo que protege las p
 | `partidas/{uid}` | Copia de la partida, con un número que sube de a uno | Solo su dueño |
 | `aldeas/{uid}` | Nombre, nivel, encanto y la forma de la aldea | Quien tenga sesión |
 | `aldeas/{uid}/regalos` | Un regalo por vecino y por día | El dueño de la aldea |
+| `salas/{código}`, en Realtime Database | Un duelo en juego: los nombres, los niveles y las últimas órdenes | Quienes lo juegan. Se borra al terminar |
 
 Los nombres de las aldeas se eligen de una lista, así nadie puede escribir insultos ni datos personales. Desde **Ajustes** se puede borrar la cuenta con todo lo que guarda.
 
@@ -59,7 +64,7 @@ cd juego
 npm install
 npm run dev         # abre el juego en el navegador
 npm test            # reglas del juego, batallas, música y formato de la nube
-npm run reglas      # prueba las reglas de Firestore en el emulador (necesita Java 21)
+npm run reglas      # prueba las reglas de las dos bases en los emuladores de Firebase (necesita Java 21)
 npm run balance     # simula cientos de batallas y muestra qué ejército gana cada misión
 npm run balance 8 crater    # solo una región, 8 veces cada batalla; «fuerte» mide las fortalezas y «campamento», los campamentos
 npm run android     # pasa el juego al proyecto de Android
@@ -69,9 +74,11 @@ Después de `npm run android`, abre `juego/android` con Android Studio para prob
 
 Cuando cambia la parte de Android, GitHub instala la app en teléfonos emulados y la usa: toca los botones, revisa que siga horizontal aunque se gire el teléfono, pelea contra un campamento, la cierra, la vuelve a abrir y recupera una aldea desde la nube. Lo hace [`pruebas/android/probar.mjs`](pruebas/android/probar.mjs), que también sirve con un teléfono conectado por cable.
 
+**Si cambias un duelo** (los números de `src/datos/duelo.json` o las reglas de `src/nucleo/duelo.ts`), una prueba va a fallar para recordarte que subas `VERSION_D`. En línea, cada teléfono juega la partida entera y solo se mandan las órdenes: dos versiones distintas verían partidas distintas, y por eso no se mezclan.
+
 | Carpeta | Contenido |
 | --- | --- |
-| `src/nucleo` | Las reglas, sin pantalla: aldea, economía, dragones y batallas |
+| `src/nucleo` | Las reglas, sin pantalla: aldea, economía, dragones, batallas y duelos |
 | `src/datos` | Edificios, tropas, misiones, fortalezas, encargos, logros, nombres y música. Aquí se cambian precios, tiempos y textos |
 | `src/escena` | Lo que dibuja Phaser: la aldea, el campo de batalla, los asaltos, el cielo y el agua |
 | `src/interfaz` | Menús, paneles y ventanas |
@@ -118,7 +125,7 @@ Antes de enviarlo, ten en cuenta:
 ## Límites de esta versión
 
 - El progreso se calcula en el teléfono. Las reglas impiden tocar partidas ajenas, pero alguien con conocimientos podría hacer trampa en la suya. Antes de agregar compras o competencias con premios, esos cálculos tienen que pasar a un servidor.
-- Las visitas y los desafíos no son en vivo: se usa la última copia de la aldea del vecino, y a él no le pasa nada.
+- Las visitas y los desafíos no son en vivo: se usa la última copia de la aldea del vecino, y a él no le pasa nada. Los duelos sí son en vivo: los dos tienen que estar conectados, y a quien se va o se queda sin conexión 40 segundos se le da por perdido.
 - No hay compras ni anuncios.
 
 ## Licencias

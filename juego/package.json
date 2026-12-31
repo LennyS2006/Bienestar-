@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -p . && vite build",
     "test": "vitest run",
-    "reglas": "npx --yes firebase-tools@15 emulators:exec --only firestore --project demo-barro \"vitest run pruebas/reglas.test.ts\"",
+    "reglas": "npx --yes firebase-tools@15 emulators:exec --only firestore,database --project demo-barro \"vitest run pruebas/reglas.test.ts\"",
     "balance": "node herramientas/correr.mjs ./herramientas/balance.ts",
     "android": "npm run build && cap sync android"
   },

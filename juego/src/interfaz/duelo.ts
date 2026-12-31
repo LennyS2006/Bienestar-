@@ -5,8 +5,11 @@ import type { EscenaDuelo } from '../escena/duelo';
 import { soltarHojas } from '../escena/hojas';
 import { del, desvestir, vestir } from '../escena/tinte';
 import { Duelo, type Bando, type Edificio, type SucesoD, type Unidad } from '../nucleo/duelo';
+import { PartidaLinea } from '../nucleo/duelo_linea';
 import { PartidaSola, type Conductor } from '../nucleo/duelo_partida';
 import { DUELOS_DIA, type NivelDuelo } from '../nucleo/juego';
+import { nombreAldea } from '../datos/nombres';
+import type { Sala } from '../nube/sala';
 import { laureles } from './comun';
 import { boton, dib, h, hoy, precio, retrato } from './dom';
 import type { Interfaz } from './interfaz';
@@ -78,6 +81,16 @@ export class DueloUI {
   contraMaquina(nivel: NivelRival): Promise<void> {
     const ganados = app.juego.medida('duelo'), yo: Bando = ganados && Math.random() < 0.5 ? 1 : 0;
     return this.empezar(CONTRARIOS[nivel], () => new PartidaSola(new Duelo(Date.now() >>> 0), yo, nivel));
+  }
+
+  /** Un duelo contra otra persona, que ya entró a la misma sala. */
+  async contraPersona(s: Sala): Promise<void> {
+    await this.empezar({ nombre: nombreAldea(s.otro.nombre), retrato: 'espadachina', nivel: 'linea' }, () => {
+      const c = new PartidaLinea(new Duelo(s.semilla), s.yo, s.canal);
+      c.alFallar = (no) => this.ui.aviso(no, 'mal');
+      return c;
+    });
+    if (!(this.c instanceof PartidaLinea)) s.canal.cerrar();
   }
 
   async empezar(con: Contrario, hace: () => Conductor): Promise<void> {
@@ -387,10 +400,10 @@ export class DueloUI {
     const q = j.terminarDuelo({ gana, nivel: this.con.nivel, seg: d.t }, hoy()), quedan = j.duelosConPremio(hoy()), sube = ligaDe(j.e.laureles) > liga;
     this.barra?.remove();
     this.barra = null;
-    const que = f.por === 'centro' ? (gana ? `Cayó la Gran Tinaja de ${r}.` : 'Cayó tu Gran Tinaja.') : f.por === 'gente' ? (gana ? `${r} se quedó sin gente.` : 'Te quedaste sin gente.') : f.por === 'rendicion' ? (gana ? `${r} se rindió.` : 'Te rendiste. Otra vez será.') : f.por === 'abandono' ? (gana ? `${r} se fue de la partida.` : 'Se cortó la partida.') : `Se acabó el tiempo y se contaron los puntos: ${d.puntos(yo)} a ${d.puntos(otro)}.`;
+    const que = f.por === 'centro' ? (gana ? `Cayó la Gran Tinaja de ${r}.` : 'Cayó tu Gran Tinaja.') : f.por === 'gente' ? (gana ? `${r} se quedó sin gente.` : 'Te quedaste sin gente.') : f.por === 'rendicion' ? (gana ? `${r} se rindió.` : 'Te rendiste. Otra vez será.') : f.por === 'abandono' ? (gana ? `${r} se fue de la partida.` : empate ? `${r} no llegó a entrar.` : 'Se cortó tu conexión y la partida siguió sin ti.') : f.por === 'desfase' ? 'Los dos teléfonos dejaron de coincidir. No gana nadie.' : `Se acabó el tiempo y se contaron los puntos: ${d.puntos(yo)} a ${d.puntos(otro)}.`;
     const suma = (b: Bando) => RECURSOS_D.reduce((s, k) => s + d.aldeas[b].cuenta.junto[k], 0), fila = (t: string, a: number, b: number) => h('tr', null, h('td', { class: a >= b ? 'mejor' : '' }, String(Math.round(a))), h('th', { scope: 'row' }, t), h('td', { class: b >= a ? 'mejor' : '' }, String(Math.round(b))));
     const A = d.aldeas[yo].cuenta, B = d.aldeas[otro].cuenta, premio = Object.keys(q.premio).length > 0 || Boolean(q.laureles);
-    const n = await this.ui.ventana(gana ? '¡Ganaste el duelo!' : empate ? '¡Empate!' : `Ganó ${r}`, [
+    const n = await this.ui.ventana(gana ? '¡Ganaste el duelo!' : empate ? (f.por === 'tiempo' ? '¡Empate!' : 'Partida anulada') : `Ganó ${r}`, [
       h('div', { class: 'd-fin' }, h('div', null, h('p', null, que),
       premio ? h('div', { class: 'botin' }, Object.keys(q.premio).length > 0 && precio(q.premio, true, 30), q.laureles ? laureles(q.laureles, 30) : null) : '',
       sube ? h('p', { class: 'liga-nueva' }, dib('i_laurel', 30), `¡Subiste a la liga ${LIGAS[ligaDe(j.e.laureles)].nombre}!`) : '',

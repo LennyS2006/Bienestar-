@@ -571,7 +571,7 @@ input[type=text], input[type=email], input[type=password] { width: 100%; min-wid
 .d-guia b { flex: none; font: 700 14px Grandstander; color: var(--barro); }
 .d-guia i { flex: none; font: 700 22px/1 Grandstander; color: var(--tinta-2); }
 .d-guia.nueva { animation: cae .3s cubic-bezier(.2, .9, .3, 1.3); }
-.duelo.esperando::after { content: attr(data-espera); position: absolute; left: 50%; top: 40%; transform: translateX(-50%); padding: 10px 20px; border-radius: 16px; background: var(--noche); color: #fff; font: 700 18px Grandstander; }
+.duelo.esperando::after { content: attr(data-espera); position: absolute; left: 50%; top: 40%; transform: translateX(-50%); width: max-content; max-width: 86%; text-align: center; padding: 10px 20px; border-radius: 16px; background: var(--noche); color: #fff; font: 700 18px Grandstander; }
 .d-fin { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 26px; }
 .d-fin > div { flex: 1 1 230px; display: grid; gap: 9px; justify-items: center; }
 .d-tabla { border-collapse: collapse; font-size: 14px; }
@@ -595,18 +595,46 @@ input[type=text], input[type=email], input[type=password] { width: 100%; min-wid
 .contrario .fama { white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px 0; border-radius: 9px; font: 700 12.5px/17px Grandstander; color: #fff; background: #4f8a3a; }
 .contrario.normal .fama { background: var(--mostaza-hondo); }
 .contrario.dificil .fama { background: var(--rojo); }
+/* jugar un duelo con otra persona */
+.duelo-cabeza > .medio { flex: 1; }
+.duelo-cabeza > .boton { flex: none; max-width: 142px; line-height: 1.05; text-wrap: balance; }
+.duelo-cabeza .junto { gap: 2px 12px; }
+.duelo-cabeza .par { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.en-linea { width: min(100%, 620px); }
+.en-linea > p { max-width: 46ch; }
+.en-linea .premio-linea { max-width: none; justify-content: center; gap: 4px 9px; font-weight: 600; }
+.opciones { justify-self: stretch; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.opcion { display: grid; justify-items: center; align-content: center; gap: 4px; padding: 10px 8px; border: 0; border-radius: 17px; background: #fffaf0; box-shadow: 0 3px 0 var(--crema-3); color: var(--tinta); text-align: center; }
+.opcion strong { font: 700 17px/1.1 Grandstander; color: var(--barro); }
+.opcion small { font-size: 13px; line-height: 1.2; color: var(--tinta-2); }
+form.opcion { gap: 8px; }
+.opcion input { width: 100%; max-width: 150px; height: 42px; padding: 3px 6px 0; border: 2px solid var(--crema-3); border-radius: 12px; background: #fff; color: var(--tinta); font: 700 21px/1 Grandstander; letter-spacing: 3px; text-align: center; text-transform: uppercase; }
+.opcion input::placeholder { letter-spacing: 0; font-size: 16px; text-transform: none; color: var(--tinta-2); opacity: .8; }
+.codigo-sala { display: flex; justify-content: center; gap: 7px; }
+.codigo-sala span { width: 46px; padding: 9px 0 3px; border-radius: 12px; background: #fffaf0; box-shadow: 0 3px 0 var(--crema-3); font: 700 34px/1 Grandstander; color: var(--barro); text-align: center; }
+.rueda { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.rueda i { width: 24px; height: 24px; border-radius: 50%; border: 4px solid var(--crema-3); border-top-color: var(--verde); animation: rueda 1s linear infinite; }
+.rueda .va { min-width: 44px; padding-top: 3px; font: 700 18px/1 Grandstander; font-variant-numeric: tabular-nums; }
+@keyframes rueda { to { transform: rotate(1turn); } }
+.en-linea .lento { display: none; }
+.en-linea.tarda .lento { display: block; }
 @media (max-width: 700px) {
   .d-rec .ficha-rec { padding: 0 5px 0 2px; }
   .duelo .marcador { padding: 3px 8px; gap: 7px; }
   .duelo .planito { width: 112px; height: 56px; }
   .d-quien > div { width: 84px; }
   .d-orden { min-width: 54px; padding-inline: 3px; }
+  .duelo-cabeza > .dib { display: none; }
 }
 @media (max-height: 430px), (orientation: portrait) and (pointer: coarse) and (max-width: 430px) {
   .contrario small, .duelo-cabeza small { display: none; }
   .duelo-cabeza { padding-block: 0; }
-  .duelo-cabeza > .dib { transform: scale(.76); margin: -9px 0; }
+  .duelo-cabeza > .dib { transform: scale(.76); margin: -9px -10px; }
+  .duelo-cabeza strong { display: none; }
   .contrario { padding-top: 6px; gap: 3px; }
   .d-lado { gap: 5px; }
   .d-rapido { height: 48px; }
+  .en-linea { gap: 9px; }
+  .opcion { padding: 7px 8px; }
+  .codigo-sala span { padding: 7px 0 1px; font-size: 30px; }
 }

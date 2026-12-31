@@ -9,6 +9,7 @@ import { laureles, pestanas } from './comun';
 import { boton, cuenta, dib, estrellas, h, hoy, precio, retrato } from './dom';
 import { CONTRARIOS } from './duelo';
 import type { Interfaz, Panel } from './interfaz';
+import { enLinea } from './linea';
 
 type Vista = 'grietas' | 'fortalezas' | 'duelo';
 let vista: Vista = 'grietas';
@@ -73,7 +74,7 @@ function duelos(ui: Interfaz): HTMLElement[] {
   const j = app.juego, quedan = j.duelosConPremio(hoy()), ganados = j.medida('duelo');
   return [
     h('section', { class: 'duelo-cabeza' }, dib('castillo', 66, 86), h('div', { class: 'medio' }, h('strong', null, 'Duelo de aldeas'), h('small', null, 'Las dos empiezan iguales. Junta, construye y derriba la Gran Tinaja del rival.'),
-      h('span', { class: 'junto' }, dib('i_trofeo', 20), h('b', null, `${ganados} ${ganados === 1 ? 'ganado' : 'ganados'}`), dib('i_cofre', 20), h('b', null, quedan ? `${quedan} de ${DUELOS_DIA} premios enteros hoy` : 'Premios enteros de hoy cobrados')))),
+      h('span', { class: 'junto' }, h('span', { class: 'par' }, dib('i_trofeo', 20), h('b', null, `${ganados} ${ganados === 1 ? 'ganado' : 'ganados'}`)), h('span', { class: 'par' }, dib('i_cofre', 20), h('b', null, quedan ? `${quedan} de ${DUELOS_DIA} premios hoy` : 'Premios de hoy cobrados')))), boton('Contra otra persona', () => enLinea(ui), { clase: 'verde' })),
     h('div', { class: 'contrarios' }, (Object.keys(CONTRARIOS) as NivelRival[]).map((n) => {
       const c = CONTRARIOS[n], q = j.premioDuelo(n, hoy()), veces = j.medida(`duelo:${n}`);
       return h('article', { class: `contrario ${n}` }, h('header', null, retrato(c.retrato, 50), h('div', null, h('strong', null, c.nombre), h('i', { class: 'fama' }, veces ? `${c.fama} · ${veces}` : c.fama, veces > 0 && dib('i_trofeo', 14)))), h('small', null, c.texto),

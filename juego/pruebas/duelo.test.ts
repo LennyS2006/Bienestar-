@@ -266,6 +266,17 @@ describe('los premios para la aldea', () => {
     expect(j.duelosConPremio(HOY)).toBe(DUELOS_DIA);
     expect(j.medida('duelo')).toBe(0);
   });
+
+  it('si la otra persona se va apenas empieza, el premio es chico y no gasta los de verdad', () => {
+    const j = juego(), entero = j.premioDuelo('linea', HOY);
+    const g = j.terminarDuelo({ gana: true, nivel: 'linea', seg: 30 }, HOY);
+    expect(g.premio.oro!).toBeLessThan(entero.premio.oro! * 0.6);
+    expect(g.premio.brasa).toBeUndefined();
+    expect([j.duelosConPremio(HOY), j.medida('duelo')]).toEqual([DUELOS_DIA, 0]);
+    expect(j.premioDuelo('linea', HOY).premio.brasa).toBe(entero.premio.brasa);
+    j.terminarDuelo({ gana: true, nivel: 'linea', seg: 300 }, HOY);
+    expect([j.duelosConPremio(HOY), j.medida('duelo'), j.medida('duelo:linea')]).toEqual([DUELOS_DIA - 1, 1, 1]);
+  });
 });
 
 it('hay de todo para juntar en la isla', () => {

@@ -144,6 +144,35 @@ async function probarCampamento() {
   v.cierra();
 }
 
+/** Un duelo contra la máquina, con el dedo: manda a un aldeano por frutas, entrena otro, levanta una casa y se rinde. */
+async function probarDuelo() {
+  const v = await entrar(), ficha = (r, que) => `(document.querySelector('.duelo [data-r=${r}] ${que}')?.textContent ?? '')`;
+  if (!(await listo(v))) throw new Error('el juego no terminó de cargar');
+  await espera(2500); await calla(v);
+  paso('se llega al duelo desde el mapa', (await toca(v, '[data-id=mapa]')) && (await hasta(v, hay('.hoja .pestanas'), 15)) && (await toca(v, '.hoja .pestanas button:nth-child(3)')) && (await hasta(v, hay('.contrario.facil .boton'), 15)));
+  await espera(1200); await foto('duelos');
+  await toca(v, '.contrario.facil .boton');
+  paso('el duelo empieza', await hasta(v, `${hay('.hud-batalla.duelo')} && !${hay('.cortina')}`, 60)); await espera(1500); await foto('consejos'); await calla(v);
+  console.log('  cuadros por segundo:', await cuadros(v));
+  const tareas = await v.mira(ficha('comida', '.d-n'));
+  await toca(v, '.duelo [data-id=libres]');
+  paso('se le puede decir a un aldeano que recoja frutas', (await hasta(v, hay('.duelo [data-id=r-comida]'), 15)) && (await toca(v, '.duelo [data-id=r-comida]')) && (await hasta(v, `Number(${ficha('comida', '.d-n')}) > ${Number(tareas)}`, 15)));
+  await toca(v, '.duelo [data-id=aldea]');
+  paso('la Gran Tinaja entrena un aldeano', (await hasta(v, hay('.duelo [data-id=u-aldeano]'), 15)) && (await toca(v, '.duelo [data-id=u-aldeano]')) && (await hasta(v, `parseInt(${ficha('gente', 'b')}) === 5`, 90)), await v.mira(ficha('gente', 'b')));
+  await foto('entrena');
+  await toca(v, '.duelo [data-id=libres]'); await hasta(v, hay('.duelo [data-id=construir]'), 15); await toca(v, '.duelo [data-id=construir]'); await hasta(v, hay('.duelo [data-id=e-casa]'), 15); await toca(v, '.duelo [data-id=e-casa]');
+  await hasta(v, hay('.d-mando .verde'), 15); await espera(1500); await foto('lugar'); await toca(v, '.d-mando .verde');
+  paso('un aldeano levanta una casa', await hasta(v, `Number(${ficha('gente', 'b')}.split('/')[1]) > 10`, 120), await v.mira(ficha('gente', 'b')));
+  await foto('casa'); console.log('  cuadros por segundo más tarde:', await cuadros(v));
+  sh('input keyevent 4');
+  paso('el botón atrás abre la pausa', await hasta(v, hay('.ventana .boton.claro'), 15)); await espera(700); await foto('pausa');
+  await toca(v, '.ventana .boton.claro');
+  paso('al rendirse se ve cómo terminó', await hasta(v, hay('.ventana .d-fin'), 30)); await espera(1200); await foto('resultado');
+  await toca(v, '.ventana .boton.verde');
+  paso('vuelve a la aldea', await hasta(v, `${hay('[data-id=construir]')} && !${hay('.duelo, .cortina, .velo')}`, 30)); await espera(1500); await foto('final');
+  v.cierra();
+}
+
 /** Cuenta, copia y recuperación de la aldea desde la app. */
 async function probarNube() {
   const correo = 'prueba@example.com', clave = 'barro-de-prueba';
@@ -208,6 +237,8 @@ try {
     await probarNube();
   } else if (modo === 'campo') {
     await probarCampamento();
+  } else if (modo === 'duelo') {
+    await probarDuelo();
   } else {
     let v = await entrar();
     if (modo === 'viejo') {
