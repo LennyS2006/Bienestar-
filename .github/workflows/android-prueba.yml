@@ -42,7 +42,10 @@ jobs:
           java-version: 21
           cache: gradle
       - run: npm ci
+      # apunta a un Firebase que no está, como un teléfono sin señal: las pruebas no dejan cuentas en el proyecto de verdad
       - run: npm run android
+        env:
+          VITE_EMULADOR: 127.0.0.1
       # una llave que solo existe durante esta prueba, para armar también la versión de tienda
       - run: |
           clave=$(openssl rand -hex 16)

@@ -9,11 +9,11 @@
  * y termina en `.firebaseio.com` o en `.firebasedatabase.app`.
  */
 export const FIREBASE = {
-  apiKey: '',
-  authDomain: '',
-  databaseURL: '',
-  projectId: '',
-  storageBucket: '',
-  messagingSenderId: '',
-  appId: '',
+  apiKey: 'AIzaSyDspWbrJddFH0nosD7cr4Cloe-LASdDDnY',
+  authDomain: 'barro-ffd12.firebaseapp.com',
+  databaseURL: 'https://barro-ffd12-default-rtdb.firebaseio.com',
+  projectId: 'barro-ffd12',
+  storageBucket: 'barro-ffd12.firebasestorage.app',
+  messagingSenderId: '422837362689',
+  appId: '1:422837362689:web:cb462fdbd15bc021c96000',
 };
