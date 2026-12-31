@@ -655,14 +655,16 @@ describe('quien ya está parado al lado', () => {
 
   it('si lo empujan contra un rincón, da la vuelta', () => {
     const d = new Duelo(11), [u] = aldeanos(d, 0), n = EDIFICIOS_D.casa.lado, c = d.centro(0)!;
+    // tres casas que cierran la punta de una casilla, y del otro lado el lugar adonde va
+    const casas = (x: number, y: number) => [[x + 1, y + 1 - n], [x + 1 - n, y + 1], [x + 1, y + 1]];
     let q: [number, number] | null = null;
-    for (let y = c.y0 - 12; y < c.y0 + 14 && !q; y++) for (let x = c.x0 - 12; x < c.x0 + 14 && !q; x++) if (x > n && y > n && d.cabe(0, 'casa', x + 1, y + 1 - n) && d.cabe(0, 'casa', x + 1 - n, y + 1) && libre(d, u, [x + 0.5, y + 0.5]) && libre(d, u, [x + 1.5, y + 1.5])) q = [x, y];
-    const [x, y] = q!;
-    listo(d, 0, 'casa', x + 1, y + 1 - n); listo(d, 0, 'casa', x + 1 - n, y + 1);
+    for (let y = c.y0 - 12; y < c.y0 + 14 && !q; y++) for (let x = c.x0 - 12; x < c.x0 + 14 && !q; x++) if (x > n && y > n && casas(x, y).every(([a, b]) => d.cabe(0, 'casa', a, b)) && libre(d, u, [x + 0.5, y + 0.5]) && libre(d, u, [x + n + 1.5, y + n + 1.5])) q = [x, y];
+    const [x, y] = q!, k = n + 1.5;
+    for (const [a, b] of casas(x, y)) listo(d, 0, 'casa', a, b);
     para(u, [x + 0.97, y + 0.97]);
-    u.tarea = { h: 'ir', x: x + 1.5, y: y + 1.5 }; u.via = [[x + 1.5, y + 1.5]]; u.iv = 0;
-    pasos(d, 15);
-    expect(lejosDe(u, x + 1.5, y + 1.5)).toBeLessThan(0.3);
+    u.tarea = { h: 'ir', x: x + k, y: y + k }; u.via = [[x + k, y + k]]; u.iv = 0;
+    pasos(d, 20);
+    expect(lejosDe(u, x + k, y + k)).toBeLessThan(0.3);
   });
 
   it.each(['lancero', 'jinete'] as UnidadId[])('%s: le pega a un edificio desde cualquier punta de la casilla', (t) => {
