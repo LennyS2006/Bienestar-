@@ -27,7 +27,7 @@ export interface Canal {
   /** Empieza a escuchar. También entrega lo que haya llegado antes. */
   escucha(alLlegar: (texto: string) => void, alCerrar: (gana: Bando | -1) => void): void;
   envia(n: number, texto: string): void;
-  /** Le deja dicho al otro cómo terminó, cuando no terminó jugando. Con −1, que se anuló. */
+  /** Le deja dicho al otro cómo terminó, cuando no terminó jugando. Con −1, que se anuló o que no llegó a empezar. */
   avisa(gana: Bando | -1): void;
   /** Se va de la sala. Si la partida ya terminó, deja dicho cómo, por si el otro se cortó justo en ese momento. */
   cerrar(gana?: Bando | -1): void;
@@ -94,7 +94,7 @@ export class PartidaLinea implements Conductor {
   private cambio = 0;
 
   constructor(readonly d: Duelo, readonly yo: Bando, private readonly canal: Canal) {
-    canal.escucha((t) => this.llega(t), (gana) => { if (!d.fin) d.termina(gana, gana < 0 ? 'desfase' : 'abandono'); });
+    canal.escucha((t) => this.llega(t), (gana) => { if (!d.fin) d.termina(gana, gana < 0 && this.llego ? 'desfase' : 'abandono'); });
   }
 
   private get rival(): Bando { return this.yo ? 0 : 1; }

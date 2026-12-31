@@ -72,7 +72,7 @@ npm run android     # pasa el juego al proyecto de Android
 
 Después de `npm run android`, abre `juego/android` con Android Studio para probarlo en un teléfono conectado.
 
-Cuando cambia la parte de Android, GitHub instala la app en teléfonos emulados y la usa: toca los botones, revisa que siga horizontal aunque se gire el teléfono, pelea contra un campamento, la cierra, la vuelve a abrir y recupera una aldea desde la nube. Lo hace [`pruebas/android/probar.mjs`](pruebas/android/probar.mjs), que también sirve con un teléfono conectado por cable.
+Cuando cambia la parte de Android, GitHub instala la app en teléfonos emulados y la usa: toca los botones, revisa que siga horizontal aunque se gire el teléfono, pelea contra un campamento, juega un duelo contra la máquina, la cierra, la vuelve a abrir y recupera una aldea desde la nube. Lo hace [`pruebas/android/probar.mjs`](pruebas/android/probar.mjs), que también sirve con un teléfono conectado por cable.
 
 **Si cambias un duelo** (los números de `src/datos/duelo.json` o las reglas de `src/nucleo/duelo.ts`), una prueba va a fallar para recordarte que subas `VERSION_D`. En línea, cada teléfono juega la partida entera y solo se mandan las órdenes: dos versiones distintas verían partidas distintas, y por eso no se mezclan.
 

@@ -137,6 +137,13 @@ describe('el duelo entre dos teléfonos', () => {
     expect(l[0].d.fin).toEqual({ gana: -1, por: 'abandono' });
   });
 
+  it('si el otro se arrepiente justo cuando uno entra, nadie pierde', () => {
+    const red = new Red(60, 30), { l, corre } = dos(red, 9, { tarde: 1e9 });
+    corre(4);
+    red.oyen[0].cierra?.(-1);
+    expect(l[0].d.fin).toEqual({ gana: -1, por: 'abandono' });
+  });
+
   it('rendirse termina en los dos, también si el otro no contesta', () => {
     const red = new Red(60, 30), { l, corre } = dos(red, 9, { manos: [null, null] });
     corre(10);

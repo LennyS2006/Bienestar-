@@ -61,12 +61,12 @@ function deFicha(v: unknown): Ficha | null {
 
 function canal(id: string, yo: Bando): Canal {
   const base = `salas/${id}`, rival: Bando = yo ? 0 : 1, bajas: Unsubscribe[] = [], ida = en(`${base}/ida/${yo}`);
-  let conectado = true, otro = true, cerrado = false, dicho = false;
+  let conectado = true, otro = true, cerrado = false, dicho = false, vino = false;
   return {
     get conectado() { return conectado; },
     get otro() { return otro; },
     escucha(alLlegar, alCerrar) {
-      const suyos = en(`${base}/m/${rival}`), llega = (s: { val(): unknown }) => { const v = s.val(); if (typeof v === 'string') alLlegar(v); };
+      const suyos = en(`${base}/m/${rival}`), llega = (s: { val(): unknown }) => { const v = s.val(); if (typeof v === 'string') { vino = true; alLlegar(v); } };
       bajas.push(onChildAdded(suyos, llega, nada), onChildChanged(suyos, llega, nada));
       bajas.push(onValue(en('.info/connected'), (s) => {
         conectado = s.val() === true;
@@ -75,9 +75,9 @@ function canal(id: string, yo: Bando): Canal {
       }));
       bajas.push(onValue(en(`${base}/ida/${rival}`), (s) => { otro = !s.exists(); }, nada));
       bajas.push(onValue(en(`${base}/fin`), (s) => { const v = s.val(); if (v !== -1 && v !== 0 && v !== 1) return; dicho = true; alCerrar(v); }, nada));
-      // si la sala ya no está, el otro terminó mientras este teléfono no miraba
+      // si la sala ya no está, el otro terminó mientras este teléfono no miraba. Si nunca mandó nada, se arrepintió antes de empezar
       let hubo = false;
-      bajas.push(onValue(en(`${base}/a/uid`), (s) => { if (s.exists()) hubo = true; else if (hubo) alCerrar(rival); }, nada));
+      bajas.push(onValue(en(`${base}/a/uid`), (s) => { if (s.exists()) hubo = true; else if (hubo) alCerrar(vino ? rival : -1); }, nada));
     },
     envia(n, texto) { void set(en(`${base}/m/${yo}/${n % RUEDA}`), texto).catch(nada); },
     avisa(gana) { dicho = true; void set(en(`${base}/fin`), gana).catch(nada); },
@@ -88,7 +88,8 @@ function canal(id: string, yo: Bando): Canal {
       for (const b of bajas) b();
       void onDisconnect(ida).cancel().catch(nada);
       void set(ida, serverTimestamp()).catch(nada);
-      // el otro puede venir un poco atrás: se le deja tiempo para leer lo último
+      // el otro puede venir un poco atrás: se le deja tiempo para leer lo último. Si antes se cierra la app, la borra la base
+      void onDisconnect(en(base)).remove().catch(nada);
       setTimeout(() => { void remove(en(base)).catch(nada).finally(soltar); }, 9000);
     },
   };

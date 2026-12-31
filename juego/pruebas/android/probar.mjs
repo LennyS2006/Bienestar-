@@ -1,10 +1,11 @@
 /**
  * Instala el APK en un Android conectado (o emulado), lo abre y lo usa como lo usaría una persona.
  *
- *   node pruebas/android/probar.mjs RUTA.apk [completa|campo|portada|viejo|nube]
+ *   node pruebas/android/probar.mjs RUTA.apk [completa|campo|duelo|portada|viejo|nube]
  *
  * completa  versión de prueba: entra al WebView y revisa el juego por dentro
  * campo     abre una partida de la versión anterior, espera el campamento, lleva a la tropa y pelea, todo tocando
+ * duelo     juega un duelo contra la máquina: manda aldeanos, levanta una casa y se rinde
  * portada   versión para la tienda, que no deja entrar: solo mira que abra y que no falle
  * viejo     teléfono con un WebView demasiado antiguo: tiene que explicar cómo actualizarlo
  * nube      versión armada con VITE_EMULADOR=127.0.0.1: cuenta y copia contra el emulador de Firebase de esta máquina
@@ -87,7 +88,7 @@ function abre() {
 }
 const alFrente = () => sh('dumpsys activity activities').split('\n').some((l) => /(m|top)ResumedActivity/.test(l) && l.includes(APP));
 const partida = (v) => v.mira(`Capacitor.nativePromise('Preferences', 'get', { key: 'barro-y-brasa' }).then((r) => r.value ? JSON.parse(r.value) : null)`);
-async function listo(v, s = 60) { for (let i = 0; i < s * 2; i++) { if (await v.mira(`!document.getElementById('carga')`)) return true; await espera(500); } return false; }
+async function listo(v, s = 120) { for (let i = 0; i < s * 2; i++) { if (await v.mira(`!document.getElementById('carga')`)) return true; await espera(500); } return false; }
 /** Toca con el dedo el centro de un elemento de la página. Con un WebView viejo la página no llega al borde: la franja de la cámara queda afuera, a la izquierda. */
 async function toca(v, sel) {
   const q = await v.mira(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const r = e.getBoundingClientRect(), k = devicePixelRatio, x0 = screen.orientation.angle === 90 ? Math.max(screen.width, screen.height) - innerWidth : 0; return [(x0 + r.x + r.width / 2) * k, (r.y + r.height / 2) * k]; })()`);
@@ -103,8 +104,17 @@ async function hasta(v, codigo, s = 30) { for (let i = 0; i < s * 2; i++) { if (
 const ACOSTADO = 'innerWidth > innerHeight && Math.abs(document.querySelector("canvas").getBoundingClientRect().width - innerWidth) < 2';
 const cuadros = (v) => v.mira(`new Promise((r) => { let n = 0; const t = performance.now(); const f = () => { n++; performance.now() - t < 3000 ? requestAnimationFrame(f) : r(Math.round(n / 3)); }; requestAnimationFrame(f); })`);
 const hay = (sel) => `Boolean(document.querySelector(${JSON.stringify(sel)}))`;
-/** Cierra los diálogos que haya, tocándolos. */
-async function calla(v) { for (let i = 0; i < 14 && (await v.mira(hay('.velo.bajo'))); i++) await toca(v, '.velo.bajo'); }
+/** Cierra los diálogos que haya, tocándolos. Espera a que cada toque haga algo: un emulador lento tarda varios segundos. */
+async function calla(v) {
+  const dice = () => v.mira(`document.querySelector('.velo.bajo')?.innerText ?? ''`);
+  for (let i = 0, antes; i < 14 && (antes = await dice()); i++) { await toca(v, '.velo.bajo'); for (let k = 0; k < 12 && (await dice()) === antes; k++) await espera(500); }
+}
+
+/**
+ * Este emulador dibuja sin placa de video, a uno o dos cuadros por segundo. Para probar el juego y no la espera,
+ * se arranca con la resolución que el juego elige solo en un teléfono así de lento.
+ */
+const liviana = (v) => v.mira(`(() => { const d = new Date(), dos = (n) => String(n).padStart(2, '0'); return Capacitor.nativePromise('Preferences', 'set', { key: 'barro-y-brasa:pantalla', value: JSON.stringify({ escalon: 3, dia: d.getFullYear() + '-' + dos(d.getMonth() + 1) + '-' + dos(d.getDate()) }) }).then(() => true); })()`);
 
 /** Una partida de la versión anterior, con la isla chica: se abre entera, llega un campamento y la tropa va a sacarlo. */
 async function probarCampamento() {
@@ -113,6 +123,7 @@ async function probarCampamento() {
   const cuenta = (e) => ['choza', 'huerta', 'cuartel', 'horno', 'muralla', 'fuente'].map((t) => e.piezas.filter((q) => q.t === t).length).join();
   let v = await entrar(), puesta = false;
   if (!(await listo(v))) throw new Error('el juego no terminó de cargar');
+  await liviana(v);
   // la app guarda la suya cada tanto: se cambia y se cierra enseguida
   for (let i = 0; i < 4 && !puesta; i++) {
     await v.mira(`Capacitor.nativePromise('Preferences', 'set', { key: '${clave}', value: ${JSON.stringify(JSON.stringify(vieja))} })`);
@@ -146,8 +157,11 @@ async function probarCampamento() {
 
 /** Un duelo contra la máquina, con el dedo: manda a un aldeano por frutas, entrena otro, levanta una casa y se rinde. */
 async function probarDuelo() {
-  const v = await entrar(), ficha = (r, que) => `(document.querySelector('.duelo [data-r=${r}] ${que}')?.textContent ?? '')`;
+  let v = await entrar();
+  const ficha = (r, que) => `(document.querySelector('.duelo [data-r=${r}] ${que}')?.textContent ?? '')`;
   if (!(await listo(v))) throw new Error('el juego no terminó de cargar');
+  await liviana(v); await espera(500); v.cierra(); sh(`am force-stop ${APP}`); await espera(800); abre(); v = await entrar();
+  if (!(await listo(v))) throw new Error('el juego no terminó de cargar la segunda vez');
   await espera(2500); await calla(v);
   paso('se llega al duelo desde el mapa', (await toca(v, '[data-id=mapa]')) && (await hasta(v, hay('.hoja .pestanas'), 15)) && (await toca(v, '.hoja .pestanas button:nth-child(3)')) && (await hasta(v, hay('.contrario.facil .boton'), 15)));
   await espera(1200); await foto('duelos');
@@ -254,8 +268,8 @@ try {
       console.log('  página:', JSON.stringify(await v.mira(`({ plataforma: Capacitor.getPlatform(), navegador: navigator.userAgent.match(/Chrome\\/\\d+/)?.[0], ancho: innerWidth, alto: innerHeight, dpr: devicePixelRatio, bordes: ['top', 'right', 'bottom', 'left'].map((l) => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;height:env(safe-area-inset-' + l + ', 0px)'; document.body.append(d); const h = d.getBoundingClientRect().height; d.remove(); return h; }), lienzo: (({ width, height }) => [width, height])(document.querySelector('canvas')), enLinea: navigator.onLine })`)));
       console.log('  cuadros por segundo:', await cuadros(v));
       paso('el sonido se puede leer', await v.mira(`fetch('recursos/sonido.mp3').then((r) => r.arrayBuffer()).then((b) => new OfflineAudioContext(1, 1, 48000).decodeAudioData(b)).then((x) => x.duration > 60)`));
-      for (let i = 0; i < 6 && (await v.mira(`Boolean(document.querySelector('.velo'))`)); i++) { await toca(v, '.velo'); }
-      paso('el diálogo de bienvenida se cierra al tocar', !(await v.mira(`Boolean(document.querySelector('.velo'))`)));
+      await calla(v);
+      paso('el diálogo de bienvenida se cierra al tocar', await hasta(v, `!${hay('.velo')}`, 10));
       await foto('aldea');
       paso('se abre el panel de construir', (await toca(v, '[data-id=construir]')) && (await hasta(v, hay('.hoja'), 10)));
       await espera(1800); await foto('construir');

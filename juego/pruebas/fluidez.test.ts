@@ -39,6 +39,14 @@ describe('fluidez', () => {
     expect(t.rendido()).toBe(1);
   });
 
+  it('también se da cuenta cuando apenas dibuja un cuadro por segundo', () => {
+    const t = telefono(20, 1100);
+    t.jugar(45);
+    expect(t.ritmo.nivel).toBe(ESCALONES.length - 1);
+    t.jugar(20);
+    expect(t.rendido()).toBe(1);
+  });
+
   it('si lo lento no son los píxeles, vuelve a la resolución de siempre', () => {
     const t = telefono(45, 6);
     t.jugar(60);

@@ -395,6 +395,8 @@ export class DueloUI {
     if (!c || !c.d.fin || this.quedo) return;
     this.quedo = true;
     clearInterval(this.tic);
+    // la sala no espera a que se cierre la ventana: puede quedar abierta mucho rato, o cerrarse la app ahí mismo
+    setTimeout(() => c.cerrar?.(), 4000);
     const { d, yo } = c, f = c.d.fin, otro: Bando = yo ? 0 : 1, gana = f.gana === yo, empate = f.gana < 0, liga = ligaDe(j.e.laureles), r = this.con.nombre;
     this.ui.callar(true);
     const q = j.terminarDuelo({ gana, nivel: this.con.nivel, seg: d.t }, hoy()), quedan = j.duelosConPremio(hoy()), sube = ligaDe(j.e.laureles) > liga;
