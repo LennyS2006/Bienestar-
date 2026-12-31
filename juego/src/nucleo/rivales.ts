@@ -7,7 +7,7 @@ import type { NombreAldea, Pieza, TropaId } from './tipos';
 import { azar, entre } from './util';
 
 /** Con quién se puede hacer un desafío: la aldea de otra persona, o una inventada si no hay red. */
-export interface Rival { clave: string; nombre: NombreAldea; nivel: number; j: Juego }
+export interface Rival { clave: string; nombre: NombreAldea; /** su nombre único, si eligió uno */ titulo?: string; nivel: number; j: Juego }
 
 /** Gente que cuida cada aldea según el nivel de su Gran Tinaja. */
 const GUARDIA: [TropaId, number][][] = [
@@ -30,7 +30,7 @@ export function planoDeAldea(r: Rival): Plano {
   }
   for (let y = 0; y < LADO; y++) for (let x = 0; x < LADO; x++) if (j.suelo(x, y).startsWith('agua')) solidas[casilla(x, y)] = 1;
   const n = entre(j.tinaja, 1, 5);
-  return { id: `desafio:${r.clave}`, nombre: nombreAldea(r.nombre), region: 0, lado: LADO, nivel: 1 + (n - 1) * 1.3, piezas, solido: (x, y) => solidas[casilla(x, y)] === 1, guardias: GUARDIA[n - 1], tiempo: 180 };
+  return { id: `desafio:${r.clave}`, nombre: r.titulo ?? nombreAldea(r.nombre), region: 0, lado: LADO, nivel: 1 + (n - 1) * 1.3, piezas, solido: (x, y) => solidas[casilla(x, y)] === 1, guardias: GUARDIA[n - 1], tiempo: 180 };
 }
 
 const ADENTRO = ['mina', 'granero', 'horno', 'casa_heroes', 'santuario', 'observatorio', 'nidal', 'fragua'];

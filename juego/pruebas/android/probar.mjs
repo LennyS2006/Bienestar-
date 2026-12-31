@@ -26,13 +26,17 @@ const paso = (texto, bien, dato = '') => { if (!bien) mal++; console.log(`${bien
 let sharp = null;
 try { ({ default: sharp } = await import('sharp')); } catch { /* sin sharp no hay fotos */ }
 const captura = () => execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 28 });
-/** Parte de la mitad de abajo de la pantalla, de 0 a 1, del color del papel: el cartel de bienvenida. La portada y la carga no tienen nada así. */
-async function cartel() {
-  const d = await sharp(captura()).resize(120, 60, { fit: 'fill' }).extract({ left: 0, top: 30, width: 120, height: 30 }).removeAlpha().raw().toBuffer();
+/** Cuánto de un recorte de la pantalla es de un color, de 0 a 1. El recorte va en centésimos: izquierda, arriba, ancho y alto. */
+async function parte([left, top, width, height], es) {
+  const d = await sharp(captura()).resize(100, 100, { fit: 'fill' }).extract({ left, top, width, height }).removeAlpha().raw().toBuffer();
   let n = 0;
-  for (let i = 0; i < d.length; i += 3) if (d[i] > 235 && d[i + 1] > 222 && d[i + 2] > 195 && d[i] - d[i + 2] > 10) n++;
+  for (let i = 0; i < d.length; i += 3) if (es(d[i], d[i + 1], d[i + 2])) n++;
   return n / (d.length / 3);
 }
+/** El cartel de bienvenida, por el color del papel en la mitad de abajo. La portada y la carga no tienen nada así. */
+const cartel = () => parte([0, 50, 100, 50], (r, g, b) => r > 235 && g > 222 && b > 195 && r - b > 10);
+/** La entrada, por el verde del botón «Crear cuenta». */
+const entrada = () => parte([16, 53, 17, 10], (r, g, b) => r < 70 && g > 95 && g < 150 && b > 80 && b < 140);
 /** Si en la pantalla hay letras claras y nada oscuro: la página de aviso, y no la portada con el dragón. */
 async function seLeeElAviso() {
   const d = await sharp(captura()).resize(480, 240, { fit: 'fill' }).removeAlpha().raw().toBuffer();
@@ -102,6 +106,14 @@ async function toca(v, sel) {
 }
 
 async function hasta(v, codigo, s = 30) { for (let i = 0; i < s * 2; i++) { if (await v.mira(codigo)) return true; await espera(500); } return false; }
+/** Toca, y si no pasa nada vuelve a tocar, como haría una persona: a dos cuadros por segundo, Android toma algún toque por uno largo y se pierde. */
+async function tocaHasta(v, sel, codigo, { cada = 9, veces = 4 } = {}) {
+  for (let n = 1; n <= veces; n++) {
+    await toca(v, sel);
+    if (await hasta(v, codigo, cada)) { if (n > 1) console.log(`  (hicieron falta ${n} toques en ${sel})`); return true; }
+  }
+  return false;
+}
 
 /** El juego es horizontal: así tiene que verse siempre, ocupando toda la pantalla. */
 const ACOSTADO = 'innerWidth > innerHeight && Math.abs(document.querySelector("canvas").getBoundingClientRect().width - innerWidth) < 2';
@@ -109,6 +121,8 @@ const cuadros = (v) => v.mira(`new Promise((r) => { let n = 0; const t = perform
 const hay = (sel) => `Boolean(document.querySelector(${JSON.stringify(sel)}))`;
 /** Cierra los diálogos que haya, tocándolos. Espera a que cada toque haga algo: un emulador lento tarda varios segundos. */
 async function calla(v) {
+  // lo primero que se ve es la entrada, con las cuentas: se sigue sin ninguna
+  if (await v.mira(hay('.inicio'))) { await tocaHasta(v, '.puerta > .boton:last-child', `!${hay('.inicio')}`); await hasta(v, hay('.velo, .tuto'), 6); }
   const dice = () => v.mira(`document.querySelector('.velo.bajo')?.innerText ?? ''`);
   for (let i = 0, antes; i < 14 && (antes = await dice()); i++) { await toca(v, '.velo.bajo'); for (let k = 0; k < 12 && (await dice()) === antes; k++) await espera(500); }
   if (await v.mira(hay('.tuto'))) { await hasta(v, hay('.tuto:not(.oculta) .salta'), 10); await toca(v, '.tuto .salta'); await hasta(v, `!${hay('.tuto')}`, 10); }
@@ -146,15 +160,14 @@ async function probarCampamento() {
   paso('unos Resecos acampan cerca de la aldea', llego); await foto('campamento');
   console.log('  después de acomodarse:', JSON.stringify(await v.mira(`({ pantalla: localStorage.getItem('barro-y-brasa:pantalla'), lienzo: document.querySelector('canvas').width + ' × ' + document.querySelector('canvas').height, ajustes: JSON.parse(localStorage.getItem('barro-y-brasa:ajustes') ?? '{}') })`)), 'cuadros por segundo:', await cuadros(v));
 
-  paso('se abre el panel para ir a sacarlos', (await toca(v, '.suelto.campamento')) && (await hasta(v, hay('.hoja.preparar .pie .boton')))); await espera(1500); await foto('preparar');
-  await toca(v, '.hoja.preparar .pie .boton');
-  paso('empieza la marcha', await hasta(v, hay('.hud-batalla'))); await espera(2500); await calla(v);
+  paso('se abre el panel para ir a sacarlos', await tocaHasta(v, '.suelto.campamento', hay('.hoja.preparar .pie .boton'))); await espera(1500); await foto('preparar');
+  paso('empieza la marcha', await tocaHasta(v, '.hoja.preparar .pie .boton', hay('.hud-batalla'), { cada: 20 })); await espera(2500); await calla(v);
   for (const n of [1, 2]) { const boton = `.hud-batalla .junto .interruptor:nth-child(${n})`; if (!(await v.mira(hay(`${boton}.activo`)))) { await toca(v, boton); await hasta(v, hay(`${boton}.activo`), 10); } }
   await espera(5000); await foto('marcha'); console.log('  cuadros por segundo en la pelea:', await cuadros(v));
   let fin = false;
   for (let i = 0; i < 24 && !fin; i++) { fin = await hasta(v, hay('.ventana'), 10); if (i === 1 && !fin) await foto('pelea'); }
   paso('la pelea termina', fin, fin ? await v.mira(`document.querySelector('.ventana h2')?.textContent`) : ''); await espera(1200); await foto('resultado');
-  await toca(v, '.ventana .boton');
+  await tocaHasta(v, '.ventana .boton', `!${hay('.hud-batalla')}`);
   paso('el campamento se va', await hasta(v, guardada('!e.campamento && e.cuenta.campamento === 1'), 40)); await calla(v); await foto('final');
   v.cierra();
 }
@@ -167,27 +180,22 @@ async function probarDuelo() {
   await liviana(v); await espera(500); v.cierra(); sh(`am force-stop ${APP}`); await espera(800); abre(); v = await entrar();
   if (!(await listo(v))) throw new Error('el juego no terminó de cargar la segunda vez');
   await espera(2500); await calla(v);
-  paso('se llega al duelo desde el mapa', (await toca(v, '[data-id=mapa]')) && (await hasta(v, hay('.hoja .pestanas'), 15)) && (await toca(v, '.hoja .pestanas button:nth-child(3)')) && (await hasta(v, hay('.contrario.facil .boton'), 15)));
+  paso('se llega al duelo desde el mapa', (await tocaHasta(v, '[data-id=mapa]', hay('.hoja .pestanas'))) && (await tocaHasta(v, '.hoja .pestanas button:nth-child(3)', hay('.contrario.facil .boton'))));
   await espera(1200); await foto('duelos');
-  await toca(v, '.contrario.facil .boton');
-  paso('el duelo empieza', await hasta(v, `${hay('.hud-batalla.duelo')} && !${hay('.cortina')}`, 60)); await espera(1500); await foto('consejos'); await calla(v);
+  paso('el duelo empieza', await tocaHasta(v, '.contrario.facil .boton', `${hay('.hud-batalla.duelo')} && !${hay('.cortina')}`, { cada: 40, veces: 2 })); await espera(1500); await foto('consejos'); await calla(v);
   console.log('  cuadros por segundo:', await cuadros(v));
   const tareas = await v.mira(ficha('comida', '.d-n')), eran = await v.mira(`parseInt(${ficha('gente', 'b')})`);
-  await toca(v, '.duelo [data-id=libres]');
-  paso('se le puede decir a un aldeano que recoja frutas', (await hasta(v, hay('.duelo [data-id=r-comida]'), 15)) && (await toca(v, '.duelo [data-id=r-comida]')) && (await hasta(v, `Number(${ficha('comida', '.d-n')}) > ${Number(tareas)}`, 15)));
-  await toca(v, '.duelo [data-id=aldea]');
-  paso('la Gran Tinaja entrena un aldeano', (await hasta(v, hay('.duelo [data-id=u-aldeano]'), 15)) && (await toca(v, '.duelo [data-id=u-aldeano]')) && (await hasta(v, `parseInt(${ficha('gente', 'b')}) > ${eran}`, 90)), await v.mira(ficha('gente', 'b')));
+  paso('se le puede decir a un aldeano que recoja frutas', (await tocaHasta(v, '.duelo [data-id=libres]', hay('.duelo [data-id=r-comida]'))) && (await tocaHasta(v, '.duelo [data-id=r-comida]', `Number(${ficha('comida', '.d-n')}) > ${Number(tareas)}`)));
+  paso('la Gran Tinaja entrena un aldeano', (await tocaHasta(v, '.duelo [data-id=aldea]', hay('.duelo [data-id=u-aldeano]'))) && (await tocaHasta(v, '.duelo [data-id=u-aldeano]', `parseInt(${ficha('gente', 'b')}) > ${eran}`, { cada: 50, veces: 2 })), await v.mira(ficha('gente', 'b')));
   await foto('entrena');
-  await toca(v, '.duelo [data-id=libres]'); await hasta(v, hay('.duelo [data-id=construir]'), 15); await toca(v, '.duelo [data-id=construir]'); await hasta(v, hay('.duelo [data-id=e-casa]'), 15); await toca(v, '.duelo [data-id=e-casa]');
-  await hasta(v, hay('.d-mando .verde'), 15); await espera(1500); await foto('lugar'); await toca(v, '.d-mando .verde');
+  await tocaHasta(v, '.duelo [data-id=libres]', hay('.duelo [data-id=construir]')); await tocaHasta(v, '.duelo [data-id=construir]', hay('.duelo [data-id=e-casa]')); await tocaHasta(v, '.duelo [data-id=e-casa]', hay('.d-mando .verde'));
+  await espera(1500); await foto('lugar'); await tocaHasta(v, '.d-mando .verde', `!${hay('.d-mando .verde')}`);
   paso('un aldeano levanta una casa', await hasta(v, `Number(${ficha('gente', 'b')}.split('/')[1]) > 10`, 120), await v.mira(ficha('gente', 'b')));
   await foto('casa'); console.log('  cuadros por segundo más tarde:', await cuadros(v));
   sh('input keyevent 4');
   paso('el botón atrás abre la pausa', await hasta(v, hay('.ventana .boton.claro'), 15)); await espera(700); await foto('pausa');
-  await toca(v, '.ventana .boton.claro');
-  paso('al rendirse se ve cómo terminó', await hasta(v, hay('.ventana .d-fin'), 30)); await espera(1200); await foto('resultado');
-  await toca(v, '.ventana .boton.verde');
-  paso('vuelve a la aldea', await hasta(v, `${hay('[data-id=construir]')} && !${hay('.duelo, .cortina, .velo')}`, 30)); await espera(1500); await foto('final');
+  paso('al rendirse se ve cómo terminó', await tocaHasta(v, '.ventana .boton.claro', hay('.ventana .d-fin'))); await espera(1200); await foto('resultado');
+  paso('vuelve a la aldea', await tocaHasta(v, '.ventana .boton.verde', `${hay('[data-id=construir]')} && !${hay('.duelo, .cortina, .velo')}`, { cada: 20 })); await espera(1500); await foto('final');
   v.cierra();
 }
 
@@ -195,32 +203,36 @@ async function probarDuelo() {
 async function probarNube() {
   const correo = 'prueba@example.com', clave = 'barro-de-prueba';
   const enLaNube = async (uid) => (await (await fetch(`http://127.0.0.1:8080/v1/projects/demo-barro/databases/(default)/documents/partidas/${uid}`, { headers: { Authorization: 'Bearer owner' } })).json()).fields;
-  const conectada = `Boolean(nube.fb) && !['conectando', 'sin_red'].includes(nube.situacion)`;
+  const conectada = `Boolean(nube.fb) && !['conectando', 'sin_red'].includes(nube.situacion)`, nombre = 'Prueba 7', cerrada = `!${hay('.inicio')}`;
+  /** Escribe en el teclado del teléfono, y con su tecla pasa al renglón que sigue o manda todo. */
+  const escribe = async (id, t) => { if (!(await v.mira(`document.activeElement?.id === '${id}'`))) await tocaHasta(v, `#${id}`, `document.activeElement?.id === '${id}'`); await espera(1200); sh(`input text '${t.replaceAll(' ', '%s')}'`); await hasta(v, `document.getElementById('${id}')?.value.length === ${t.length}`, 20); };
   const nueva = async () => { console.log(`  arranque: ${abre()} ms`); const v = await entrar(); if (!(await listo(v))) throw new Error('el juego no terminó de cargar'); return v; };
   let v = await nueva();
   paso('la app se conecta con Firebase', await hasta(v, conectada), await v.mira('nube.situacion'));
   await v.mira(`(() => { const j = app.juego; j.e.encargos = ['cosecha', 'choza', 'barro']; while (j.nivel < 4) j.e.xp += 50; j.e.brasa = 77; j.avisos.emitir('cambio'); })()`);
+  paso('al terminar la carga ofrece crear la cuenta', await v.mira(hay('.inicio .puerta > .boton.verde'))); await foto('entrada');
   // con el teclado abierto queda poco alto: el renglón que se escribe tiene que seguir a la vista
-  await calla(v); await toca(v, '.ajustes'); await v.mira(`[...document.querySelectorAll('.hoja .boton')].find((b) => b.textContent.includes('Crear cuenta'))?.click()`); await espera(700);
-  await v.mira(`document.getElementById('cuenta-correo')?.scrollIntoView({ block: 'center' })`); await toca(v, '#cuenta-correo'); await espera(3500); sh('input text hola'); await espera(1500); await foto('teclado');
-  console.log('  con el teclado:', JSON.stringify(await v.mira(`(() => { const e = document.activeElement, r = e.getBoundingClientRect(); return { campo: e.id, escrito: e.value, arriba: Math.round(r.top), abajo: Math.round(r.bottom), alto: innerHeight, aLaVista: Math.round(visualViewport.height) }; })()`)));
-  sh('input keyevent 4'); await espera(900); await v.mira('ui.cerrar()');
-  await v.mira(`nube.crearCuenta('${correo}', '${clave}')`);
-  const uid = await v.mira('nube.uid'), nombre = await v.mira('app.juego.e.nombre.join()');
-  paso('crea la cuenta y copia la partida', JSON.parse((await enLaNube(uid))?.datos?.stringValue ?? '{}').brasa === 77);
+  await tocaHasta(v, '.puerta > .boton.verde', hay('#cuenta-nombre')); await escribe('cuenta-nombre', nombre); await espera(1500); await foto('teclado');
+  const renglon = await v.mira(`(() => { const e = document.activeElement, r = e.getBoundingClientRect(); return { campo: e.id, escrito: e.value, arriba: Math.round(r.top), abajo: Math.round(r.bottom), alto: innerHeight, aLaVista: Math.round(visualViewport.height) }; })()`);
+  paso('lo que se escribe queda a la vista con el teclado abierto', renglon.arriba >= 0 && renglon.abajo <= renglon.aLaVista, JSON.stringify(renglon));
+  sh('input keyevent 66'); await espera(900); await escribe('cuenta-correo', correo); sh('input keyevent 66'); await espera(900); await escribe('cuenta-clave', clave); await foto('clave'); sh('input keyevent 66');
+  paso('crea la cuenta desde la entrada', await hasta(v, `${cerrada} && nube.situacion === 'cuenta'`, 40), await v.mira(`nube.situacion + ' ' + (document.querySelector('.falla')?.textContent ?? '')`));
+  const uid = await v.mira('nube.uid');
+  paso('la aldea queda con el nombre elegido', await hasta(v, `nube.nombre === '${nombre}'`, 20), await v.mira('nube.nombre'));
+  paso('copia la partida', JSON.parse((await enLaNube(uid))?.datos?.stringValue ?? '{}').brasa === 77); await espera(1500); await foto('creada');
   v.cierra();
 
   sh(`pm clear ${APP}`); await espera(800); // como un teléfono recién comprado
   v = await nueva();
   paso('sin datos empieza otra aldea', (await v.mira('app.juego.e.brasa')) !== 77);
-  await hasta(v, conectada);
-  await v.mira(`nube.entrar('${correo}', '${clave}')`);
-  paso('al entrar con la cuenta vuelve la aldea', (await v.mira('app.juego.e.brasa')) === 77 && (await v.mira('app.juego.e.nombre.join()')) === nombre && (await v.mira('nube.uid')) === uid);
+  await hasta(v, conectada); await tocaHasta(v, '.puerta > .boton:nth-of-type(2)', hay('.cuenta-form:not(.crear)'));
+  await escribe('cuenta-correo', correo); sh('input keyevent 66'); await espera(900); await escribe('cuenta-clave', clave); sh('input keyevent 4'); await espera(900); await tocaHasta(v, '.cuenta-form .verde', cerrada, { cada: 20 });
+  paso('al entrar con la cuenta vuelve la aldea', (await hasta(v, 'app.juego.e.brasa === 77', 20)) && (await v.mira('nube.nombre')) === nombre && (await v.mira('nube.uid')) === uid, await v.mira(`nube.nombre + ' ' + (document.querySelector('.falla')?.textContent ?? '')`));
   await espera(9000); v.cierra(); // da tiempo al guardado del teléfono
 
   sh(`am force-stop ${APP}`); await espera(800);
   v = await nueva();
-  paso('al reabrir sigue la sesión y la aldea', (await hasta(v, `nube.situacion === 'cuenta'`)) && (await v.mira('app.juego.e.brasa')) === 77, await v.mira('nube.situacion'));
+  paso('al reabrir sigue la sesión y la aldea, sin volver a preguntar', (await hasta(v, `nube.situacion === 'cuenta'`)) && (await v.mira(`app.juego.e.brasa === 77 && ${cerrada}`)), await v.mira('nube.situacion'));
   await v.mira(`nube.borrarCuenta('${clave}')`);
   paso('borrar la cuenta borra la copia', !(await enLaNube(uid)));
   v.cierra();
@@ -246,8 +258,11 @@ try {
   await espera(700); await foto('portada');
   if (modo === 'portada') {
     let v = 0;
-    const t = Date.now();
-    while (v < 0.08 && Date.now() - t < 90000) { await espera(1500); v = await cartel(); }
+    const t = Date.now(), [corto, largo] = sh('wm size').match(/(\d+)x(\d+)/).slice(1).map(Number).sort((a, b) => a - b);
+    while (v < 0.4 && Date.now() - t < 90000) { await espera(1500); v = await entrada(); }
+    paso('después de la carga ofrece crear una cuenta', v >= 0.4, `${Math.round((Date.now() - t) / 1000)} s, ${Math.round(v * 100)} % de verde`); await foto('entrada');
+    // «Jugar sin cuenta» es el botón de más abajo, a la izquierda
+    for (v = 0; v < 0.08 && Date.now() - t < 150000;) { if ((await entrada()) >= 0.4) sh(`input tap ${Math.round(largo * 0.25)} ${Math.round(corto * 0.905)}`); await espera(4000); v = await cartel(); }
     paso('se llega a ver la aldea, con el cartel de bienvenida', v >= 0.08, `${Math.round((Date.now() - t) / 1000)} s, ${Math.round(v * 100)} % de papel`);
     await espera(2500); await foto('juego');
     paso('la app sigue al frente', alFrente());
@@ -268,7 +283,11 @@ try {
     } else {
       if (!(await listo(v))) throw new Error('el juego no terminó de cargar');
       paso('termina de cargar', true, `${Math.round(await v.mira('performance.now()'))} ms desde que abrió la página`);
-      await espera(2500); await foto('bienvenida');
+      await espera(2500); await foto('entrada');
+      paso('al terminar la carga ofrece crear una cuenta', await v.mira(hay('.inicio .puerta > .boton.verde')));
+      await tocaHasta(v, '.puerta > .boton.verde', hay('#cuenta-nombre')); await espera(1200); await foto('crear'); sh('input keyevent 4');
+      paso('atrás vuelve a la entrada', (await hasta(v, hay('.inicio[data-paso=menu]'), 10)) && alFrente());
+      paso('se puede jugar sin cuenta', await tocaHasta(v, '.puerta > .boton:last-child', `!${hay('.inicio')} && ${hay('.velo')}`)); await espera(1500); await foto('bienvenida');
       console.log('  página:', JSON.stringify(await v.mira(`({ plataforma: Capacitor.getPlatform(), navegador: navigator.userAgent.match(/Chrome\\/\\d+/)?.[0], ancho: innerWidth, alto: innerHeight, dpr: devicePixelRatio, bordes: ['top', 'right', 'bottom', 'left'].map((l) => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;height:env(safe-area-inset-' + l + ', 0px)'; document.body.append(d); const h = d.getBoundingClientRect().height; d.remove(); return h; }), lienzo: (({ width, height }) => [width, height])(document.querySelector('canvas')), enLinea: navigator.onLine })`)));
       console.log('  cuadros por segundo:', await cuadros(v));
       paso('el sonido se puede leer', await v.mira(`fetch('recursos/sonido.mp3').then((r) => r.arrayBuffer()).then((b) => new OfflineAudioContext(1, 1, 48000).decodeAudioData(b)).then((x) => x.duration > 60)`));
@@ -283,7 +302,7 @@ try {
       await espera(4500); await foto('barras-fuera');
       sh('cmd statusbar expand-notifications'); await espera(1500); await foto('notificaciones'); sh('cmd statusbar collapse'); await espera(2500);
       paso('después de mirar las notificaciones queda igual', (await medida()) === quieto && alFrente(), await medida()); await foto('despues-de-notificaciones');
-      paso('se abre el panel de construir', (await toca(v, '[data-id=construir]')) && (await hasta(v, hay('.hoja'), 10)));
+      paso('se abre el panel de construir', await tocaHasta(v, '[data-id=construir]', hay('.hoja')));
       await espera(1800); await foto('construir');
       sh('input keyevent 4');
       paso('el botón atrás cierra el panel', (await hasta(v, `!${hay('.hoja')}`, 10)) && alFrente());

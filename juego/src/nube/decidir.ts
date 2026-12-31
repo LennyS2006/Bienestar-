@@ -5,6 +5,12 @@ export interface Marca {
   rev: number;
   /** hubo cambios después de esa copia */
   sucia: boolean;
+  /** esa persona tiene cuenta con correo */
+  cuenta?: boolean;
+  /** el nombre único de su aldea */
+  apodo?: string;
+  /** el nombre que pidió y todavía no se pudo reservar */
+  quiere?: string;
 }
 export type Decision = 'nada' | 'subir' | 'bajar' | 'preguntar';
 

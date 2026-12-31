@@ -1,8 +1,9 @@
 /** Reglas de seguridad contra los emuladores de Firestore y Realtime Database: npm run reglas */
 import { readFileSync } from 'node:fs';
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { collection, deleteDoc, doc, getDoc, getDocs, limit, query, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, limit, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+import { claveNombre } from '../src/datos/nombres';
 
 const ANA = 'AnaUid1234567890abcdefghijkl', BETO = 'BetoUid234567890abcdefghijkl';
 const hoy = () => Math.floor(Date.now() / 86400000);
@@ -80,6 +81,64 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('reglas de Firestore', () 
       await assertFails(setDoc(de(BETO, `${hoy() - 9}_${BETO}`), regalo(BETO, { dia: hoy() - 9 })));
       await assertFails(setDoc(de(BETO), regalo(BETO, { nombre: ['insulto', 1] })));
       await assertFails(setDoc(doc(como(BETO), 'aldeas', 'noexiste', 'regalos', `${hoy()}_${BETO}`), regalo(BETO)));
+    });
+  });
+
+  describe('nombres únicos', () => {
+    const nombre = (uid: string, n: string, o = {}) => ({ uid, nombre: n, cuando: serverTimestamp(), ...o });
+    const de = (quien: string | undefined, clave: string) => doc(como(quien), 'nombres', clave);
+    it('es de quien llega primero, y nadie más lo puede tomar ni borrar', async () => {
+      await assertSucceeds(setDoc(de(ANA, 'lospibes10'), nombre(ANA, 'Los Pibes 10')));
+      await assertFails(setDoc(de(BETO, 'lospibes10'), nombre(BETO, 'los pibes 10')));
+      await assertFails(updateDoc(de(BETO, 'lospibes10'), { uid: BETO, cuando: serverTimestamp() }));
+      await assertFails(deleteDoc(de(BETO, 'lospibes10')));
+      await assertSucceeds(getDoc(de(BETO, 'lospibes10')));
+      await assertFails(getDoc(de(undefined, 'lospibes10')));
+      await assertFails(setDoc(de(undefined, 'otro'), nombre(ANA, 'Otro')));
+      await assertFails(setDoc(de(BETO, 'otro'), nombre(ANA, 'Otro')));
+    });
+    it('para cambiarlo se suelta el viejo y se toma el nuevo, todo junto', async () => {
+      const db = como(ANA), b = writeBatch(db);
+      await assertSucceeds(setDoc(doc(db, 'nombres', 'uno1'), nombre(ANA, 'Uno 1')));
+      b.delete(doc(db, 'nombres', 'uno1'));
+      b.set(doc(db, 'nombres', 'dos2'), nombre(ANA, 'Dos 2'));
+      await assertSucceeds(b.commit());
+      await assertSucceeds(setDoc(de(BETO, 'uno1'), nombre(BETO, 'UNO1')));
+      await assertSucceeds(setDoc(de(ANA, 'dos2'), nombre(ANA, 'DOS 2')));
+      await assertFails(setDoc(de(ANA, 'dos2'), nombre(BETO, 'DOS 2')));
+    });
+    it('el documento tiene que llamarse como el nombre, sin tildes ni espacios', async () => {
+      for (const n of ['Ñandú Veloz', 'ÁÉÍÓÚÜÑ', 'Río 7', 'Los Pibes', 'abc']) await assertSucceeds(setDoc(de(ANA, claveNombre(n)), nombre(ANA, n)));
+      for (const [clave, n] of [['lospibe', 'Los Pibes'], ['LosPibes', 'LosPibes'], ['ab', 'ab'], ['nombremuylargode17', 'NombreMuyLargoDe17'], ['a-b-c', 'a-b-c'], ['abc', 'a_b_c'], ['abc', 'a<b>c'], ['hola', 'h😀ola']]) await assertFails(setDoc(de(BETO, clave), nombre(BETO, n)));
+      for (const mal of [{ nombre: 5 }, { nombre: ['Beto'] }, { cuando: new Date(0) }, { extra: 1 }]) await assertFails(setDoc(de(BETO, 'beto'), nombre(BETO, 'Beto', mal)));
+    });
+    it('se busca el nombre de hasta treinta personas a la vez', async () => {
+      await setDoc(de(ANA, 'anita'), nombre(ANA, 'Anita'));
+      const todos = collection(como(BETO), 'nombres');
+      await assertSucceeds(getDocs(query(todos, where('uid', 'in', [ANA, BETO]), limit(30))));
+      await assertFails(getDocs(query(todos, where('uid', 'in', [ANA, BETO]))));
+      await assertFails(getDocs(query(todos, limit(500))));
+      await assertFails(getDocs(query(collection(como(), 'nombres'), limit(5))));
+    });
+  });
+
+  describe('avisos de amistad', () => {
+    const de = (quien: string, para = ANA, id = quien) => doc(como(quien), 'aldeas', para, 'pedidos', id);
+    beforeEach(() => setDoc(doc(como(ANA), 'aldeas', ANA), aldea(ANA)));
+    it('uno por persona, y solo quien lo recibe lo ve', async () => {
+      await assertSucceeds(setDoc(de(BETO), { cuando: serverTimestamp() }));
+      await assertFails(setDoc(de(BETO), { cuando: serverTimestamp() }));
+      await assertSucceeds(getDocs(query(collection(como(ANA), 'aldeas', ANA, 'pedidos'), limit(30))));
+      await assertFails(getDocs(query(collection(como(BETO), 'aldeas', ANA, 'pedidos'), limit(30))));
+      await assertSucceeds(deleteDoc(doc(como(ANA), 'aldeas', ANA, 'pedidos', BETO)));
+    });
+    it('nadie avisa en nombre de otro, ni a sí mismo, ni a una aldea que no existe, ni con textos', async () => {
+      await assertFails(setDoc(de(BETO, ANA, 'otra-persona'), { cuando: serverTimestamp() }));
+      await assertFails(setDoc(de(ANA), { cuando: serverTimestamp() }));
+      await assertFails(setDoc(de(BETO, 'noexiste'), { cuando: serverTimestamp() }));
+      await assertFails(setDoc(de(BETO), { cuando: serverTimestamp(), texto: 'hola' }));
+      await assertFails(setDoc(de(BETO), { cuando: new Date(0) }));
+      await assertFails(setDoc(de(BETO), {}));
     });
   });
 

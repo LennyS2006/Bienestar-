@@ -9,7 +9,7 @@ import { PartidaLinea } from '../nucleo/duelo_linea';
 import { semillaPara } from '../nucleo/duelo_mapa';
 import { PartidaSola, type Conductor } from '../nucleo/duelo_partida';
 import { DUELOS_DIA, type NivelDuelo } from '../nucleo/juego';
-import { nombreAldea } from '../datos/nombres';
+import { nube } from '../nube/nube';
 import type { Sala } from '../nube/sala';
 import { laureles } from './comun';
 import { boton, dib, h, hoy, precio, retrato } from './dom';
@@ -102,7 +102,7 @@ export class DueloUI {
 
   /** Un duelo contra otra persona, que ya entró a la misma sala. */
   async contraPersona(s: Sala): Promise<void> {
-    await this.empezar({ nombre: nombreAldea(s.otro.nombre), retrato: 'espadachina', nivel: 'linea' }, () => {
+    await this.empezar({ nombre: await nube.nombreDe(s.otro), retrato: 'espadachina', nivel: 'linea' }, () => {
       const c = new PartidaLinea(new Duelo(s.semilla), s.yo, s.canal);
       c.alFallar = (no) => this.ui.aviso(no, 'mal');
       return c;

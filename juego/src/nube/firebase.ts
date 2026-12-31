@@ -5,14 +5,15 @@ import {
   reauthenticateWithCredential, sendPasswordResetEmail, signInAnonymously, signInWithEmailAndPassword, signOut, updateCurrentUser, type Auth, type User,
 } from 'firebase/auth';
 import {
-  collection, connectFirestoreEmulator, deleteDoc, doc, documentId, getDoc, getDocs, initializeFirestore, limit, orderBy, query, serverTimestamp, setDoc, where, writeBatch, type Firestore, type Timestamp,
+  collection, connectFirestoreEmulator, deleteDoc, doc, documentId, getDoc, getDocs, initializeFirestore, limit, orderBy, query, serverTimestamp, setDoc, where, writeBatch, type Firestore, type Query, type Timestamp,
 } from 'firebase/firestore/lite';
 import type { NombreAldea } from '../nucleo/tipos';
 import { FIREBASE } from './config';
 
 export interface Copia { datos: string; rev: number; nivel: number; cuando: number }
-export interface Vecino { uid: string; nombre: NombreAldea; nivel: number; encanto: number; codigo: string; mapa: string }
-export interface Regalo { id: string; nombre: NombreAldea }
+/** Sin `mapa`, esa persona todavía no mostró su aldea. */
+export interface Vecino { uid: string; nombre: NombreAldea; nivel: number; encanto: number; codigo: string; mapa: string; /** su nombre único */ apodo?: string }
+export interface Regalo { id: string; uid: string; nombre: NombreAldea; apodo?: string }
 
 export const EMULADOR = import.meta.env.VITE_EMULADOR as string | undefined;
 const datosProyecto = EMULADOR ? { apiKey: 'demo', projectId: 'demo-barro' } : FIREBASE;
@@ -58,9 +59,11 @@ export async function entrar(correo: string, clave: string): Promise<void> {
 }
 
 async function borrarDatos(uid: string): Promise<void> {
-  const g = await getDocs(query(collection(db, 'aldeas', uid, 'regalos'), limit(50)));
-  const b = writeBatch(db);
-  for (const d of g.docs) b.delete(d.ref);
+  const b = writeBatch(db), suma = async (q: Query) => { for (const d of (await getDocs(q)).docs) b.delete(d.ref); };
+  await suma(query(collection(db, 'aldeas', uid, 'regalos'), limit(50)));
+  // con las reglas de antes estas dos listas no se pueden leer: no hay nada que borrar
+  await suma(query(collection(db, 'aldeas', uid, 'pedidos'), limit(50))).catch(() => {});
+  await suma(query(nombres(), where('uid', '==', uid), limit(30))).catch(() => {});
   b.delete(doc(db, 'aldeas', uid));
   b.delete(doc(db, 'partidas', uid));
   await b.commit();
@@ -101,9 +104,51 @@ export const porUid = async (l: string[]) => (l.length ? (await getDocs(query(al
 export const dejarRegalo = (uid: string, nombre: NombreAldea) => setDoc(doc(db, 'aldeas', uid, 'regalos', `${dia()}_${yo().uid}`), { dia: dia(), de: yo().uid, nombre, cuando: serverTimestamp() });
 
 export async function regalos(): Promise<Regalo[]> {
-  return (await getDocs(query(collection(db, 'aldeas', yo().uid, 'regalos'), limit(30)))).docs.map((d) => ({ id: d.id, nombre: d.data().nombre as NombreAldea }));
+  return (await getDocs(query(collection(db, 'aldeas', yo().uid, 'regalos'), limit(30)))).docs.map((d) => ({ id: d.id, uid: String(d.data().de), nombre: d.data().nombre as NombreAldea }));
 }
 
 export async function guardarRegalos(l: Regalo[]): Promise<void> {
   await Promise.all(l.map((r) => deleteDoc(doc(db, 'aldeas', yo().uid, 'regalos', r.id))));
+}
+
+// ------------------------------------------------------------ amistades
+
+/** Le avisa a alguien que lo agregaste. Si ya tenía el aviso, no cambia nada. */
+export const avisarAmistad = (uid: string) => setDoc(doc(db, 'aldeas', uid, 'pedidos', yo().uid), { cuando: serverTimestamp() });
+/** Quiénes te agregaron. */
+export const pedidos = async () => (await getDocs(query(collection(db, 'aldeas', yo().uid, 'pedidos'), limit(30)))).docs.map((d) => d.id);
+export const borrarPedido = (de: string) => deleteDoc(doc(db, 'aldeas', yo().uid, 'pedidos', de));
+
+// ------------------------------------------------------------ nombres únicos
+
+const nombres = () => collection(db, 'nombres');
+const problema = (q: string) => Object.assign(new Error(q), { code: `nombre/${q}` });
+const negado = (e: unknown) => (e as { code?: string })?.code === 'permission-denied';
+
+/** De quién es un nombre, o null si está libre. */
+export async function duenio(clave: string): Promise<{ uid: string; nombre: string } | null> {
+  try { return ((await getDoc(doc(db, 'nombres', clave))).data() as { uid: string; nombre: string } | undefined) ?? null; } catch (e) { throw negado(e) ? problema('cerrado') : e; }
+}
+
+/** Cómo se llama la aldea de cada persona. Quien no eligió nombre no aparece. */
+export async function nombresDe(l: string[]): Promise<Map<string, string>> {
+  const m = new Map<string, string>();
+  for (let i = 0; i < l.length; i += 30) for (const d of (await getDocs(query(nombres(), where('uid', 'in', l.slice(i, i + 30)), limit(30)))).docs) m.set(d.data().uid as string, String(d.data().nombre).slice(0, 16));
+  return m;
+}
+
+/** Reserva un nombre para esta cuenta y suelta el que tenía. */
+export async function tomarNombre(nombre: string, clave: string): Promise<void> {
+  const uid = yo().uid, suyo = await duenio(clave);
+  if (suyo && suyo.uid !== uid) throw problema('tomado');
+  const b = writeBatch(db);
+  for (const d of (await getDocs(query(nombres(), where('uid', '==', uid), limit(30)))).docs) if (d.id !== clave) b.delete(d.ref);
+  b.set(doc(db, 'nombres', clave), { uid, nombre, cuando: serverTimestamp() });
+  try { await b.commit(); } catch (e) {
+    if (!negado(e)) throw e;
+    const d = await duenio(clave);
+    // alguien lo tomó recién
+    if (d && d.uid !== uid) throw problema('tomado');
+    throw nombre.toLowerCase().replaceAll(' ', '') === clave ? e : problema('tildes');
+  }
 }

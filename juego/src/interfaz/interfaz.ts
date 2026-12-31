@@ -1,7 +1,6 @@
 import { app, avisar, intentar, suena } from '../app';
 import type { Encargo } from '../datos/encargos';
 import { FORTALEZAS } from '../datos/fortalezas';
-import { nombreAldea } from '../datos/nombres';
 import { DRAGONES, HEROES } from '../datos/tropas';
 import type { Aldea } from '../escena/aldea';
 import type { Asalto } from '../escena/asalto';
@@ -15,12 +14,13 @@ import { DueloUI } from './duelo';
 import { nombreDe } from './comun';
 import { ICONO, boton, dib, h, hoy, latido, precio, retrato } from './dom';
 import { esperanEnNidal, panelDragones } from './dragones';
+import { abrirEntrada, type Entrada, type Paso } from './entrada';
 import { panelMapa } from './mapa';
 import { panelEncargos } from './metas';
 import { abrirEn, panelConstruir, panelParcela, panelPieza } from './paneles';
 import { panelTropas } from './tropas';
 import { nube } from '../nube/nube';
-import { barraVisita, panelAjustes, panelVecinos, type Visita } from './social';
+import { barraVisita, panelAjustes, panelNombreUnico, panelVecinos, type Visita } from './social';
 import { Tutorial } from './tutorial';
 
 export interface Panel {
@@ -49,6 +49,7 @@ export class Interfaz {
   readonly tutorial = new Tutorial(this);
   private visita: Visita | null = null;
   private barraVisita: HTMLElement | null = null;
+  private entrada: Entrada | null = null;
   /** la pone el arranque: guarda una partida nueva y la abre */
   empezarDeCero: () => void = () => {};
 
@@ -58,6 +59,7 @@ export class Interfaz {
     // no se rehace un panel con el dedo apoyado: se perdería el toque
     addEventListener('pointerdown', () => { this.dedo = true; }, true);
     for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => { setTimeout(() => { this.dedo = false; if (this.pendiente) this.refrescar(); }, 60); }, true);
+    this.raiz.addEventListener('focusout', () => { setTimeout(() => { if (this.pendiente) this.refrescar(); }, 60); });
 
     const a = app.avisos;
     a.en('aviso', ({ texto, tipo }) => this.aviso(texto, tipo));
@@ -72,7 +74,7 @@ export class Interfaz {
     });
     a.en('pincel', (t) => { if (t) this.modo([h('p', null, h('strong', null, t === 'goma' ? 'Quitar' : nombreDe(t)), h('small', null, t === 'goma' ? 'Toca adornos, cercas o murallas' : 'Arrastra el dedo para ponerlo. Con dos dedos mueves el mapa')), h('div', { class: 'acciones' }, boton('Listo', () => this.aldea.cancelar(), { clase: 'verde' }))]); else this.modo(null); });
 
-    nube.avisos.en('cambio', () => { this.pintarHud(); if (this.panel?.titulo === 'Vecinos' || (this.panel?.titulo === 'Ajustes' && !this.hoja?.contains(document.activeElement))) this.refrescar(); });
+    nube.avisos.en('cambio', () => { this.pintarHud(); if (this.panel?.titulo === 'Vecinos' || this.panel?.titulo === 'Ajustes') this.refrescar(); });
     setInterval(() => { latido(this.raiz); this.pintarHud(); this.vigilar(); }, 500);
   }
 
@@ -123,13 +125,14 @@ export class Interfaz {
     await fn();
   }
 
-  /** Cada tanto unos Resecos acampan cerca. Llegan mientras se mira la aldea, con calma y sin nada entre manos. */
+  /** Lo que llega mientras se mira la aldea, con calma y sin nada entre manos: elegir un nombre, una sola vez, y cada tanto unos Resecos que acampan cerca. */
   private vigilar(): void {
-    const j = app.juego;
-    const libre = j?.tocaCampamento() && !this.afuera && !this.visita && !this.panel && !this.dialogando && !this.tutorial.activo && !this.raiz.querySelector('.velo, .cortina') && this.barraModo.classList.contains('oculta') && app.motor?.scene?.isActive('Aldea') && performance.now() - this.aldea.gestos.ultimo > 2500;
+    const j = app.juego, nombre = nube.faltaNombre && !j.e.cuenta['dicho:nombre'];
+    const libre = (nombre || j?.tocaCampamento()) && !this.afuera && !this.visita && !this.panel && !this.dialogando && !this.tutorial.activo && !this.raiz.querySelector('.velo, .cortina, .inicio') && this.barraModo.classList.contains('oculta') && app.motor?.scene?.isActive('Aldea') && performance.now() - this.aldea.gestos.ultimo > 2500;
     this.calma = libre ? this.calma + 1 : 0;
-    if (this.calma < 9) return;
+    if (this.calma < (nombre ? 3 : 9)) return;
     this.calma = 0;
+    if (nombre) { void this.dialogo(this.unaVez('nombre', ['Tu aldea puede tener un nombre propio. Elige uno: así te encuentran tus amigos.'])).then(() => this.abrir(panelNombreUnico(this))); return; }
     if (!j.acampar()) return;
     suena('grieta');
     this.aldea.irACampamento();
@@ -167,7 +170,7 @@ export class Interfaz {
     const j = app.juego;
     if (!j) return;
     this.texto('h-nivel', String(j.nivel));
-    this.texto('h-nombre', nombreAldea(j.e.nombre));
+    this.texto('h-nombre', nube.nombre);
     document.getElementById('h-xp')!.style.transform = `scaleX(${j.avanceNivel.toFixed(3)})`;
     const tope = j.guarda();
     for (const r of [...RECURSOS, 'brasa'] as const) {
@@ -192,7 +195,7 @@ export class Interfaz {
     const pide = j.e.dragones.filter((d) => d.fase !== 'huevo' && !j.porQueNoAlimentar(d)).length + (j.nidos() && Object.values(j.e.huevos).some(Boolean) && !j.e.dragones.some((d) => d.fase === 'huevo') ? 1 : 0) + esperanEnNidal();
     this.globo('dragones', pide);
     this.globo('mapa', FORTALEZAS.filter((f) => j.fortalezaAbierta(f) && !j.e.asaltos[f.id]).length);
-    this.globo('vecinos', nube.regalos.length);
+    this.globo('vecinos', nube.regalos.length + nube.pedidos.length);
     this.lado();
   }
 
@@ -305,10 +308,11 @@ export class Interfaz {
     if (c) c.scrollTop = 0;
   }
 
-  /** Rehace el panel abierto. Con `ya` no espera a que se levante el dedo. */
+  /** Rehace el panel abierto. Con `ya` no espera a que se levante el dedo. Mientras se escribe tampoco se rehace: se cerraría el teclado. */
   refrescar(ya = false): void {
     if (!this.panel) { this.pendiente = false; return; }
-    if (this.dedo && !ya) { this.pendiente = true; return; }
+    const escribe = document.activeElement instanceof HTMLInputElement && document.activeElement.type !== 'checkbox' && this.hoja?.contains(document.activeElement);
+    if ((this.dedo || escribe) && !ya) { this.pendiente = true; return; }
     this.pendiente = false;
     this.pintarPanel();
   }
@@ -438,6 +442,14 @@ export class Interfaz {
     if (p.t === 'nidal' && p.n === 1) void this.dialogo(this.unaVez('nidal', ['Deja que dos dragones adultos pasen un rato juntos en el nidal. Cada pareja tiene su propio huevo.', 'También pueden salir a volar solos. Siempre vuelven con algo en las patas.']));
   }
 
+  /** Muestra la entrada, con las cuentas. Termina cuando se cierra. */
+  async entrar(paso?: Paso): Promise<void> {
+    this.cerrar();
+    this.entrada = abrirEntrada(this, paso);
+    await this.entrada.fin;
+    this.entrada = null;
+  }
+
   async bienvenida(): Promise<void> {
     const { cuenta } = app.juego.e, l = this.unaVez('inicio', ['¡Al fin llega alguien! Soy Nana Greda. Ven, te muestro cómo se vive aquí.']);
     // 1: el tutorial está a medias; si se cierra el juego, sigue la próxima vez
@@ -492,7 +504,7 @@ export class Interfaz {
   async terminarVisita(): Promise<void> {
     if (!this.visita) return;
     this.visita = null;
-    await this.cortina(nombreAldea(app.juego.e.nombre), 'De vuelta en casa', async () => { this.pintarVisita(); await this.mostrarAldea(); });
+    await this.cortina(nube.nombre, 'De vuelta en casa', async () => { this.pintarVisita(); await this.mostrarAldea(); });
     this.mostrarHud(true);
     this.pintarHud();
   }
@@ -515,6 +527,7 @@ export class Interfaz {
     const velo = this.raiz.querySelector<HTMLElement>('.velo:not(.bajo)');
     if (velo) { velo.click(); return true; }
     if (this.raiz.querySelector('.velo.bajo')) { this.raiz.querySelector<HTMLElement>('.velo.bajo')!.click(); return true; }
+    if (this.entrada) return this.entrada.atras();
     if (this.tutorial.atras()) return true;
     if (this.duelo.enCurso) { void this.duelo.salir(); return true; }
     if (this.batalla.enCurso) { void this.batalla.salir(); return true; }

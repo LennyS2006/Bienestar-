@@ -82,9 +82,11 @@ export interface Amigo {
   codigo: string;
   nombre: NombreAldea;
   nivel: number;
+  /** el nombre único que tenía al agregarlo */
+  apodo?: string;
 }
 
-/** Dos posiciones en las listas de nombres. Así nadie puede escribir un nombre ofensivo. */
+/** Dos posiciones en las listas de nombres: el nombre con el que empieza cada aldea. */
 export type NombreAldea = [number, number];
 
 /** Resecos que se instalaron al lado de la aldea. */

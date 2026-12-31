@@ -25,6 +25,27 @@ service cloud.firestore {
       allow update: if esSuyo(uid) && partidaValida() && request.resource.data.rev == resource.data.rev + 1;
     }
 
+    // El nombre único de cada aldea. El documento se llama como el nombre, sin mayúsculas, tildes ni espacios:
+    // así no puede haber dos, y nadie le saca el suyo a otra persona. Para cambiarlo se borra uno y se crea otro.
+    match /nombres/{clave} {
+      function sinTildes(n) {
+        return n.lower().replace('[áÁ]', 'a').replace('[éÉ]', 'e').replace('[íÍ]', 'i').replace('[óÓ]', 'o').replace('[úÚüÜ]', 'u').replace('[ñÑ]', 'n').replace(' ', '');
+      }
+      function nombreSuyo() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['uid', 'nombre', 'cuando']) && d.keys().hasAll(['uid', 'nombre', 'cuando'])
+          && d.uid == request.auth.uid && d.cuando == request.time
+          && d.nombre is string && d.nombre.size() >= 3 && d.nombre.size() <= 16
+          && clave.matches('^[a-z0-9]{3,16}$') && sinTildes(d.nombre) == clave;
+      }
+      allow get: if conSesion();
+      allow list: if conSesion() && request.query.limit <= 30;
+      allow create: if conSesion() && nombreSuyo();
+      // solo para escribirlo con otras mayúsculas o tildes
+      allow update: if conSesion() && resource.data.uid == request.auth.uid && nombreSuyo();
+      allow delete: if conSesion() && resource.data.uid == request.auth.uid;
+    }
+
     // Lo que ven los vecinos: nombre, nivel, encanto y la forma de la aldea.
     match /aldeas/{uid} {
       function aldeaValida() {
@@ -51,6 +72,14 @@ service cloud.firestore {
         allow list: if esSuyo(uid) && request.query.limit <= 50;
         allow create: if conSesion() && request.auth.uid != uid && regaloValido() && exists(/databases/$(base)/documents/aldeas/$(uid));
         allow delete: if esSuyo(uid);
+      }
+
+      // Aviso de que alguien te agregó a sus amigos: uno por persona. Solo lo ve quien lo recibe.
+      match /pedidos/{de} {
+        allow list: if esSuyo(uid) && request.query.limit <= 50;
+        allow create: if esSuyo(de) && de != uid && request.resource.data.keys().hasOnly(['cuando']) && request.resource.data.cuando == request.time
+          && exists(/databases/$(base)/documents/aldeas/$(uid));
+        allow delete: if esSuyo(uid) || esSuyo(de);
       }
     }
   }

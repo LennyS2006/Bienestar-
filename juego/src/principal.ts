@@ -104,6 +104,7 @@ async function arrancar(): Promise<void> {
     cartel.textContent = 'No pude leer tu partida, pero sigue guardada. Cierra el juego y vuelve a abrirlo.';
     return;
   }
+  const sesion = nube.mirar();
   const motor = app.motor = crearMotor();
   await new Promise<void>((r) => (motor.isBooted ? r() : motor.events.once('ready', () => r())));
   noTildar(motor);
@@ -138,7 +139,9 @@ async function arrancar(): Promise<void> {
     await ui.mostrarAldea();
     ui.pintarHud();
   };
-  ui.empezarDeCero = () => void usar(estadoInicial(Date.now())).then(() => ui.bienvenida());
+  /** Primero la cuenta, si todavía no hay ninguna, y después el juego. */
+  const entrar = async () => { if (nube.pideCuenta) await ui.entrar(); await ui.bienvenida(); };
+  ui.empezarDeCero = () => { ui.cerrar(); void usar(estadoInicial(Date.now())).then(entrar); };
   escuchar();
   app.avisos.en('sonido', (id) => { if (id === 'ajuste') escribe(AJUSTES, JSON.stringify(app.ajustes)); });
 
@@ -155,20 +158,24 @@ async function arrancar(): Promise<void> {
 
   void sonido.iniciar();
   await minimo;
-  carga.classList.add('sale');
-  setTimeout(() => carga.remove(), 480);
-  void ui.bienvenida();
   void nube.iniciar({
     usar: (e) => void usar(e),
     preguntar: async (c) => {
-      const otra = sanear(JSON.parse(c.datos)), j = app.juego;
+      const otra = sanear(JSON.parse(c.datos)), j = app.juego, suya = otra ? await nube.nombreDe({ uid: nube.uid!, nombre: otra.nombre }) : 'aldea';
       const n = await ui.ventana('Hay dos partidas', [
         h('p', null, 'En tu cuenta hay una aldea distinta a la de este teléfono. ¿Con cuál sigues? La otra se pierde.'),
-        h('p', { class: 'nota' }, `En la cuenta: ${otra ? nombreAldea(otra.nombre) : 'aldea'}, nivel ${c.nivel}, del ${new Date(c.cuando).toLocaleDateString('es')}. Aquí: ${nombreAldea(j.e.nombre)}, nivel ${j.nivel}.`),
+        h('p', { class: 'nota' }, `En la cuenta: ${suya}, nivel ${c.nivel}, del ${new Date(c.cuando).toLocaleDateString('es')}. Aquí: ${nombreAldea(j.e.nombre)}, nivel ${j.nivel}.`),
       ], [{ texto: 'La de la cuenta', clase: 'verde' }, { texto: 'La de este teléfono', clase: 'claro' }]);
       return n === 1 ? 'telefono' : 'nube';
     },
   });
+  // casi siempre ya se sabe si hay una cuenta; si tarda, se juega sin preguntar
+  await Promise.race([sesion, new Promise((r) => setTimeout(r, 2500))]);
+  // la entrada queda armada debajo de la carga, con la misma portada
+  const listo = entrar();
+  carga.classList.add('sale');
+  setTimeout(() => carga.remove(), 480);
+  await listo;
 }
 
 void arrancar();

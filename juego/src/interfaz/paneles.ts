@@ -1,6 +1,7 @@
 import { app, avisar, intentar, suena } from '../app';
 import { ADORNOS, CRECE, EDIFICIOS, NIVEL_MAX, OBSTACULOS, TERRENOS, TINAJA, type Grupo } from '../datos/edificios';
 import { CUANTOS, nombreAldea } from '../datos/nombres';
+import { nube } from '../nube/nube';
 import { centroParcela, zonaDe, type Zona } from '../nucleo/mundo';
 import { NOMBRE_RECURSO, RECURSOS, type Pieza, type Recurso } from '../nucleo/tipos';
 import { corto } from '../nucleo/util';
@@ -8,6 +9,7 @@ import { dato, dibujoDe, nombreDe, pestanas } from './comun';
 import { ICONO, barra, boton, cuenta, dib, estrellas, h, precio } from './dom';
 import { esperanEnNidal, nidos, panelDragones } from './dragones';
 import type { Interfaz, Panel } from './interfaz';
+import { panelNombreUnico } from './social';
 import { entrenar, fragua, heroes } from './tropas';
 
 // ------------------------------------------------------------ construir
@@ -156,7 +158,7 @@ function centro(ui: Interfaz, p: Pieza): HTMLElement {
   return h('div', { class: 'bloques' },
     abre.length > 0 && h('section', null, h('h3', null, `En nivel ${p.n + 1} se desbloquea`), h('div', { class: 'fila-fotos' }, abre.map((t) => h('figure', null, dib(dibujoDe(t), 46, 64), h('figcaption', null, nombreDe(t)))))),
     h('section', { class: 'renglon' }, h('p', null, h('b', null, `${j.e.albaniles} albañiles. `), alb ? 'Con uno más avanzas varias obras a la vez.' : 'Es toda la cuadrilla de la isla.'), alb && boton('Contratar', () => { if (intentar(() => { j.contratarAlbanil(); return true; })) suena('listo'); }, { clase: 'claro', costo: { brasa: alb }, no: j.falta({ brasa: alb }) })),
-    h('section', { class: 'renglon' }, h('p', null, 'La aldea se llama ', h('b', null, nombreAldea(j.e.nombre)), '.'), boton('Cambiar', () => ui.abrir(panelNombre(ui)), { clase: 'claro' })));
+    h('section', { class: 'renglon' }, h('p', null, 'La aldea se llama ', h('b', null, nube.nombre), '.'), boton('Cambiar', () => ui.abrir(nube.situacion === 'cuenta' ? panelNombreUnico(ui) : panelNombre(ui)), { clase: 'claro' })));
 }
 
 export function panelNombre(ui: Interfaz): Panel {
@@ -170,6 +172,7 @@ export function panelNombre(ui: Interfaz): Panel {
         h('span', null, nombreAldea(n).split(' ')[k]),
         h('button', { type: 'button', class: 'giro', 'aria-label': 'Siguiente', al: { click: () => { n[k] = (n[k] + 1) % CUANTOS[k]; suena('paso'); ui.refrescar(true); } } }, '›')))),
       h('div', { class: 'acciones' }, boton('Al azar', () => { n[0] = Math.floor(Math.random() * CUANTOS[0]); n[1] = Math.floor(Math.random() * CUANTOS[1]); ui.refrescar(true); }, { clase: 'claro' }), boton('Quedarse con este', () => { app.juego.e.nombre = [n[0], n[1]]; app.juego.avisos.emitir('cambio', undefined); suena('listo'); ui.cerrar(); }, { clase: 'verde' })),
+      nube.hay && h('section', { class: 'renglon' }, h('p', { class: 'nota' }, 'Con una cuenta le pones el que quieras, y nadie más lo puede usar.'), boton('Crear cuenta', () => void ui.entrar('crear'), { clase: 'chico claro' })),
     ],
   };
 }
