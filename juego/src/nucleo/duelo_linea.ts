@@ -1,4 +1,4 @@
-import { COLA_MAX, CONSTRUIBLES, EDIFICIOS_D, MEJORA, MERCADO, RECURSOS_D, TECNICA_IDS, UNIDADES, UNIDAD_IDS, type CostoD } from '../datos/duelo';
+import { COLA_MAX, CONSTRUIBLES, CUPO_MAX, EDIFICIOS_D, MEJORA, MERCADO, MUROS, RECURSOS_D, TECNICA_IDS, UNIDADES, UNIDAD_IDS, type CostoD } from '../datos/duelo';
 import { PASO_D, type Bando, type Duelo, type Orden, type SucesoD } from './duelo';
 import type { Conductor } from './duelo_partida';
 
@@ -6,7 +6,7 @@ import type { Conductor } from './duelo_partida';
  * Cambia cada vez que cambian las reglas o los números de un duelo.
  * Dos teléfonos solo juegan juntos si tienen la misma versión: si no, cada uno vería otra partida.
  */
-export const VERSION_D = 4;
+export const VERSION_D = 5;
 
 /** pasos que dura un turno: dos décimas de segundo */
 const PASOS = 2;
@@ -17,6 +17,8 @@ const CADA = 25;
 /** segundos que se espera a la otra persona: al empezar, y si se corta en el medio */
 const AL_EMPEZAR = 120, EN_JUEGO = 40;
 const MAX_ORDENES = 12;
+/** Letras que entran en el mensaje de un turno: el servidor no acepta más de seis mil. Lo que no entra va en el turno siguiente. */
+const MAX_LETRAS = 5000;
 
 /** Lo que lleva y trae los turnos entre los dos teléfonos. */
 export interface Canal {
@@ -41,13 +43,14 @@ const de = <T extends string>(l: readonly T[], v: unknown): v is T => l.includes
 export function limpia(q: unknown): Orden | null {
   if (!q || typeof q !== 'object') return null;
   const o = q as Record<string, unknown>, { x, y, a, b, n, e, t, i, r } = o;
-  const u = Array.isArray(o.u) && o.u.length > 0 && o.u.length <= 60 && o.u.every(ent) ? (o.u as number[]).slice() : null;
+  const u = Array.isArray(o.u) && o.u.length > 0 && o.u.length <= CUPO_MAX && o.u.every(ent) ? (o.u as number[]).slice() : null;
   switch (o.o) {
     case 'ir': case 'marchar': return u && num(x) && num(y) ? { o: o.o, u, x, y } : null;
     case 'atacar': return u && ent(a) ? { o: 'atacar', u, a } : null;
     case 'juntar': return u && ent(n) ? { o: 'juntar', u, n } : null;
     case 'oficio': return u && de(RECURSOS_D, r) ? { o: 'oficio', u, r } : null;
     case 'levantar': return u && de(CONSTRUIBLES, t) && ent(x) && ent(y) ? { o: 'levantar', u, t, x, y } : null;
+    case 'muralla': return u && de(MUROS, t) && ent(x) && ent(y) && ent(a) && ent(b) ? { o: 'muralla', u, t, x, y, a, b } : null;
     case 'ayudar': return u && ent(e) ? { o: 'ayudar', u, e } : null;
     case 'parar': return u ? { o: 'parar', u } : null;
     case 'explorar': return u ? { o: 'explorar', u } : null;
@@ -135,7 +138,9 @@ export class PartidaLinea implements Conductor {
   }
 
   private despacha(): void {
-    const n = this.mande++, texto = JSON.stringify([n, this.pista(), ...this.huella, ...this.pendientes.splice(0, MAX_ORDENES)]);
+    let van = 0;
+    for (let l = 0; van < Math.min(MAX_ORDENES, this.pendientes.length); van++) { l += JSON.stringify(this.pendientes[van]).length + 1; if (van && l > MAX_LETRAS) break; }
+    const n = this.mande++, texto = JSON.stringify([n, this.pista(), ...this.huella, ...this.pendientes.splice(0, van)]);
     // lo mío también se lee del mensaje: así los dos teléfonos cumplen exactamente lo mismo
     this.mios.set(n, this.ordenes(JSON.parse(texto) as unknown[]));
     this.canal.envia(n, texto);
@@ -208,6 +213,7 @@ export class PartidaLinea implements Conductor {
   private costo(o: Orden): CostoD {
     switch (o.o) {
       case 'levantar': return EDIFICIOS_D[o.t].costo;
+      case 'muralla': { const { costo } = EDIFICIOS_D[o.t], n = this.d.tramos(this.yo, o.t, o.x, o.y, o.a, o.b).length; return Object.fromEntries(RECURSOS_D.filter((r) => costo[r]).map((r) => [r, Math.min(costo[r]! * n, Math.max(0, this.d.aldeas[this.yo].rec[r]))])); }
       case 'crear': return UNIDADES[o.t].costo;
       case 'mejorar': return MEJORA.costo;
       case 'investigar': return this.d.siguienteDe(this.yo, o.t)?.costo ?? {};
@@ -223,6 +229,7 @@ export class PartidaLinea implements Conductor {
     suma(-1);
     try {
       if (o.o === 'levantar') return d.porQueNoLevantar(yo, o.t) ?? (d.cabe(yo, o.t, o.x, o.y) ? null : 'Ahí no entra');
+      if (o.o === 'muralla') return d.porQueNoMuralla(yo, o.t, o.x, o.y, o.a, o.b);
       if (o.o === 'mejorar') return van.some((q) => q.o === 'mejorar') ? 'Ya se está mejorando' : d.porQueNoMejorar(yo);
       if (o.o === 'cambiar') return d.porQueNoCambiar(yo, o.de, o.a);
       if (o.o === 'crear' || o.o === 'investigar') {

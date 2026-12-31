@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import type { Bando } from '../nucleo/duelo';
-import { DIBUJOS, ONDAS, clave, cuadrosDeVida, hoja, imagen, laminaDe, type Accion } from './hojas';
+import { DE_MUROS, DIBUJOS, ONDAS, clave, cuadrosDeVida, hoja, imagen, laminaDe, type Accion, type Dibujo } from './hojas';
 
 /** Un tramo de color que cambia por el del bando. Los tonos van de 0 a 360. */
 interface Regla {
@@ -29,6 +29,9 @@ const REGLAS: Record<string, Regla[]> = {
   huerta: [{ de: [36, 52], sat: 0.95, luz: 0.82, minima: 0.3, en: [0.6, 0, 1, 0.62], borde: 6 }],
   obra: [{ de: [30, 48], sat: 0.95, luz: 0.86, minima: 0.5, en: [0.62, 0, 1, 0.4], borde: 6 }],
   jinete: [{ de: [336, 363], sat: 0.95, luz: 0.95, minima: 0.45 }],
+  // las alas llevan el color del bando y las brasas quedan encendidas
+  dragonfuego: [{ de: [345, 376], sat: 1, luz: 1.12, minima: 0.4, borde: 6 }],
+  dragonpiedra: [{ de: [338, 378], sat: 1.05, luz: 1.2, minima: 0.35, borde: 6 }],
   fragua: [{ de: [218, 250], sat: 1, luz: 1.12, minima: 0.2, borde: 14 }],
   mercado: [{ de: [204, 232], sat: 1, luz: 1, minima: 0.18, en: [0.4, 0, 1, 0.56], borde: 10 }, { de: [346, 366], sat: 1, luz: 0.95, minima: 0.18, en: [0.16, 0, 0.6, 0.45], borde: 8 }],
 };
@@ -36,7 +39,8 @@ const REGLAS: Record<string, Regla[]> = {
 const SUYO: Record<string, Regla[]> = {
   caballeriza: [{ ...TURQUESA, minima: 0.06, en: [0, 0, 1, 0.57] }, { ...TURQUESA, en: [0, 0.57, 0.55, 1] }],
 };
-const PIEZAS = ['centro_1', 'centro_3', 'casa', 'huerta', 'granero', 'mercado', 'cuartel', 'tiro', 'caballeriza', 'fragua', 'muelle', 'torre_vigia', 'castillo', 'obra', 'estandarte'];
+const PIEZAS = ['centro_1', 'centro_3', 'casa', 'huerta', 'granero', 'mercado', 'cuartel', 'tiro', 'caballeriza', 'fragua', 'muelle', 'torre_vigia', 'castillo', 'horno_2', 'obra', 'estandarte'];
+const MUROS_D = Object.keys(DIBUJOS).filter((id) => DE_MUROS.test(id));
 export const GENTE_D = ['aldeano', 'aldeana', 'explorador', 'lancero', 'arquera', 'espadachina', 'jinete', 'caballero', 'cucharon', 'golem'];
 export const BARCOS_D = ['barca', 'balsa', 'galera'];
 
@@ -79,46 +83,53 @@ function lienzo(w: number, h: number): CanvasRenderingContext2D {
   return c.getContext('2d', { willReadFrequently: true })!;
 }
 
-/** Trae la lámina con lo que solo aparece en los duelos. */
-async function cargarCastillo(juego: Phaser.Game): Promise<void> {
-  if (juego.textures.exists('duelo')) return;
-  const { default: a } = (await import('../datos/duelo.json')) as unknown as { default: { textures: { image: string; frames: unknown[] }[] } };
+/** Trae una de las láminas que solo aparecen en los duelos. */
+async function cargar(juego: Phaser.Game, k: 'duelo' | 'muros'): Promise<void> {
+  if (juego.textures.exists(k)) return;
+  const { default: a } = (await (k === 'duelo' ? import('../datos/duelo.json') : import('../datos/muros.json'))) as unknown as { default: { textures: { image: string; frames: unknown[] }[] } };
   const imgs = await Promise.all(a.textures.map((t) => imagen(`recursos/${t.image}`)));
-  if (juego.textures.exists('duelo')) return;
-  juego.textures.addAtlasJSONArray('duelo', imgs as unknown as HTMLImageElement, a.textures.map((t) => ({ frames: t.frames })));
-  cuadrosDeVida(juego.textures.get('duelo'));
+  if (juego.textures.exists(k)) return;
+  juego.textures.addAtlasJSONArray(k, imgs as unknown as HTMLImageElement, a.textures.map((t) => ({ frames: t.frames })));
+  cuadrosDeVida(juego.textures.get(k));
+}
+
+/** Arma una lámina con esas piezas, ya con el color de un bando. */
+function pintar(juego: Phaser.Game, k: string, piezas: string[], lado: number): void {
+  const t = juego.textures;
+  if (t.exists(k)) return;
+  // primero se acomodan los dibujos en estantes, de mayor a menor, y después se pinta la lámina entera
+  const l = piezas.flatMap((id) => [id, ...(DIBUJOS[id].vida?.mueve ?? []).map((_, n) => `${id}~m${n}`)]).map((n) => ({ n, f: t.get(laminaDe(n.split('~')[0])).get(n) })).sort((a, b) => b.f.cutHeight - a.f.cutHeight || b.f.cutWidth - a.f.cutWidth);
+  const W = 2048, puestos: { n: string; x: number; y: number; w: number; h: number }[] = [];
+  let x = 3, y = 3, alto = 0;
+  for (const { n, f } of l) {
+    if (x + f.cutWidth + 3 > W) { x = 3; y += alto + 3; alto = 0; }
+    puestos.push({ n, x, y, w: f.cutWidth, h: f.cutHeight });
+    x += f.cutWidth + 3;
+    alto = Math.max(alto, f.cutHeight);
+  }
+  const H = [512, 1024, 2048].find((h) => y + alto + 3 <= h)!, tela = t.createCanvas(k, W, H)!, g = tela.context;
+  puestos.forEach((p, i) => {
+    const { f, n } = l[i], base = n.split('~')[0], c = lienzo(p.w, p.h);
+    c.drawImage(f.source.image as CanvasImageSource, f.cutX, f.cutY, p.w, p.h, 0, 0, p.w, p.h);
+    const reglas = reglasDe(base, lado);
+    if (reglas.length) { const q = c.getImageData(0, 0, p.w, p.h); tiñe(q, TONO[lado], n === base ? reglas : lado ? [TURQUESA] : []); c.putImageData(q, 0, 0); }
+    g.drawImage(c.canvas, p.x, p.y);
+    const id = n.replace(base, del(base, lado));
+    if (n === base) tela.add(id, 0, p.x, p.y, p.w, p.h);
+    else for (let o = 0; o < ONDAS; o++) tela.add(`${id}~${o}`, 0, p.x + (p.w / ONDAS) * o, p.y, p.w / ONDAS, p.h);
+  });
+  tela.refresh();
+  for (const id of piezas) DIBUJOS[del(id, lado)] = DIBUJOS[id];
 }
 
 /** Deja listos los edificios y la gente de los dos bandos, cada uno con su color. Los barcos, solo si hay agua: ocupan bastante memoria. */
 export async function vestir(juego: Phaser.Game, agua = true): Promise<void> {
-  await cargarCastillo(juego);
+  await Promise.all([cargar(juego, 'duelo'), cargar(juego, 'muros')]);
   const t = juego.textures;
   for (const lado of [0, 1]) {
-    const k = `duelo@${lado}`;
-    if (t.exists(k)) continue;
-    // primero se acomodan los dibujos en estantes, de mayor a menor, y después se pinta la lámina entera
-    const l = PIEZAS.flatMap((id) => [id, ...(DIBUJOS[id].vida?.mueve ?? []).map((_, n) => `${id}~m${n}`)]).map((n) => ({ n, f: t.get(laminaDe(n.split('~')[0])).get(n) })).sort((a, b) => b.f.cutHeight - a.f.cutHeight || b.f.cutWidth - a.f.cutWidth);
-    const W = 2048, puestos: { n: string; x: number; y: number; w: number; h: number }[] = [];
-    let x = 3, y = 3, alto = 0;
-    for (const { n, f } of l) {
-      if (x + f.cutWidth + 3 > W) { x = 3; y += alto + 3; alto = 0; }
-      puestos.push({ n, x, y, w: f.cutWidth, h: f.cutHeight });
-      x += f.cutWidth + 3;
-      alto = Math.max(alto, f.cutHeight);
-    }
-    const H = y + alto + 3 > 1024 ? 2048 : 1024, tela = t.createCanvas(k, W, H)!, g = tela.context;
-    puestos.forEach((p, i) => {
-      const { f, n } = l[i], base = n.split('~')[0], c = lienzo(p.w, p.h);
-      c.drawImage(f.source.image as CanvasImageSource, f.cutX, f.cutY, p.w, p.h, 0, 0, p.w, p.h);
-      const reglas = reglasDe(base, lado);
-      if (reglas.length) { const q = c.getImageData(0, 0, p.w, p.h); tiñe(q, TONO[lado], n === base ? reglas : lado ? [TURQUESA] : []); c.putImageData(q, 0, 0); }
-      g.drawImage(c.canvas, p.x, p.y);
-      const id = n.replace(base, del(base, lado));
-      if (n === base) tela.add(id, 0, p.x, p.y, p.w, p.h);
-      else for (let o = 0; o < ONDAS; o++) tela.add(`${id}~${o}`, 0, p.x + (p.w / ONDAS) * o, p.y, p.w / ONDAS, p.h);
-    });
-    tela.refresh();
-    for (const id of PIEZAS) DIBUJOS[del(id, lado)] = DIBUJOS[id];
+    pintar(juego, `duelo@${lado}`, PIEZAS, lado);
+    pintar(juego, `muros@${lado}`, MUROS_D, lado);
+    for (const [id, { especie }] of Object.entries(DRAGONES_D)) DIBUJOS[del(id, lado)] = achicado(DIBUJOS[especie]);
   }
   await Promise.all([...GENTE_D, ...(agua ? BARCOS_D : [])].flatMap((id) => (['camina', 'ataca'] as Accion[]).map(async (a) => {
     const d = DIBUJOS[id].anim?.[a];
@@ -138,11 +149,43 @@ export async function vestir(juego: Phaser.Game, agua = true): Promise<void> {
   })));
 }
 
+/** Las hojas de los dragones son grandes: se guardan un poco más chicas y se traen recién cuando alguien entrena uno. */
+export const DRAGONES_D: Record<string, { especie: string; talla: number }> = { dragonfuego: { especie: 'hornalla_adulto', talla: 0.86 }, dragonpiedra: { especie: 'obsidiana_adulto', talla: 1.06 } };
+const CHICO = 0.75;
+/** El cuadro queda en píxeles enteros, para que no se vea el borde del de al lado. */
+const achicado = (d: Dibujo): Dibujo => ({ ...d, tam: d.tam.map((n) => n * CHICO), ancla: d.ancla.map((n) => n * CHICO), anim: Object.fromEntries((['vuelo', 'ataca'] as Accion[]).map((a) => { const { cuadro: [w, h], ancla: [x, y], fps } = d.anim![a]!, W = Math.round(w * CHICO), H = Math.round(h * CHICO); return [a, { cuadro: [W, H], ancla: [(x * W) / w, (y * H) / h], fps }]; })) });
+/** Lo que mide un dragón en la isla, con la hoja ya achicada. */
+export const tallaDe = (t: string) => (DRAGONES_D[t]?.talla ?? CHICO) / CHICO;
+const trayendo = new Set<string>();
+
+/** Trae y tiñe un dragón de un bando, de a poco para que la partida no dé un tirón. */
+export async function vestirDragon(juego: Phaser.Game, id: string, lado: number, sirve: () => boolean): Promise<void> {
+  const k = del(id, lado), t = juego.textures, { especie } = DRAGONES_D[id];
+  if (trayendo.has(k)) return;
+  trayendo.add(k);
+  try {
+    for (const a of ['vuelo', 'ataca'] as Accion[]) {
+      if (t.exists(clave(k, a))) continue;
+      const img = await imagen(`recursos/anim/${especie}_${a}.webp`), { cuadro: [w, h] } = DIBUJOS[especie].anim![a]!, { cuadro: [W, H] } = DIBUJOS[k].anim![a]!, cols = Math.round(img.width / w), filas = Math.round(img.height / h), c = lienzo(W * cols, H * filas);
+      c.imageSmoothingQuality = 'high';
+      for (let f = 0; f < filas; f++) {
+        for (let q = 0; q < cols; q++) c.drawImage(img, q * w, f * h, w, h, q * W, f * H, W, H);
+        const p = c.getImageData(0, f * H, W * cols, H);
+        tiñe(p, TONO[lado], reglasDe(id, lado));
+        c.putImageData(p, 0, f * H);
+        await new Promise((r) => setTimeout(r, 30));
+        if (!sirve()) return;
+      }
+      t.addSpriteSheet(clave(k, a), c.canvas as unknown as HTMLImageElement, { frameWidth: W, frameHeight: H });
+    }
+  } finally { trayendo.delete(k); }
+}
+
 /** Suelta todo lo que se tiñó: ocupa bastante memoria y solo sirve durante un duelo. */
 export function desvestir(juego: Phaser.Game): void {
   const t = juego.textures;
   for (const lado of [0, 1] as Bando[]) {
-    if (t.exists(`duelo@${lado}`)) t.remove(`duelo@${lado}`);
-    for (const id of [...GENTE_D, ...BARCOS_D]) for (const a of ['camina', 'ataca'] as Accion[]) if (t.exists(clave(del(id, lado), a))) t.remove(clave(del(id, lado), a));
+    for (const k of ['duelo', 'muros']) if (t.exists(`${k}@${lado}`)) t.remove(`${k}@${lado}`);
+    for (const id of [...GENTE_D, ...BARCOS_D, ...Object.keys(DRAGONES_D)]) for (const a of ['camina', 'vuelo', 'ataca'] as Accion[]) if (t.exists(clave(del(id, lado), a))) t.remove(clave(del(id, lado), a));
   }
 }

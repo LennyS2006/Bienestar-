@@ -119,6 +119,8 @@ export class PlanitoD {
       if (!abierto && !d.conoce(yo, e)) continue;
       const r = e.d.lado * 1.9, x = X(e.x, e.y), y = Y(e.x, e.y);
       g.fillStyle = LADOS[e.j === yo ? 0 : 1];
+      // los muros son una línea fina; las puertas se notan
+      if (e.d.muro) { g.globalAlpha = e.avance < 1 ? 0.5 : 1; g.fillStyle = e.d.paso ? '#fff6e2' : g.fillStyle; g.fillRect(x - 1.9, y - 1.5, 3.8, 3); continue; }
       g.strokeStyle = '#2b1a14';
       g.lineWidth = 1.5;
       g.globalAlpha = e.j === yo && e.avance < 1 ? 0.55 : 1;

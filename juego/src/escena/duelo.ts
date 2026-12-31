@@ -1,24 +1,25 @@
 import Phaser from 'phaser';
 import { vibra } from '../android';
 import { app, suena } from '../app';
-import { EDIFICIOS_D, NODOS, esTropa, type EdificioId, type RecursoD } from '../datos/duelo';
+import { EDIFICIOS_D, NODOS, TECNICAS, UNIDADES, esTropa, type EdificioId, type RecursoD, type UnidadId } from '../datos/duelo';
 import { PASO_D, type Bando, type Edificio, type Nodo, type SucesoD, type TiroD, type Unidad } from '../nucleo/duelo';
 import { CENTROS_D, LADO_D } from '../nucleo/duelo_mapa';
 import type { Conductor } from '../nucleo/duelo_partida';
 import { A_LA_VISTA, SIN_VER } from '../nucleo/duelo_vista';
 import { azar, entre } from '../nucleo/util';
+import { juntaDe, ponSombra, sombrasDeMuro, tramoDe } from './cerco';
 import { Cielo, type Fuente } from './cielo';
 import { fuenteCifras } from './fabricar';
 import { Gestos } from './gestos';
-import { DIBUJOS, ponCuadro, ponPieza } from './hojas';
+import { DIBUJOS, clave, ponCuadro, ponPieza, type Accion } from './hojas';
 import { MEDIO_ALTO, MEDIO_ANCHO, NE, SO, aCasillaX, aCasillaY, enPantalla, rumbo } from './iso';
 import { Niebla } from './niebla';
 import { paisajeDe, sueloDe, type Paisaje } from './paisaje';
 import { Piso } from './piso';
-import { COLOR, del } from './tinte';
+import { COLOR, del, tallaDe, vestirDragon } from './tinte';
 import { Vivo } from './vivo';
 
-interface Cuerpo { u: Unidad; dib: string; s: Phaser.GameObjects.Image; aro: Phaser.GameObjects.Image; bulto: Phaser.GameObjects.Image | null; fila: number; t: number; destello: number; cae: number; alto: number;
+interface Cuerpo { u: Unidad; dib: string; s: Phaser.GameObjects.Image; aro: Phaser.GameObjects.Image; bulto: Phaser.GameObjects.Image | null; fila: number; t: number; destello: number; cae: number; alto: number; talla: number;
   /** de 0 a 1: cuánto se deja ver. Lo propio, siempre 1 */
   ve: number;
   /** para la estela de los barcos */
@@ -27,13 +28,19 @@ interface Obra {
   e: Edificio; dib: string; img: Phaser.GameObjects.Image; andamio: Phaser.GameObjects.Image | null; vivo: Vivo | null; golpe: number; humo: number; x: number; alto: number;
   /** ¿se sabe que está?, ¿se está viendo?, y cómo estaba la última vez que se vio */
   sabe: boolean; ve: boolean; vida: number; avance: number;
+  /** ya se dibuja entero */
+  entera: boolean;
+  /** de los muros: la sombra en el piso, con quién se junta y, si es una puerta, si está abierta */
+  sombra: Phaser.GameObjects.Image | null; junta: number; abierta: boolean;
 }
 /** Lo que no se mueve de su lugar: árboles, minas, peces y adornos. */
 interface Fijo { c: number; img: Phaser.GameObjects.Image; vivo: Vivo | null; sabe: boolean }
 interface Vuelo { t: TiroD; s: Phaser.GameObjects.Image; desde: number }
 type Chorro = Phaser.GameObjects.Particles.ParticleEmitter;
 export type Tocado = { que: 'unidad'; u: Unidad } | { que: 'edificio'; e: Edificio } | { que: 'nodo'; n: Nodo } | { que: 'suelo'; x: number; y: number };
-export type ModoD = { que: 'poner'; t: EdificioId; x: number; y: number; no: string | null } | { que: 'punto'; e: number };
+export type ModoD = { que: 'poner'; t: EdificioId; x: number; y: number; no: string | null } | { que: 'punto'; e: number }
+  /** trazar un muro: de dónde a dónde va, cuántos tramos son y para cuántos alcanza. `hay` es falso mientras no se marcó nada */
+  | { que: 'muro'; t: EdificioId; hay: boolean; x: number; y: number; a: number; b: number; n: number; alcanza: number };
 
 const ICONO_D: Record<RecursoD, string> = { comida: 'i_comida', madera: 'i_madera', piedra: 'i_piedra', oro: 'i_moneda' };
 const TINTA_D: Record<RecursoD, number> = { comida: 0xffb25a, madera: 0xe6b27a, piedra: 0xdfe6ee, oro: 0xffd84a };
@@ -76,6 +83,12 @@ export class EscenaDuelo extends Phaser.Scene {
   private fantasma: Phaser.GameObjects.Image | null = null;
   private bandera: Phaser.GameObjects.Image | null = null;
   private guia!: Phaser.GameObjects.Image;
+  /** los tramos del muro que se está trazando */
+  private trazos: Phaser.GameObjects.Image[] = [];
+  private trazando = false;
+  /** cambió algún muro: hay que volver a ver cómo se juntan */
+  private cerco = false;
+  private relojPuertas = 0;
   private polvo!: Chorro;
   private tiestos!: Chorro;
   private nube!: Chorro;
@@ -108,6 +121,10 @@ export class EscenaDuelo extends Phaser.Scene {
     this.vuelos = [];
     this.cifras = [];
     this.fantasma = this.bandera = null;
+    this.trazos = [];
+    this.trazando = false;
+    this.cerco = true;
+    this.relojPuertas = 0;
     this.caja = this.agarre = null;
     this.final = -1;
     this.acabo = this.roto = this.abierto = false;
@@ -140,6 +157,7 @@ export class EscenaDuelo extends Phaser.Scene {
     this.papel = this.add.particles(0, 0, 'tiesto', { emitting: false, lifespan: { min: 1100, max: 2000 }, speed: { min: 160, max: 420 }, angle: { min: 235, max: 305 }, rotate: { start: 0, end: 720 }, scale: { start: 0.6, end: 0.4 }, alpha: { start: 1, end: 0, ease: 'Quint.easeIn' }, tint: FIESTA, gravityY: 420 }).setDepth(735);
     this.espuma = this.add.particles(0, 0, 'bocanada', { emitting: false, lifespan: { min: 700, max: 1300 }, speed: { min: 2, max: 14 }, scale: { start: 0.14, end: 0.5 }, alpha: { start: 0.55, end: 0 }, rotate: { min: -40, max: 40 }, tint: 0xf4fdff }).setDepth(-852);
     this.cielo = new Cielo(this, { cielo: false, clima: false, liviano, hora: 0.3 });
+    sombrasDeMuro(this);
     this.sembrar();
     for (const q of this.d.nodos) this.brota(q);
     for (const e of this.d.edificios) this.levanta(e);
@@ -210,16 +228,21 @@ export class EscenaDuelo extends Phaser.Scene {
     this.fijos.push(f);
   }
 
-  private dibujoDe(e: Edificio): string {
+  private dibujoDe(e: Edificio, junta = 0, abierta = false): string {
+    if (e.d.muro) return del(tramoDe(e.t, e.x0, e.y0, junta, abierta), this.lado(e.j));
     return del(e.t === 'centro' && this.d.aldeas[e.j].mejora ? 'centro_3' : e.d.dibujo, this.lado(e.j));
   }
 
   private levanta(e: Edificio) {
     const p = enPantalla(e.x, e.y), dib = this.dibujoDe(e), prof = e.t === 'huerta' ? p.prof - 2.6 : p.prof, img = this.add.image(p.sx, p.sy, 'mundo', 'barril').setDepth(prof);
     ponPieza(img, dib);
-    const sabe = this.abierto || e.j === this.yo || e.visto, o: Obra = { e, dib, img, andamio: null, vivo: null, golpe: 0, humo: Math.random(), x: p.sx, alto: DIBUJOS[dib].ancla[1], sabe, ve: sabe, vida: e.vida, avance: e.avance };
+    const sabe = this.abierto || e.j === this.yo || e.visto, o: Obra = { e, dib, img, andamio: null, vivo: null, golpe: 0, humo: Math.random(), x: p.sx, alto: DIBUJOS[dib].ancla[1], sabe, ve: sabe, vida: e.vida, avance: e.avance, entera: e.avance >= 1, sombra: null, junta: 0, abierta: false };
     img.setVisible(sabe);
-    if (e.avance < 1) {
+    if (e.d.muro) {
+      this.cerco = true;
+      o.sombra = this.add.image(p.sx, p.sy, 'sombra_muro', '0').setDepth(-859).setTint(0x14200c).setAlpha(0.32).setVisible(sabe);
+      ponSombra(o.sombra, 0);
+    } else if (e.avance < 1) {
       o.andamio = this.add.image(p.sx, p.sy, 'mundo', 'barril').setDepth(prof - 0.1);
       ponPieza(o.andamio, del('obra', this.lado(e.j)));
       o.andamio.setScale(e.d.lado / 2).setVisible(sabe && !e.d.agua);
@@ -227,13 +250,61 @@ export class EscenaDuelo extends Phaser.Scene {
     this.obras.set(e.id, o);
   }
 
+  /** ¿Hay un muro de esa aldea en esa casilla, que ya se conozca? */
+  private hayMuro(j: Bando, x: number, y: number): boolean {
+    if (x < 0 || y < 0 || x >= LADO_D || y >= LADO_D) return false;
+    const e = this.d.edificio(this.d.dueno[y * LADO_D + x]);
+    return e?.j === j && Boolean(e.d.muro) && (this.obras.get(e.id)?.sabe ?? false);
+  }
+
+  /** Pone el dibujo de cada tramo según con quién quedó pegado. */
+  private cercar(): void {
+    this.cerco = false;
+    for (const o of this.obras.values()) {
+      const { e } = o;
+      if (!e.d.muro) continue;
+      o.junta = juntaDe(e.x0, e.y0, (x, y) => this.hayMuro(e.j, x, y));
+      this.vestirTramo(o);
+      ponSombra(o.sombra!, e.d.paso ? (tramoDe(e.t, 0, 0, o.junta).endsWith('y') ? 10 : 5) : o.junta);
+    }
+  }
+  private vestirTramo(o: Obra): void {
+    const dib = this.dibujoDe(o.e, o.junta, o.abierta);
+    if (dib === o.dib) return;
+    o.dib = dib;
+    ponPieza(o.img, dib);
+    o.alto = DIBUJOS[dib].ancla[1];
+  }
+
+  /** Las puertas se abren cuando se acerca alguien de su aldea. */
+  private abrirPuertas(): void {
+    for (const o of this.obras.values()) {
+      const { e } = o;
+      if (!e.d.paso || !o.ve || o.avance < 1) continue;
+      const abre = this.d.unidades.some((u) => u.j === e.j && !u.d.mar && !u.d.vuela && Math.abs(u.x - e.x) < 1.25 && Math.abs(u.y - e.y) < 1.25);
+      if (abre === o.abierta) continue;
+      o.abierta = abre;
+      this.vestirTramo(o);
+      if (e.j === this.yo && this.seVe(o.x, o.img.y)) suena('paso');
+    }
+  }
+
+  /** Trae los dibujos de los dragones apenas alguien empieza a entrenar uno. */
+  private dragones(): void {
+    const van = new Set<string>();
+    for (const e of this.d.edificios) if (e.t === 'horno') for (const q of e.cola) if (q.t !== 'mejora' && !(q.t in TECNICAS) && UNIDADES[q.t as UnidadId]?.vuela) van.add(`${q.t}|${this.lado(e.j)}`);
+    for (const u of this.d.unidades) if (u.d.vuela) van.add(`${u.t}|${this.lado(u.j)}`);
+    for (const q of van) { const [t, lado] = q.split('|'), k = del(t, Number(lado)); if (!this.textures.exists(clave(k, 'vuelo')) || !this.textures.exists(clave(k, 'ataca'))) vestirDragon(this.game, t, Number(lado), () => !this.roto).catch((e) => console.warn('No se pudo traer un dragón', e)); }
+  }
+
   private alta(u: Unidad) {
-    const p = enPantalla(u.x, u.y), dib = del(figuraDe(u), this.lado(u.j)), ve = u.j === this.yo ? 1 : 0;
+    const p = enPantalla(u.x, u.y), dib = del(figuraDe(u), this.lado(u.j)), ve = u.j === this.yo ? 1 : 0, talla = u.d.vuela ? tallaDe(u.t) : 1;
     this.cuerpos.set(u.id, {
-      u, dib, fila: u.j ? SO : NE, t: Math.random(), destello: 0, cae: -1, ve, estela: 0, alto: DIBUJOS[dib].ancla[1] - 6, bulto: null,
+      u, dib, fila: u.j ? SO : NE, t: Math.random(), destello: 0, cae: -1, ve, estela: 0, talla, alto: (DIBUJOS[dib].ancla[1] - 6) * talla, bulto: null,
       aro: this.add.image(p.sx, p.sy, 'anillo').setDepth(-858).setVisible(Boolean(ve)),
-      s: this.add.image(p.sx, p.sy, 'mundo', 'barril').setDepth(p.prof).setVisible(Boolean(ve)),
+      s: this.add.image(p.sx, p.sy, 'mundo', 'barril').setScale(talla).setDepth(p.prof).setVisible(Boolean(ve)),
     });
+    if (u.d.vuela) this.dragones();
   }
 
   // ------------------------------------------------------------ elegir y mandar
@@ -254,9 +325,9 @@ export class EscenaDuelo extends Phaser.Scene {
     const { d, yo } = this;
     let edificio = en?.k === 'e' && d.conoce(yo, en) ? en : null, nodo = en?.k === 'n' && d.conoce(yo, en) ? en : null, prof = -1e9;
     if (!edificio) for (const o of this.obras.values()) {
-      const w = o.e.d.lado * 46, q = o.img;
+      const w = o.e.d.muro ? 34 : o.e.d.lado * 46, q = o.img;
       if (!o.sabe) continue;
-      if (o.e.t !== 'huerta' && Math.abs(q.x - x) < w && y < q.y && y > q.y - o.alto * 0.8 && q.depth > prof) { prof = q.depth; edificio = o.e; }
+      if (o.e.t !== 'huerta' && Math.abs(q.x - x) < w && y < q.y && y > q.y - o.alto * (o.e.d.muro ? 0.55 : 0.8) && q.depth > prof) { prof = q.depth; edificio = o.e; }
     }
     if (!edificio && !nodo) for (const [id, { img: q, sabe }] of this.nodos) {
       if (!sabe) continue;
@@ -264,7 +335,7 @@ export class EscenaDuelo extends Phaser.Scene {
       if (Math.abs(q.x - x) < Math.max(26 * k, q.displayWidth * 0.2) && y < q.y + 16 * k && y > q.y - alto && q.depth > prof) { prof = q.depth; nodo = this.d.nodo(id) ?? null; }
     }
     // el dedo sobre un edificio propio busca el edificio, no a quien quedó atrás o pasa cerca
-    if (mia && edificio?.j === yo && (dm > 13 * k || mia.x - mia.y < edificio.x - edificio.y)) mia = null;
+    if (mia && edificio?.j === yo && !edificio.d.muro && (dm > 13 * k || mia.x - mia.y < edificio.x - edificio.y)) mia = null;
     return { mia, otra, edificio, nodo };
   }
 
@@ -272,6 +343,7 @@ export class EscenaDuelo extends Phaser.Scene {
     if (this.final >= 0) return;
     const cx = entre(aCasillaX(x, y), 0.5, LADO_D - 0.5), cy = entre(aCasillaY(x, y), 0.5, LADO_D - 0.5), { modo, d, yo } = this;
     if (modo?.que === 'poner') { this.llevarA(cx, cy); suena('pone'); return; }
+    if (modo?.que === 'muro') { this.trazar(cx, cy, !modo.hay); suena('pone'); return; }
     const hay = this.queHay(x, y, this.elegidos.size ? 20 : 30);
     if (modo?.que === 'punto') {
       const n = hay.nodo?.id ?? (hay.edificio?.j === yo && hay.edificio.t === 'huerta' ? hay.edificio.id : 0), a = hay.nodo ?? { x: cx, y: cy };
@@ -394,6 +466,25 @@ export class EscenaDuelo extends Phaser.Scene {
       if (this.agarre && fase === 'sigue') this.llevarA(cx - this.agarre[0], cy - this.agarre[1]);
       return true;
     }
+    if (m?.que === 'muro') {
+      const cx = entre(aCasillaX(x, y), 0, LADO_D - 0.01), cy = entre(aCasillaY(x, y), 0, LADO_D - 0.01);
+      if (fase === 'empieza') {
+        // desde una punta de lo ya trazado se la mueve; desde otro lado empieza uno nuevo, recién cuando el dedo se corre
+        const cerca = (i: number, k: number) => Math.abs(cx - i - 0.5) < 1.3 && Math.abs(cy - k - 0.5) < 1.3;
+        this.agarre = [cx, cy];
+        this.trazando = false;
+        if (m.hay && !cerca(m.a, m.b) && cerca(m.x, m.y)) { [m.x, m.y, m.a, m.b] = [m.a, m.b, m.x, m.y]; this.trazando = true; } else if (m.hay && cerca(m.a, m.b)) this.trazando = true;
+        return true;
+      }
+      if (!this.agarre) return true;
+      if (!this.trazando && Math.hypot(cx - this.agarre[0], cy - this.agarre[1]) > 0.55) { this.trazar(...this.agarre, true); this.trazando = true; }
+      if (fase === 'sigue') { if (this.trazando) this.trazar(cx, cy, false); return true; }
+      if (!this.trazando) this.trazar(cx, cy, !m.hay);
+      this.trazando = false;
+      this.agarre = null;
+      suena('pone');
+      return true;
+    }
     if (fase === 'empieza' || !this.caja) return false;
     this.caja.x1 = x;
     this.caja.y1 = y;
@@ -417,6 +508,7 @@ export class EscenaDuelo extends Phaser.Scene {
 
   /** Empieza a elegir el lugar de un edificio. */
   ponerEdificio(t: EdificioId): void {
+    if (EDIFICIOS_D[t].muro && !EDIFICIOS_D[t].paso) { this.quitarModo(); this.modo = { que: 'muro', t, hay: false, x: 0, y: 0, a: 0, b: 0, n: 0, alcanza: this.d.alcanzaPara(this.yo, t) }; this.alElegir?.(); return; }
     const l = this.gente(), c = this.d.centro(this.yo), n = EDIFICIOS_D[t].lado, g = this.gestos, vx = aCasillaX(g.x, g.y), vy = aCasillaY(g.x, g.y);
     const cerca = l.length ? { x: l.reduce((s, u) => s + u.x, 0) / l.length, y: l.reduce((s, u) => s + u.y, 0) / l.length } : c;
     if (!cerca) return;
@@ -425,9 +517,11 @@ export class EscenaDuelo extends Phaser.Scene {
     const { agua = false } = EDIFICIOS_D[t], reg = l[0]?.reg ?? 0, R = agua ? LADO_D : 9;
     let mejor: [number, number] | null = null, v = Infinity;
     for (let y = Math.max(0, Math.floor(oy) - R); y <= Math.min(LADO_D, oy + R); y++) for (let x = Math.max(0, Math.floor(ox) - R); x <= Math.min(LADO_D, ox + R); x++) {
-      if (!this.d.cabe(this.yo, t, x, y) || (reg && !this.d.alcanzable(reg, x, y, n))) continue;
+      if (!this.d.cabe(this.yo, t, x, y) || (reg && !this.d.alcanzable(this.yo, reg, x, y, n))) continue;
       const dx = x + n / 2 - ox, dy = y + n / 2 - oy, pega = !this.d.cabe(this.yo, t, x - 1, y) || !this.d.cabe(this.yo, t, x + 1, y) || !this.d.cabe(this.yo, t, x, y - 1) || !this.d.cabe(this.yo, t, x, y + 1);
-      const q = Math.sqrt(dx * dx + dy * dy) + (pega ? 2.5 : 0) + (this.d.mapa.aSenda(x + n / 2, y + n / 2) < n / 2 ? 2 : 0);
+      const q = Math.sqrt(dx * dx + dy * dy) + (pega ? 2.5 : 0) + (this.d.mapa.aSenda(x + n / 2, y + n / 2) < n / 2 ? 2 : 0)
+        // una puerta va en un muro que ya está
+        - (EDIFICIOS_D[t].paso && this.hayMuro(this.yo, x, y) ? 30 : 0);
       if (q < v) { v = q; mejor = [x, y]; }
     }
     if (agua && !mejor) { this.alAvisar?.('Todavía no se ve ninguna orilla: sal a explorar'); suena('no'); return; }
@@ -447,6 +541,12 @@ export class EscenaDuelo extends Phaser.Scene {
     const n = EDIFICIOS_D[m.t].lado;
     m.x = Math.round(cx - n / 2);
     m.y = Math.round(cy - n / 2);
+    if (EDIFICIOS_D[m.t].paso) {
+      // se pega al muro propio que tenga más a mano, y se da vuelta para quedar en línea
+      let v = 1.7;
+      for (let y = m.y - 1, X = m.x, Y = m.y; y <= Y + 1; y++) for (let x = X - 1; x <= X + 1; x++) { const q = Math.hypot(x + 0.5 - cx, y + 0.5 - cy); if (q < v && this.hayMuro(this.yo, x, y) && this.d.cabe(this.yo, m.t, x, y)) { v = q; m.x = x; m.y = y; } }
+      if (this.fantasma) ponPieza(this.fantasma, del(tramoDe(m.t, m.x, m.y, juntaDe(m.x, m.y, (x, y) => this.hayMuro(this.yo, x, y))), 0));
+    }
     m.no = this.d.cabe(this.yo, m.t, m.x, m.y) ? null : this.d.sabe(this.yo, cx, cy) === SIN_VER ? 'Primero hay que descubrir ese lugar' : EDIFICIOS_D[m.t].agua ? 'Va en el agua, pegado a la orilla' : 'Ahí no entra';
     this.alElegir?.();
   }
@@ -457,9 +557,62 @@ export class EscenaDuelo extends Phaser.Scene {
     if (this.manda({ o: 'levantar', u, t: m.t, x: m.x, y: m.y })) { suena('construye'); this.quitarModo(); this.alElegir?.(); }
   }
 
+  /** Con el dedo contra el borde mientras se traza, la vista se corre para ese lado. */
+  private correr(seg: number): void {
+    const p = this.input.activePointer, g = this.gestos, k = 1 / this.scale.zoom, w = this.scale.width, h = this.scale.height, b = 52 * k, { arriba, abajo } = this.margen;
+    const dx = p.x < b ? p.x - b : p.x > w - b ? p.x - w + b : 0, dy = p.y < arriba + b * 0.4 ? p.y - arriba - b * 0.4 : p.y > h - abajo ? p.y - h + abajo : 0;
+    if (!p.isDown || (!dx && !dy)) return;
+    const v = (300 * k * seg) / g.zoom;
+    g.x += entre(dx / b, -1, 1) * v;
+    g.y += entre(dy / b, -1, 1) * v;
+    this.arrastra('sigue', g.mundoX(p.x), g.mundoY(p.y));
+  }
+
+  /** Lleva la punta del muro a esa casilla; con `nuevo` empieza ahí. */
+  private trazar(cx: number, cy: number, nuevo: boolean): void {
+    const m = this.modo, x = entre(Math.floor(cx), 0, LADO_D - 1), y = entre(Math.floor(cy), 0, LADO_D - 1);
+    if (m?.que !== 'muro' || (!nuevo && m.hay && x === m.a && y === m.b)) return;
+    if (nuevo) { m.x = x; m.y = y; }
+    m.hay = true;
+    // no se estira más allá de lo que se puede levantar de una vez
+    const l = this.d.recorre(m.x, m.y, x, y);
+    [m.a, m.b] = l[l.length - 1];
+    this.pintarTrazo();
+    this.alElegir?.();
+  }
+
+  /** Muestra el muro como va a quedar, ya junto con lo que hay. */
+  private pintarTrazo(): void {
+    const m = this.modo, { d, yo } = this, l = m?.que === 'muro' && m.hay ? d.tramos(yo, m.t, m.x, m.y, m.a, m.b) : [], van = new Set(l.map(([x, y]) => y * LADO_D + x));
+    if (m?.que === 'muro') { m.n = l.length; m.alcanza = d.alcanzaPara(yo, m.t); }
+    while (this.trazos.length < l.length) this.trazos.push(this.add.image(0, 0, 'mundo', 'barril').setVisible(false));
+    this.trazos.forEach((s, i) => {
+      s.setVisible(i < l.length);
+      if (i >= l.length || m?.que !== 'muro') return;
+      const [x, y] = l[i], p = enPantalla(x + 0.5, y + 0.5);
+      ponPieza(s, del(tramoDe(m.t, x, y, juntaDe(x, y, (a, b) => (a >= 0 && b >= 0 && a < LADO_D && van.has(b * LADO_D + a)) || this.hayMuro(yo, a, b))), 0));
+      s.setPosition(p.sx, p.sy).setDepth(p.prof + 0.02).setAlpha(0.78).setTint(i < m.alcanza ? BLANCO : 0xff9a8a);
+    });
+  }
+
+  /** Manda levantar lo trazado, y queda listo para seguir con otro. */
+  levantarMuro(u: number[]): boolean {
+    const m = this.modo;
+    if (m?.que !== 'muro' || !m.hay) return false;
+    if (!this.manda({ o: 'muralla', u, t: m.t, x: m.x, y: m.y, a: m.a, b: m.b })) return false;
+    suena('construye');
+    m.hay = false;
+    this.pintarTrazo();
+    this.alElegir?.();
+    return true;
+  }
+
   quitarModo(): void {
     this.modo = null;
     this.agarre = null;
+    this.trazando = false;
+    for (const s of this.trazos) s.destroy();
+    this.trazos = [];
     this.fantasma?.destroy();
     this.fantasma = null;
   }
@@ -500,6 +653,7 @@ export class EscenaDuelo extends Phaser.Scene {
       try { this.suceso(s); this.alSuceso?.(s); } catch (e) { console.error('No se pudo mostrar', s.s, e); }
     }
     if (this.d.fin && this.final < 0 && !this.acabo) this.acaba();
+    if (this.trazando) this.correr(dt / 1000);
     this.dibujar(dt);
     this.gestos.actualizar(dt);
     for (const o of this.obras.values()) o.vivo?.actualizar(t / 1000, dt, o.e.avance < 1);
@@ -525,6 +679,8 @@ export class EscenaDuelo extends Phaser.Scene {
         o.sabe = true;
         o.img.setVisible(true);
         o.andamio?.setVisible(!e.d.agua);
+        o.sombra?.setVisible(true);
+        if (e.d.muro) this.cerco = true;
       }
     }
     for (const { img, sabe } of this.fijos) { const si = sabe && Math.abs(img.x - g.x) < w && img.y > arriba && img.y < abajo; if (img.visible !== si) img.setVisible(si); }
@@ -536,13 +692,15 @@ export class EscenaDuelo extends Phaser.Scene {
 
   private dibujar(dt: number) {
     const { d, yo } = this, g = this.barras.clear(), s0 = this.suelo.clear(), en = this.encima.clear(), seg = dt / 1000, k = this.c.parte, corre = !this.c.pausa, late = 0.5 + 0.5 * Math.sin(this.time.now / 160);
+    if (this.cerco) this.cercar();
+    if ((this.relojPuertas -= seg) <= 0) { this.relojPuertas = 0.18; this.abrirPuertas(); this.dragones(); }
     for (const [id, c] of this.cuerpos) {
       const { u, s, aro } = c;
       if (c.cae >= 0) {
         c.cae += seg;
         // la gente cae; los barcos se van a pique
         const q = Math.min(1, c.cae / (u.d.mar ? 1.1 : 0.55));
-        if (u.d.mar) s.setAlpha((1 - q * q) * c.ve).setAngle(q * 22).setY(s.y + seg * 22); else s.setAlpha((1 - q * q) * c.ve).setScale(1, Math.max(0.15, 1 - q * 0.75));
+        if (u.d.mar) s.setAlpha((1 - q * q) * c.ve).setAngle(q * 22).setY(s.y + seg * 22); else s.setAlpha((1 - q * q) * c.ve).setScale(c.talla, c.talla * Math.max(0.15, 1 - q * 0.75));
         aro.setAlpha(0.5 * (1 - q) * c.ve);
         if (q >= 1) { s.destroy(); aro.destroy(); c.bulto?.destroy(); this.cuerpos.delete(id); }
         continue;
@@ -560,12 +718,16 @@ export class EscenaDuelo extends Phaser.Scene {
       }
       c.fila = rumbo(h.sx - q.sx, h.sy - q.sy, c.fila);
       if (corre) c.t += seg;
-      let col = 0, a: 'camina' | 'ataca' = 'camina';
+      let col = 0, a: Accion = u.d.vuela ? 'vuelo' : 'camina';
       if (u.gesto >= 0) { a = 'ataca'; col = entre(Math.floor((u.gesto + k * PASO_D) * 10), 0, 5); }
       else if (u.trabaja) { a = 'ataca'; const f = c.t * 7.5 + id; col = Math.floor(f) % 6; if (col === 3 && this.golpeDe !== id && seg > 0) this.trabajo(c, q.sx, q.sy); if (col === 4 && this.golpeDe === id) this.golpeDe = 0; }
+      else if (u.d.vuela) col = Math.floor(c.t * 8) % 6;
       else if (u.anda) col = Math.floor(c.t * (5 + u.d.vel * 2.6)) % 6;
-      ponCuadro(s, c.dib, a, c.fila, col);
-      s.setPosition(q.sx, q.sy).setDepth(q.prof);
+      const listo = ponCuadro(s, c.dib, a, c.fila, col) || !u.d.vuela;
+      // lo que vuela pasa por encima de casas y muros
+      s.setPosition(q.sx, q.sy).setDepth(q.prof + (u.d.vuela ? 6 : 0));
+      // el dibujo del dragón puede tardar un instante en llegar: hasta entonces queda solo su aro
+      if (u.d.vuela && c.ve > 0 && s.visible !== listo) s.setVisible(listo);
       if (u.d.mar) this.navega(c, q.sx, q.sy, corre ? seg : 0);
       const mia = this.elegidos.has(id);
       aro.setPosition(q.sx, q.sy).setTint(mia ? BLANCO : COLOR[this.lado(u.j)]).setAlpha((mia ? 0.95 : 0.55) * c.ve).setScale(u.d.radio * (mia ? 1.18 + late * 0.08 : 0.92));
@@ -632,14 +794,15 @@ export class EscenaDuelo extends Phaser.Scene {
       const h = img.frame.height, w = img.frame.width, k = 0.14 + avance * 0.86;
       img.setCrop(0, h * (1 - k), w, h * k).setAlpha(0.35 + avance * 0.65);
       o.andamio?.setAlpha(1);
-      this.barra(g, img.x, y - o.alto * k * 0.8 - 18, 40 + e.d.lado * 14, avance, -1, 9);
+      o.sombra?.setAlpha(0.32 * avance);
+      if (!e.d.muro || avance > 0.02 || mio) this.barra(g, img.x, y - o.alto * k * 0.8 - 18, 40 + e.d.lado * 14, avance, -1, 9);
     } else {
-      if (o.andamio) { o.andamio.destroy(); o.andamio = null; img.setCrop().setAlpha(1); o.vivo = Vivo.de(this, img, o.dib); }
+      if (!o.entera) { o.entera = true; o.andamio?.destroy(); o.andamio = null; o.sombra?.setAlpha(0.32); img.setCrop().setAlpha(1); o.vivo = Vivo.de(this, img, o.dib); }
       if (vida < e.max || mio) this.barra(g, img.x, y - o.alto - 14, 40 + e.d.lado * 22, vida / e.max, e.j, 9);
       const q = e.cola[0];
       if (q && e.j === this.yo) this.barra(g, img.x, y - o.alto - (vida < e.max || mio ? 28 : 14), 40 + e.d.lado * 14, 1 - q.falta / q.de, -1, 7);
       const r = vida / e.max;
-      if (o.ve && r < 0.55 && (o.humo -= seg) <= 0 && this.seVe(img.x, y)) {
+      if (o.ve && r < 0.55 && !e.d.muro && (o.humo -= seg) <= 0 && this.seVe(img.x, y)) {
         o.humo = 0.3 + Math.random() * 0.4;
         const w = e.d.lado * 26, x = img.x + (Math.random() - 0.5) * w;
         this.nube.emitParticleAt(x, y - o.alto * 0.55, 1);
@@ -670,6 +833,13 @@ export class EscenaDuelo extends Phaser.Scene {
       const f = EDIFICIOS_D[m.t].dispara;
       if (f) s.lineStyle(4, 0xffffff, 0.4).strokeEllipse(p.sx, p.sy, f.alcance * RADIO * 2, f.alcance * RADIO, 60);
     }
+    if (m?.que === 'muro' && m.hay) {
+      const usa = new Set(this.d.tramos(this.yo, m.t, m.x, m.y, m.a, m.b).map(([x, y]) => y * LADO_D + x));
+      // en rojo donde no entra; donde ya hay un muro propio no hace falta nada
+      for (const [x, y] of this.d.recorre(m.x, m.y, m.a, m.b)) { const si = usa.has(y * LADO_D + x); if (si || !this.hayMuro(this.yo, x, y)) rombo(s, x, y, si ? 0x7be07a : 0xe0412f, si ? 0.4 : 0.55); }
+      const k = 1 / (this.gestos.zoom * this.scale.zoom);
+      for (const [x, y] of m.x === m.a && m.y === m.b ? [[m.a, m.b]] : [[m.x, m.y], [m.a, m.b]]) { const p = enPantalla(x + 0.5, y + 0.5); en.fillStyle(0xffffff, 0.35).fillCircle(p.sx, p.sy, (13 + late * 4) * k).lineStyle(2.5 * k, 0xffffff, 0.95).strokeCircle(p.sx, p.sy, (13 + late * 4) * k); }
+    }
     const e = this.elegido ? this.d.edificio(this.elegido) : undefined;
     if (this.elegido && !e) { this.elegido = 0; this.alElegir?.(); }
     if (e?.punto) {
@@ -698,6 +868,8 @@ export class EscenaDuelo extends Phaser.Scene {
     if (t.j !== this.yo && !this.aVista(t.x0, t.y0) && !this.aVista(t.x, t.y)) return;
     const c = this.cuerpos.get(t.de), o = this.obras.get(t.de);
     const s = this.add.image(0, 0, 'iconos', t.clase === 'olla' ? 'i_olla' : 'i_flecha').setScale(t.clase === 'olla' ? 0.46 : 0.4).setDepth(710).setVisible(false);
+    if (t.clase === 'fuego') s.setTexture('punto').setTint(0xffa030).setScale(1.25).setBlendMode('ADD');
+    else if (t.clase === 'roca') { ponPieza(s, 'roca_b'); s.setOrigin(0.5).setScale(0.34); }
     this.vuelos.push({ t, s, desde: c ? c.alto * 0.62 : o ? o.alto * 0.8 : 60 });
   }
 
@@ -707,10 +879,10 @@ export class EscenaDuelo extends Phaser.Scene {
       if (t.t >= t.dura) { s.destroy(); this.vuelos.splice(this.vuelos.indexOf(v), 1); continue; }
       const real = t.t + (this.c.pausa ? 0 : k * PASO_D);
       if (real < 0) continue;
-      const a = enPantalla(t.x0, t.y0), b = enPantalla(t.x, t.y), arco = t.clase === 'olla' ? 130 : 26;
+      const a = enPantalla(t.x0, t.y0), b = enPantalla(t.x, t.y), arco = { olla: 130, flecha: 26, fuego: 6, roca: 44 }[t.clase];
       const en = (n: number): [number, number] => [a.sx + (b.sx - a.sx) * n, a.sy + (b.sy - a.sy) * n - v.desde * (1 - n) - 26 * n - Math.sin(n * Math.PI) * arco];
       const n = entre(real / t.dura, 0, 1), [x, y] = en(n);
-      if (t.clase === 'flecha') { const [x1, y1] = en(n + 0.03); s.setRotation(Math.atan2(y1 - y, x1 - x) + Math.PI / 4); } else s.rotation += 0.12;
+      if (t.clase === 'flecha') { const [x1, y1] = en(n + 0.03); s.setRotation(Math.atan2(y1 - y, x1 - x) + Math.PI / 4); } else if (t.clase === 'fuego') { if (this.seVe(x, y)) this.fuego.emitParticleAt(x, y, app.ajustes.liviano ? 1 : 2); } else s.rotation += 0.12;
       s.setPosition(x, y).setVisible(true);
     }
   }
@@ -735,10 +907,12 @@ export class EscenaDuelo extends Phaser.Scene {
         if (a && a.k === 'u') { const c = this.cuerpos.get(a.id); if (c && c.cae < 0) { if (c.destello <= 0) c.s.setTint(BLANCO).setTintMode(Phaser.TintModes.FILL); c.destello = 0.07; } } else if (a?.k === 'e') { const o = this.obras.get(a.id); if (o && o.golpe <= 0) o.golpe = 0.1; }
         if (!this.seVe(p.sx, p.sy)) break;
         if (s.s === 'llega' && s.t.clase === 'olla') { this.tiestos.setParticleTint(0xa84a27); this.tiestos.explode(9, p.sx, p.sy - 6); this.fuego.explode(8, p.sx, p.sy - 10); suena('estalla'); }
+        else if (s.s === 'llega' && s.t.clase === 'fuego') { for (let i = app.ajustes.liviano ? 6 : 11; i > 0; i--) this.fuego.emitParticleAt(p.sx + (Math.random() - 0.5) * 74, p.sy - 8 + (Math.random() - 0.5) * 34, 1); suena('fuego'); }
+        else if (s.s === 'llega' && s.t.clase === 'roca') { this.tiestos.setParticleTint(0x9a948c); this.tiestos.explode(12, p.sx, p.sy - 8); this.nube.explode(3, p.sx, p.sy); suena('estalla'); }
         if (this.time.now - this.ultimoGolpe > 110) { this.ultimoGolpe = this.time.now; suena('golpe'); }
         break;
       }
-      case 'tiro': { this.lanzar(s.t); const p = enPantalla(s.t.x0, s.t.y0), olla = s.t.clase === 'olla'; if (this.seVe(p.sx, p.sy) && this.aVista(s.t.x0, s.t.y0)) suena(olla ? 'lanza' : 'flecha'); break; }
+      case 'tiro': { this.lanzar(s.t); const p = enPantalla(s.t.x0, s.t.y0), { clase } = s.t; if (this.seVe(p.sx, p.sy) && this.aVista(s.t.x0, s.t.y0)) suena(clase === 'flecha' ? 'flecha' : clase === 'fuego' ? 'fuego' : 'lanza'); break; }
       case 'cae': {
         const c = this.cuerpos.get(s.u.id);
         if (!c) break;
@@ -788,8 +962,9 @@ export class EscenaDuelo extends Phaser.Scene {
         if (e) this.numero(e.x, e.img.y - e.alto * 0.7, `+${s.n}`, TINTA_D[s.a]);
         break;
       }
-      case 'cimiento': { this.levanta(s.e); const o = this.obras.get(s.e.id)!; if (o.ve) (s.e.d.agua ? this.espuma : this.nube).explode(5, o.x, o.img.y); break; }
-      case 'hecho': { const o = this.obras.get(s.e.id); if (o?.ve) { this.brillo.setParticleTint(0xffe08a); this.brillo.explode(16, o.x, o.img.y - o.alto * 0.5); this.nube.explode(4, o.x, o.img.y); } if (s.e.j === yo) suena('listo'); break; }
+      case 'cambia': { const o = this.obras.get(s.e.id); if (o) { this.obras.delete(s.e.id); o.img.destroy(); o.sombra?.destroy(); } if (this.elegido === s.e.id) { this.elegido = 0; this.alElegir?.(); } break; }
+      case 'cimiento': { this.levanta(s.e); const o = this.obras.get(s.e.id)!; if (o.ve && !s.e.d.muro) (s.e.d.agua ? this.espuma : this.nube).explode(5, o.x, o.img.y); break; }
+      case 'hecho': { const o = this.obras.get(s.e.id); if (o?.ve && s.e.d.muro && !s.e.d.paso) this.polvo.explode(3, o.x, o.img.y); else if (o?.ve) { this.brillo.setParticleTint(0xffe08a); this.brillo.explode(16, o.x, o.img.y - o.alto * 0.5); this.nube.explode(4, o.x, o.img.y); } if (s.e.j === yo) suena(s.e.d.muro ? 'pone' : 'listo'); break; }
       case 'mejora': {
         const o = this.obras.get(this.d.centro(s.j)?.id ?? 0);
         if (!o) break;
@@ -834,13 +1009,15 @@ export class EscenaDuelo extends Phaser.Scene {
     this.obras.delete(e.id);
     o.vivo?.destruir();
     o.andamio?.destroy();
+    o.sombra?.destroy();
+    if (e.d.muro) this.cerco = true;
     // si nadie lo vio caer, desaparece sin hacer ruido
     if (!o.ve) { o.img.destroy(); return; }
     const { img } = o, x = o.x, y = img.y, n = e.d.lado;
     img.setTintMode(Phaser.TintModes.MULTIPLY).setTint(0xd8c0a8).setCrop();
     this.tweens.add({ targets: img, scaleY: 0.15, scaleX: 1.12, y: y + 12, alpha: 0, duration: e.t === 'centro' ? 520 : 280, ease: 'Quad.easeIn', onComplete: () => img.destroy() });
     if (e.d.agua) this.espuma.explode(16, x, y);
-    else if (e.t !== 'huerta' && e.avance > 0.3) {
+    else if (e.t !== 'huerta' && e.avance > 0.3 && !(e.d.muro && app.ajustes.liviano)) {
       const r = this.add.image(x, y, 'mundo', 'barril').setDepth(-846).setAlpha(0);
       ponPieza(r, 'ruina');
       r.setScale((n / 2) * 0.86);
@@ -851,7 +1028,7 @@ export class EscenaDuelo extends Phaser.Scene {
     this.tiestos.setParticleTint(0xc07a50);
     this.tiestos.explode(6 + n * 5, x, y - 20);
     if (this.elegido === e.id) { this.elegido = 0; this.alElegir?.(); }
-    if (this.seVe(x, y)) { suena('derrumbe'); this.cameras.main.shake(140 + n * 40, 0.002 + n * 0.0007); }
+    if (this.seVe(x, y)) { suena(e.d.muro ? 'quiebra' : 'derrumbe'); if (!e.d.muro) this.cameras.main.shake(140 + n * 40, 0.002 + n * 0.0007); }
   }
 
   private acaba() {

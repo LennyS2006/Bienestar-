@@ -31,12 +31,16 @@ interface Manera {
   estudia: number;
   /** cuántos segundos se acuerda de un soldado que vio */
   memoria: number;
+  /** cuántos dragones quiere tener, y desde cuándo piensa en el horno */
+  dragones: number; horno: number;
+  /** con qué levanta el muro del frente (1 madera, 2 piedra; 0 no hace) y desde cuándo */
+  muro: 0 | 1 | 2; cerca: number;
 }
 
 export const MANERAS: Record<NivelRival, Manera> = {
-  facil: { piensa: 2.6, aldeanos: 11, arma: 190, sale: 5, suma: 2, paz: 380, mejora: 400, torres: 0, distraido: 6, huertas: 3, cuida: 0, guardia: 6, minimo: 2, barcas: 1, balsas: 1, galeras: 0, jinetes: 2, estudia: 0, memoria: 30 },
-  normal: { piensa: 1.2, aldeanos: 18, arma: 130, sale: 8, suma: 3, paz: 300, mejora: 220, torres: 1, distraido: 1.5, huertas: 5, cuida: 0.9, guardia: 9, minimo: 4, barcas: 3, balsas: 1, galeras: 1, jinetes: 3, estudia: 2, memoria: 90 },
-  dificil: { piensa: 0.6, aldeanos: 24, arma: 100, sale: 13, suma: 4, paz: 320, mejora: 210, torres: 2, distraido: 0, huertas: 7, cuida: 1.1, guardia: 16, minimo: 6, barcas: 4, balsas: 2, galeras: 2, jinetes: 5, estudia: 3, memoria: 150 },
+  facil: { piensa: 2.6, aldeanos: 11, arma: 190, sale: 5, suma: 2, paz: 380, mejora: 400, torres: 0, distraido: 6, huertas: 3, cuida: 0, guardia: 6, minimo: 2, barcas: 1, balsas: 1, galeras: 0, jinetes: 2, estudia: 0, memoria: 30, dragones: 0, horno: 0, muro: 0, cerca: 0 },
+  normal: { piensa: 1.2, aldeanos: 18, arma: 130, sale: 8, suma: 3, paz: 300, mejora: 220, torres: 1, distraido: 1.5, huertas: 5, cuida: 0.9, guardia: 9, minimo: 4, barcas: 3, balsas: 1, galeras: 1, jinetes: 3, estudia: 2, memoria: 90, dragones: 1, horno: 760, muro: 1, cerca: 520 },
+  dificil: { piensa: 0.6, aldeanos: 24, arma: 100, sale: 13, suma: 4, paz: 320, mejora: 210, torres: 2, distraido: 0, huertas: 7, cuida: 1.1, guardia: 16, minimo: 6, barcas: 4, balsas: 2, galeras: 2, jinetes: 5, estudia: 3, memoria: 150, dragones: 3, horno: 600, muro: 2, cerca: 460 },
 };
 
 interface Lugar { x: number; y: number }
@@ -58,6 +62,9 @@ export class RivalSolo {
   private asomo = 0;
   private vueltas = 0;
   private sinMuelle = -99;
+  /** los tramos del muro del frente que van a ser puertas; vacío cuando ya no falta ninguna */
+  private puertas: [number, number][] = [];
+  private cercado = false;
 
   constructor(private readonly d: Duelo, readonly j: Bando, readonly nivel: NivelRival, private readonly manda: (o: Orden) => string | null) {
     const { region } = d.mapa, en = (q: number) => region[CENTROS_D[q][1] * LADO_D + CENTROS_D[q][0]];
@@ -107,7 +114,9 @@ export class RivalSolo {
     const obras = mios.filter((e) => e.avance < 1);
     for (const e of obras) if (!aldeanos.some((u) => u.tarea.h === 'obra' && u.tarea.e === e.id)) { const u = this.cercano(aldeanos, e.x, e.y); if (u) this.manda({ o: 'ayudar', u: [u.id], e: e.id }); }
 
-    if (obras.length < 2 + (this.nivel === 'dificil' ? 1 : 0)) this.construirAlgo(aldeanos, soldados.length, obras, guarda, puede, apuro);
+    if (obras.filter((e) => !e.d.muro).length < 2 + (this.nivel === 'dificil' ? 1 : 0)) this.construirAlgo(aldeanos, soldados.length, obras, guarda, puede, apuro);
+
+    if (hechos('castillo').length && !apuro) this.cercar(aldeanos, puede);
 
     this.repartir(aldeanos, gente.filter((u) => u.t === 'barca'), guarda, hay('castillo') > 0);
 
@@ -117,6 +126,13 @@ export class RivalSolo {
       if (van('barca') < m.barcas && d.nodos.some((n) => NODOS[n.t].mar && d.conoce(j, n) && d.regionDe(n) === d.regionDe(e))) { pide(e, 'barca'); continue; }
       const flota = [...this.visto.values()].filter((q) => UNIDADES[q.t].mar).length;
       if (d.t > m.arma * 2 && van('galera') < (this.cruza || flota ? m.galeras + (flota > 1 && this.nivel === 'dificil' ? 1 : 0) : 0)) pide(e, 'galera');
+    }
+
+    // los dragones son caros: cuando ya tiene con qué defenderse, va guardando para el próximo
+    for (const e of hechos('horno')) {
+      if (e.cola.length || van('dragonfuego') + van('dragonpiedra') >= m.dragones || d.ocupa(j) + 10 > CUPO_MAX) continue;
+      const t: UnidadId = van('dragonfuego') > van('dragonpiedra') && yo.rec.piedra >= UNIDADES.dragonpiedra.costo.piedra! ? 'dragonpiedra' : 'dragonfuego', { costo } = UNIDADES[t];
+      if (!pide(e, t) && !apuro && soldados.length >= m.guardia) for (const r of RECURSOS_D) if (costo[r]) guarda[r] = (guarda[r] ?? 0) + costo[r]!;
     }
 
     // soldados: un poco de todo, y más de lo que le gana a lo que tiene el otro
@@ -150,6 +166,7 @@ export class RivalSolo {
       [falta('caballeriza', facil ? 480 : m.arma * 2.6, 10), 'caballeriza', 2],
       [m.estudia > 0 && soldados > 4 && falta('fragua', m.arma * 2.4, 10), 'fragua', 2],
       [falta('mercado', facil ? 660 : 420, 10), 'mercado', 2],
+      [m.dragones > 0 && mejora && hay('castillo') > 0 && !apuro && falta('horno', m.horno, 12), 'horno', 4],
       [mejora && hay('castillo') > 0 && falta('torre', 0, 6, m.torres), 'torre', 1],
       [this.nivel === 'dificil' && mejora && hay('castillo') > 0 && falta('cuartel', 0, 10, 2), 'cuartel', 2],
     ];
@@ -164,10 +181,11 @@ export class RivalSolo {
 
   /** Salir a pelear, o volver si quedaron pocos. Con el tiempo se anima más: un duelo no puede quedar trabado. */
   private salir(soldados: Unidad[], centro: Edificio): void {
-    const { d } = this, m = MANERAS[this.nivel], cuida = this.cuidado(), listos = soldados.filter((u) => u.tarea.h === 'nada' && !u.foco), pide = Math.min(m.sale + m.suma * this.salidas, 24), otro = d.centro(this.j ? 0 : 1);
+    const { d } = this, m = MANERAS[this.nivel], cuida = this.cuidado(), listos = soldados.filter((u) => u.tarea.h === 'nada' && !u.foco), pide = Math.min(m.sale + m.suma * this.salidas, 34), otro = d.centro(this.j ? 0 : 1);
     if (this.atacando) {
       if (soldados.length < Math.max(3, pide * 0.3) || (cuida && this.fuerza(soldados) < this.defensa() * cuida * 0.45 && (otro?.vida ?? 0) > 900)) { this.atacando = false; if (soldados.length && this.nivel !== 'facil') this.manda({ o: 'ir', u: soldados.map((u) => u.id), ...this.frente(centro) }); } else if (listos.length) { const b = this.objetivo(listos[0]); this.manda({ o: 'marchar', u: listos.map((u) => u.id), x: b.x, y: b.y }); }
-    } else if (d.t > m.paz && soldados.length >= pide && (d.ocupa(this.j) >= CUPO_MAX - 3 || this.fuerza(soldados) >= this.defensa() * cuida)) {
+    // también sale si ya no le entra más gente: esperar no lo va a hacer más fuerte
+    } else if (d.t > m.paz && (soldados.length >= pide || (soldados.length >= m.sale && d.ocupa(this.j) >= d.cupo(this.j) - 3 && d.t > m.paz * 1.6)) && (d.ocupa(this.j) >= CUPO_MAX - 3 || this.fuerza(soldados) >= this.defensa() * cuida)) {
       this.atacando = true;
       this.salidas++;
       const b = this.objetivo(soldados[0]);
@@ -182,7 +200,10 @@ export class RivalSolo {
   }
 
   /** Con agua de por medio: junta a los soldados, los sube a las barcazas y los deja en la otra isla. */
-  private cruzar(gente: Unidad[], soldados: Unidad[], centro: Edificio): void {
+  private cruzar(gente: Unidad[], todos: Unidad[], centro: Edificio): void {
+    // los dragones no necesitan barco: van por su cuenta, de a dos o con quienes ya desembarcaron
+    const soldados = todos.filter((u) => !u.d.vuela), vuelan = todos.filter((u) => u.d.vuela && u.tarea.h === 'nada' && !u.foco);
+    if (vuelan.length && this.d.t > MANERAS[this.nivel].paz && (vuelan.length > 1 || soldados.some((u) => u.reg === this.suya))) { const b = this.objetivo(vuelan[0]); this.manda({ o: 'marchar', u: vuelan.map((u) => u.id), x: b.x, y: b.y }); }
     const { d } = this, m = MANERAS[this.nivel], alla = soldados.filter((u) => u.reg === this.suya), aca = soldados.filter((u) => u.reg !== this.suya), balsas = gente.filter((u) => u.t === 'balsa');
     const pelean = alla.filter((u) => u.tarea.h === 'nada' && !u.foco);
     if (pelean.length) { const b = this.objetivo(pelean[0]); this.manda({ o: 'marchar', u: pelean.map((u) => u.id), x: b.x, y: b.y }); }
@@ -229,7 +250,7 @@ export class RivalSolo {
   /** Cuánto pesa un grupo en una pelea: lo que aguanta por lo que pega. */
   private fuerza(l: Unidad[]): number {
     let n = 0;
-    for (const u of l) if (esTropa(u.t)) n += Math.sqrt((u.vida * (1 + (u.d.coraza ?? 0) * 0.06) * this.d.danoDe(u.j, u.t) * (u.d.area ? 1.3 : 1) * (u.d.alcance > 3 ? 1.35 : 1)) / u.d.cadencia);
+    for (const u of l) if (esTropa(u.t)) n += Math.sqrt((u.vida * (1 + (u.d.coraza ?? 0) * 0.06) * this.d.danoDe(u.j, u.t) * (u.d.area ? 1.3 : 1) * (u.d.alcance > 3 ? 1.35 : 1) * (u.d.vuela ? 1.5 : 1)) / u.d.cadencia);
     return n;
   }
 
@@ -283,7 +304,7 @@ export class RivalSolo {
     const c = this.otra();
     if (this.nivel === 'facil') return c;
     let mejor: Lugar = c, v = this.d.hasta(u.x, u.y, c) - 9;
-    for (const e of this.d.edificios) if (e.j !== this.j && e.visto && !e.d.dispara && !e.d.agua && e.avance >= 1 && this.d.regionDe(e) === u.reg) { const q = this.d.hasta(u.x, u.y, e) + (e.t === 'huerta' ? 3 : 0); if (q < v) { v = q; mejor = e; } }
+    for (const e of this.d.edificios) if (e.j !== this.j && e.visto && !e.d.dispara && !e.d.agua && !e.d.muro && e.avance >= 1 && this.d.regionDe(e) === u.reg) { const q = this.d.hasta(u.x, u.y, e) + (e.t === 'huerta' ? 3 : 0); if (q < v) { v = q; mejor = e; } }
     return mejor;
   }
 
@@ -291,8 +312,11 @@ export class RivalSolo {
 
   private aQuien(e: Edificio, gente: Unidad[], van: (t: UnidadId) => number): UnidadId | null {
     const { d, j } = this, { mejora } = d.aldeas[j], m = MANERAS[this.nivel], hay = (t: UnidadId) => gente.filter((u) => u.t === t).length, contra = (...l: UnidadId[]) => [...this.visto.values()].filter((q) => l.includes(q.t)).length;
+    // a los dragones solo les llegan las flechas
+    const dragones = contra('dragonfuego', 'dragonpiedra');
+    if (e.t === 'cuartel' && dragones && this.nivel !== 'facil' && hay('arquera') < dragones * 6) return null;
     if (e.t === 'cuartel') return mejora && contra('jinete', 'caballero') < 3 && hay('lancero') >= 2 ? 'espadachina' : 'lancero';
-    if (e.t === 'tiro') return hay('arquera') <= hay('lancero') + hay('espadachina') + 2 ? 'arquera' : null;
+    if (e.t === 'tiro') return hay('arquera') <= hay('lancero') + hay('espadachina') + 2 + dragones * 7 ? 'arquera' : null;
     if (e.t === 'caballeriza') {
       if (!van('explorador') && this.nivel !== 'facil' && !this.cruza) return 'explorador';
       return van('jinete') + van('caballero') < m.jinetes + (contra('arquera') > 4 ? 2 : 0) ? (mejora && van('caballero') <= van('jinete') ? 'caballero' : 'jinete') : null;
@@ -370,18 +394,42 @@ export class RivalSolo {
     return libres.sort((a, b) => (a.tarea.h === 'nada' ? 0 : 6) + this.d.hasta(x, y, a) - (b.tarea.h === 'nada' ? 0 : 6) - this.d.hasta(x, y, b) || a.id - b.id)[0];
   }
 
+  /** El muro del frente: dos tramos que hacen esquina del lado por donde viene el otro, con una puerta en cada uno. Los costados quedan abiertos. */
+  private cercar(aldeanos: Unidad[], puede: (c: CostoD) => boolean): void {
+    const { d, j } = this, m = MANERAS[this.nivel], c = d.centro(j)!, s = j ? -1 : 1, muro: EdificioId = m.muro === 2 ? 'muro' : 'empalizada', puerta: EdificioId = m.muro === 2 ? 'puerta_p' : 'puerta_m';
+    if (!m.muro || d.t < m.cerca) return;
+    const manos = () => { const l: number[] = []; for (let i = 0; i < 3; i++) { const u = this.cercano(aldeanos.filter((q) => !l.includes(q.id)), c.x + s * 9, c.y + s * 9); if (u) l.push(u.id); } return l; };
+    if (!this.cercado) {
+      const R = 12, a = Math.floor(c.x) + s * R, b = Math.floor(c.y) + s * R, x1 = Math.floor(c.x) - s * 2, y1 = Math.floor(c.y) - s * 2, n = 2 * (R + 3), { costo } = EDIFICIOS_D[muro];
+      if (Math.min(a, b, x1, y1) < 1 || Math.max(a, b, x1, y1) > LADO_D - 2) { this.cercado = true; return; }
+      if (!puede(Object.fromEntries(RECURSOS_D.filter((r) => costo[r]).map((r) => [r, costo[r]! * n])))) return;
+      this.cercado = true;
+      this.manda({ o: 'muralla', u: manos(), t: muro, x: a, y: y1, a, b });
+      this.manda({ o: 'muralla', u: manos(), t: muro, x: a - s, y: b, a: x1, b });
+      this.puertas = [[a, Math.floor(c.y) + s * 5], [Math.floor(c.x) + s * 5, b]];
+      return;
+    }
+    if (!this.puertas.length || !puede(EDIFICIOS_D[puerta].costo)) return;
+    // la puerta va en el tramo ya terminado que quede más cerca de donde la pensó
+    const [x, y] = this.puertas[0], tramos = d.edificios.filter((e) => e.j === j && e.d.muro && !e.d.paso && (e.x0 === x || e.y0 === y)).sort((p, q) => d.hasta(x + 0.5, y + 0.5, p) - d.hasta(x + 0.5, y + 0.5, q));
+    if (!tramos.length) { this.puertas.shift(); return; }
+    if (tramos[0].avance >= 1 && !this.manda({ o: 'levantar', u: manos().slice(0, 1), t: puerta, x: tramos[0].x0, y: tramos[0].y0 })) this.puertas.shift();
+  }
+
   /** Busca un lugar para un edificio, dejando un pasillo alrededor, y manda a construirlo. */
   private levantar(t: EdificioId, aldeanos: Unidad[], manos: number, cerca?: Lugar): boolean {
     const { d, j } = this, c = cerca ?? d.centro(j), n = EDIFICIOS_D[t].lado, s = j ? -1 : 1, aire = t === 'deposito' ? 0 : 1;
     if (!c) return false;
     // los cuarteles van adelante; las casas y las huertas, atrás
     const ideal = cerca ? 0 : ['cuartel', 'tiro', 'caballeriza', 'castillo', 'torre'].includes(t) ? 1 : -1;
+    const puertas = d.edificios.filter((e) => e.j === j && e.d.paso);
     let mejor: [number, number] | null = null, v = Infinity;
     const R = cerca ? 5 : 11;
     for (let y = Math.floor(c.y) - R; y <= c.y + R; y++) for (let x = Math.floor(c.x) - R; x <= c.x + R; x++) {
       if (x < 1 || y < 1 || x + n > LADO_D - 1 || y + n > LADO_D - 1 || !d.cabe(j, t, x, y)) continue;
       const u = x + n / 2, w = y + n / 2, dx = u - c.x, dy = w - c.y, lejos = Math.sqrt(dx * dx + dy * dy), min = cerca ? 1 : t === 'huerta' ? 4 : 5;
-      if (lejos < min) continue;
+      // adelante de una puerta no se construye
+      if (lejos < min || puertas.some((e) => Math.abs(e.x - u) < n / 2 + 1.6 && Math.abs(e.y - w) < n / 2 + 1.6)) continue;
       const q = lejos * (cerca ? 1 : 0.9) - ideal * s * (dx + dy) * 0.34 + (this.apretado(x, y, n, aire) ? 6 : 0) + (d.mapa.aSenda(u, w) < n / 2 + 0.4 ? 2.5 : 0);
       if (q < v) { v = q; mejor = [x, y]; }
     }

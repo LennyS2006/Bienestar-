@@ -1,9 +1,9 @@
 import { app, suena } from '../app';
-import { COLA_MAX, CONSTRUIBLES, EDIFICIOS_D, MAPAS_D, MEJORA, MERCADO, RECURSOS_D, TECNICAS, TECNICA_IDS, UNIDADES, UNIDAD_IDS, esTecnica, esTropa, type CostoD, type EdificioId, type MapaId, type NivelRival, type RecursoD, type TecnicaId } from '../datos/duelo';
+import { COLA_MAX, CONSTRUIBLES, EDIFICIOS_D, MAPAS_D, MEJORA, MERCADO, MUROS, RECURSOS_D, TECNICAS, TECNICA_IDS, UNIDADES, UNIDAD_IDS, esTecnica, esTropa, type CostoD, type EdificioId, type MapaId, type NivelRival, type RecursoD, type TecnicaId } from '../datos/duelo';
 import { LIGAS, ligaDe } from '../datos/logros';
 import type { EscenaDuelo } from '../escena/duelo';
-import { soltarHojas } from '../escena/hojas';
-import { del, desvestir, vestir } from '../escena/tinte';
+import { laminaDe, soltarHojas } from '../escena/hojas';
+import { DRAGONES_D, del, desvestir, vestir } from '../escena/tinte';
 import { Duelo, type Bando, type Edificio, type SucesoD, type Unidad } from '../nucleo/duelo';
 import { PartidaLinea } from '../nucleo/duelo_linea';
 import { semillaPara } from '../nucleo/duelo_mapa';
@@ -32,7 +32,8 @@ const EL: Record<RecursoD, string> = { comida: 'la comida', madera: 'la madera',
 /** Lo que suma cada nivel de la fragua, en dos palabras. */
 const SUBE: Record<TecnicaId, string> = { filo: '+15 % daño', puntas: '+15 % flechas', corazas: '+15 % vida', herraduras: '+10 % montados', herramientas: '+12 % juntar' };
 const reloj = (seg: number) => `${Math.floor(seg / 60)}:${String(Math.floor(seg) % 60).padStart(2, '0')}`;
-const caraDe = (u: Unidad) => (u.t === 'aldeano' ? (u.id % 2 ? 'aldeano' : 'aldeana') : u.t);
+const caraDe = (u: Unidad) => (u.t === 'aldeano' ? (u.id % 2 ? 'aldeano' : 'aldeana') : retratoDe(u.t));
+const retratoDe = (t: string) => DRAGONES_D[t]?.especie ?? t;
 const cortoDe = (t: keyof typeof UNIDADES) => UNIDADES[t].corto ?? UNIDADES[t].nombre;
 
 /** Qué mapa se quiere: cualquiera, con agua, sin agua o uno en especial. */
@@ -48,7 +49,7 @@ function haciendo(u: Unidad): string {
 
 /** El dibujo de un edificio con el color propio, como se ve en la isla. */
 function figurita(id: string, alto: number, ancho: number): HTMLElement {
-  const n = del(id, 0), f = app.motor.textures.get('duelo@0').get(n), k = Math.min(alto / f.cutHeight, ancho / f.cutWidth), w = Math.round(f.cutWidth * k), a = Math.round(f.cutHeight * k), c = h('canvas', { width: w * 2, height: a * 2, style: `width:${w}px;height:${a}px`, 'aria-hidden': 'true' }) as HTMLCanvasElement, g = c.getContext('2d')!;
+  const n = del(id, 0), f = app.motor.textures.get(laminaDe(n)).get(n), k = Math.min(alto / f.cutHeight, ancho / f.cutWidth), w = Math.round(f.cutWidth * k), a = Math.round(f.cutHeight * k), c = h('canvas', { width: w * 2, height: a * 2, style: `width:${w}px;height:${a}px`, 'aria-hidden': 'true' }) as HTMLCanvasElement, g = c.getContext('2d')!;
   g.imageSmoothingQuality = 'high';
   g.drawImage(f.source.image as CanvasImageSource, f.cutX, f.cutY, f.cutWidth, f.cutHeight, 0, 0, w * 2, a * 2);
   return c;
@@ -69,7 +70,8 @@ export class DueloUI {
   private tic = 0;
   private vuelta = 0;
   private firma = '';
-  private menu = false;
+  /** qué lista de cosas para construir está abierta */
+  private menu: '' | 'todo' | 'muros' = '';
   private vivos: (() => void)[] = [];
   private pasos: Paso[] = [];
   private paso = 0;
@@ -147,7 +149,7 @@ export class DueloUI {
     cortina.classList.add('sale');
     setTimeout(() => cortina.remove(), 320);
     e.alAvisar = (t) => this.ui.aviso(t);
-    e.alElegir = () => { this.menu = this.menu && e.modo === null && e.gente().some((u) => u.t === 'aldeano'); this.pintar(); };
+    e.alElegir = () => { if (e.modo || !e.gente().some((u) => u.t === 'aldeano')) this.menu = ''; this.pintar(); };
     e.alSuceso = (q) => this.pasa(q);
     e.alTerminar = () => void this.terminar();
     e.marca = () => (e.modo ? null : this.pasos[this.paso]?.marca?.() ?? null);
@@ -161,7 +163,7 @@ export class DueloUI {
 
   private armar(): void {
     const c = this.c!, { d, yo } = c, sola = c instanceof PartidaSola ? c : null, doble = h('button', { type: 'button', class: 'interruptor', 'aria-pressed': 'false', al: { click: () => { sola!.velocidad = sola!.velocidad > 1 ? 1 : 2; suena('toque'); doble.classList.toggle('activo', sola!.velocidad > 1); doble.setAttribute('aria-pressed', String(sola!.velocidad > 1)); } } }, '×2');
-    this.menu = false;
+    this.menu = '';
     this.firma = '';
     this.vuelta = this.ultimoLibre = this.paso = 0;
     this.pasoVisto = -1;
@@ -229,7 +231,7 @@ export class DueloUI {
   /** Lo que cambia de forma en la barra de abajo. Mientras sea igual no se rehace, para no perder un toque. */
   private forma(): string {
     const { e } = this, d = this.c!.d, m = e.modo;
-    if (m) return `${m.que}|${m.que === 'poner' ? m.t : m.e}`;
+    if (m) return `${m.que}|${m.que === 'punto' ? m.e : m.t}`;
     const l = e.gente();
     if (l.length) return `g|${this.menu}|${l.length === 1 ? l[0].id : [...new Set(l.map((u) => u.t))].sort().join()}`;
     const q = e.elegido ? d.edificio(e.elegido) : undefined;
@@ -240,21 +242,52 @@ export class DueloUI {
     const caja = this.barra!.querySelector<HTMLElement>('.d-mando')!, { e } = this, { d } = this.c!, m = e.modo;
     this.vivos = [];
     const l = e.gente(), q = e.elegido ? d.edificio(e.elegido) : undefined;
-    const pon = (quien: Node[], ordenes: HTMLElement[], clase = '') => { const fila = ordenes.find((o) => o.classList.contains('d-fila')); caja.className = `d-mando ${clase}`; caja.replaceChildren(h('div', { class: 'd-quien' }, quien), h('div', { class: 'd-ordenes' }, ordenes.filter((o) => o !== fila)), ...(fila ? [fila] : [])); this.barra!.classList.toggle('sin-plano', clase === 'menu'); };
+    const pon = (quien: Node[], ordenes: HTMLElement[], clase = '') => { const fila = ordenes.find((o) => o.classList.contains('d-fila')); caja.className = `d-mando ${clase}`; caja.replaceChildren(h('div', { class: 'd-quien' }, quien), h('div', { class: 'd-ordenes' }, ordenes.filter((o) => o !== fila)), ...(fila ? [fila] : [])); this.barra!.classList.toggle('sin-plano', clase === 'menu'); this.hayMas(caja); };
     if (m?.que === 'poner') this.mandoPoner(pon, m.t);
+    else if (m?.que === 'muro') this.mandoMuro(pon, m.t);
     else if (m?.que === 'punto') pon([h('div', null, h('strong', null, 'Punto de reunión'), h('small', null, 'Toca dónde van a esperar. Si tocas frutas o una mina, los aldeanos nuevos empiezan ahí.'))], [boton('Cancelar', () => { e.quitarModo(); this.pintar(); }, { clase: 'chico claro' })], 'ancho');
     else if (l.length) this.mandoGente(pon, l);
     else if (q) this.mandoEdificio(pon, q);
     else { caja.className = 'd-mando oculta'; this.barra!.classList.remove('sin-plano'); }
   }
 
+  /** Si la fila no entra entera, una flecha avisa que hay más a la derecha y la corre. */
+  private hayMas(caja: HTMLElement): void {
+    const fila = caja.querySelector<HTMLElement>('.d-ordenes');
+    if (!fila || fila.scrollWidth - fila.clientWidth < 12) return;
+    const mas = h('button', { type: 'button', class: 'd-mas', 'aria-label': 'Ver más', al: { click: () => { suena('toque'); fila.scrollTo({ left: fila.scrollWidth, behavior: 'smooth' }); } } }, '›');
+    fila.addEventListener('scroll', () => mas.classList.toggle('oculta', fila.scrollLeft + fila.clientWidth > fila.scrollWidth - 12), { passive: true });
+    caja.append(mas);
+  }
+
   private mandoPoner(pon: (q: Node[], o: HTMLElement[], c?: string) => void, t: EdificioId): void {
     const f = EDIFICIOS_D[t], { e } = this, nota = h('small');
     this.vivos.push(() => { const m = e.modo, no = m?.que === 'poner' ? m.no : null; nota.textContent = no ?? 'Arrástralo o toca dónde va'; nota.classList.toggle('falta', Boolean(no)); });
     pon([figurita(f.dibujo, 52, 66), h('div', null, h('strong', null, f.nombre), nota)], [
-      boton('Cancelar', () => { e.quitarModo(); this.menu = true; this.pintar(); }, { clase: 'chico claro' }),
-      boton('Construir aquí', () => { e.confirmar(e.gente().filter((u) => u.t === 'aldeano').map((u) => u.id)); this.menu = false; this.pintar(); }, { clase: 'chico verde' }),
+      boton('Cancelar', () => { e.quitarModo(); this.menu = f.muro ? 'muros' : 'todo'; this.pintar(); }, { clase: 'chico claro' }),
+      boton('Construir aquí', () => { e.confirmar(e.gente().filter((u) => u.t === 'aldeano').map((u) => u.id)); this.menu = ''; this.pintar(); }, { clase: 'chico verde' }),
     ], 'ancho');
+  }
+
+  /** Trazar un muro con el dedo. Después de cada tramo se puede seguir con otro. */
+  private mandoMuro(pon: (q: Node[], o: HTMLElement[], c?: string) => void, t: EdificioId): void {
+    const f = EDIFICIOS_D[t], { e } = this, { d, yo } = this.c!, nota = h('small'), [r, n] = Object.entries(f.costo)[0] as [RecursoD, number], cuesta = h('b', null, '0'), costo = h('span', { class: 'cuanto' }, dib(ICONO_D[r], 16), cuesta);
+    const listo = boton('Listo', () => { e.quitarModo(); this.menu = ''; suena('toque'); this.pintar(); }, { clase: 'chico claro' });
+    const hace = boton('Construir', () => { const m = e.modo; if (m?.que !== 'muro' || !m.hay) { this.ui.aviso('Arrastra el dedo por donde va el muro'); suena('no'); return; } e.levantarMuro(e.gente().filter((u) => u.t === 'aldeano').map((u) => u.id)); this.pintar(); }, { clase: 'chico verde' });
+    hace.append(costo);
+    this.vivos.push(() => {
+      const m = e.modo;
+      if (m?.que !== 'muro') return;
+      m.alcanza = d.alcanzaPara(yo, t);
+      const van = Math.min(m.n, m.alcanza), falta = m.hay && van < m.n;
+      nota.textContent = !m.hay ? 'Arrastra el dedo por donde va' : !m.n ? 'Ahí no entra' : falta ? `Alcanza para ${van} de ${m.n}` : `${m.n} ${m.n === 1 ? 'tramo' : 'tramos'}. Mueve las puntas`;
+      nota.classList.toggle('falta', m.hay && (falta || !m.n));
+      cuesta.textContent = String(m.n * n);
+      costo.classList.toggle('falta', falta);
+      costo.classList.toggle('oculta', !m.hay);
+      hace.classList.toggle('apagado', !van);
+    });
+    pon([figurita(f.dibujo, 52, 60), h('div', null, h('strong', null, f.nombre), nota)], [listo, hace], 'ancho');
   }
 
   private mandoGente(pon: (q: Node[], o: HTMLElement[], c?: string) => void, l: Unidad[]): void {
@@ -266,16 +299,20 @@ export class DueloUI {
       quien = [retrato(caraDe(u), 46), h('div', null, h('strong', null, u.t === 'aldeano' && u.id % 2 === 0 ? 'Aldeana' : u.d.nombre), h('span', { class: 'barra' }, vida), que)];
     } else {
       const orden = UNIDAD_IDS.filter((t) => mezcla.includes(t));
-      quien = orden.map((t) => { const n = h('b'); this.vivos.push(() => { n.textContent = `×${e.gente().filter((u) => u.t === t).length}`; }); return h('button', { type: 'button', class: 'd-chapa', title: `Elegir solo ${UNIDADES[t].plural.toLowerCase()}`, 'aria-label': `Solo ${UNIDADES[t].plural.toLowerCase()}`, al: { click: () => { suena('toque'); e.elige(e.gente().filter((u) => u.t === t).map((u) => u.id)); } } }, retrato(t, orden.length > 3 ? 32 : 40), n); });
+      quien = orden.map((t) => { const n = h('b'); this.vivos.push(() => { n.textContent = `×${e.gente().filter((u) => u.t === t).length}`; }); return h('button', { type: 'button', class: 'd-chapa', title: `Elegir solo ${UNIDADES[t].plural.toLowerCase()}`, 'aria-label': `Solo ${UNIDADES[t].plural.toLowerCase()}`, al: { click: () => { suena('toque'); e.elige(e.gente().filter((u) => u.t === t).map((u) => u.id)); } } }, retrato(retratoDe(t), orden.length > 3 ? 32 : 40), n); });
     }
     if (aldeanos && this.menu) {
-      const volver = h('button', { type: 'button', class: 'd-atras', 'aria-label': 'Volver', al: { click: () => { this.menu = false; suena('toque'); this.pintar(); } } }, '‹');
-      pon([volver], CONSTRUIBLES.filter((t) => !EDIFICIOS_D[t].agua || d.hayAgua).map((t) => { const f = EDIFICIOS_D[t]; return this.orden({ id: `e-${t}`, figura: figurita(f.dibujo, 36, 52), texto: f.corto ?? f.nombre, costo: f.costo, no: () => d.porQueNoLevantar(yo, t), fn: () => { suena('toque'); e.ponerEdificio(t); }, cuenta: () => d.edificios.reduce((n, q) => n + (q.j === yo && q.t === t ? 1 : 0), 0) }); }), 'menu');
+      const muros = this.menu === 'muros', volver = h('button', { type: 'button', class: 'd-atras', 'aria-label': 'Volver', al: { click: () => { this.menu = muros ? 'todo' : ''; suena('toque'); this.pintar(); } } }, '‹');
+      const cuantos = (t: EdificioId) => d.edificios.reduce((n, q) => n + (q.j === yo && q.t === t ? 1 : 0), 0);
+      const l = (muros ? MUROS : CONSTRUIBLES.filter((t) => !EDIFICIOS_D[t].muro && (!EDIFICIOS_D[t].agua || d.hayAgua))).map((t) => { const f = EDIFICIOS_D[t]; return this.orden({ id: `e-${t}`, figura: figurita(f.dibujo, 36, 52), texto: f.paso ? f.nombre : f.corto ?? f.nombre, costo: f.costo, no: () => d.porQueNoLevantar(yo, t), fn: () => { suena('toque'); e.ponerEdificio(t); }, cuenta: () => cuantos(t) }); });
+      // al lado de la torre: lo que defiende va junto, y se ve sin correr la lista
+      if (!muros) l.splice(l.findIndex((o) => o.dataset.id === 'e-castillo'), 0, this.orden({ id: 'muros', figura: figurita('muro_5p', 36, 52), texto: 'Muros', sub: 'y puertas', fn: () => { this.menu = 'muros'; suena('toque'); } }));
+      pon([volver], l, 'menu');
       return;
     }
     if (aldeanos) {
       const junta = (r: RecursoD) => this.orden({ id: `r-${r}`, figura: dib(ICONO_D[r], 34), texto: NOMBRE_D[r], clase: 'redonda', fn: () => { if (e.manda({ o: 'oficio', u: ids(), r })) suena('cosecha'); }, cuenta: () => this.cuantosEn(r) });
-      pon(quien, [...RECURSOS_D.map(junta), this.orden({ id: 'construir', figura: dib('i_construir', 34), texto: 'Construir', clase: 'redonda fuerte', fn: () => { this.menu = true; suena('toque'); } }), this.orden({ id: 'parar', figura: h('span', { class: 'd-signo' }, '■'), texto: 'Parar', clase: 'redonda', fn: () => { e.manda({ o: 'parar', u: ids() }); suena('toque'); } })]);
+      pon(quien, [...RECURSOS_D.map(junta), this.orden({ id: 'construir', figura: dib('i_construir', 34), texto: 'Construir', clase: 'redonda fuerte', fn: () => { this.menu = 'todo'; suena('toque'); } }), this.orden({ id: 'parar', figura: h('span', { class: 'd-signo' }, '■'), texto: 'Parar', clase: 'redonda', fn: () => { e.manda({ o: 'parar', u: ids() }); suena('toque'); } })]);
       return;
     }
     const explorador = this.orden({ id: 'explorar', figura: dib('i_mapa', 34), texto: 'Explorar', clase: 'redonda fuerte', fn: () => { if (e.manda({ o: 'explorar', u: ids() })) suena('marcha'); } });
@@ -344,8 +381,12 @@ export class DueloUI {
       nota.textContent = q.avance < 1 ? `En obra: ${Math.floor(q.avance * 100)} %` : q.t === 'huerta' ? (u ? 'Hay alguien trabajando' : 'Falta un aldeano') : `${Math.ceil(q.vida)} de ${q.max}`;
     });
     const dibujo = tinaja && mejorada ? MEJORA.dibujo : q.d.dibujo, ordenes: HTMLElement[] = [];
+    if (q.d.muro) {
+      if (!q.d.paso && q.avance >= 1) for (const t of MUROS.filter((k) => EDIFICIOS_D[k].paso && EDIFICIOS_D[k].muro! >= q.d.muro!)) { const f = EDIFICIOS_D[t]; ordenes.push(this.orden({ id: `e-${t}`, figura: figurita(f.dibujo, 38, 40), texto: f.nombre, costo: f.costo, clase: 'fuerte', no: () => d.porQueNoLevantar(yo, t), fn: () => this.ponerPuerta(q, t) })); }
+      ordenes.push(this.orden({ id: 'quitar', figura: h('span', { class: 'd-signo' }, '×'), texto: 'Quitar', clase: 'redonda', fn: () => { if (e.manda({ o: 'derribar', e: q.id })) { suena('quita'); e.elige([]); } } }));
+    }
     if (q.avance >= 1) {
-      for (const t of entrena) { const f = UNIDADES[t]; ordenes.push(this.orden({ id: `u-${t}`, figura: retrato(t === 'aldeano' ? 'aldeana' : t, 38), texto: cortoDe(t), costo: f.costo, no: () => d.porQueNoCrear(yo, q, t), fn: () => { if (e.manda({ o: 'crear', e: q.id, t })) suena('toque'); } })); }
+      for (const t of entrena) { const f = UNIDADES[t]; ordenes.push(this.orden({ id: `u-${t}`, figura: retrato(t === 'aldeano' ? 'aldeana' : retratoDe(t), 38), texto: cortoDe(t), costo: f.costo, no: () => d.porQueNoCrear(yo, q, t), fn: () => { if (e.manda({ o: 'crear', e: q.id, t })) suena('toque'); } })); }
       if (q.t === 'fragua') for (const t of TECNICA_IDS) {
         const f = TECNICAS[t], sigue = d.siguienteDe(yo, t), n = d.aldeas[yo].tec[t];
         ordenes.push(this.orden({ id: `t-${t}`, figura: dib(f.icono, 25), texto: f.nombre, sub: sigue ? SUBE[t] : 'Al máximo', costo: sigue?.costo, clase: `tecnica ${n ? 'hecha' : ''}`, no: () => d.porQueNoInvestigar(yo, q, t), fn: () => { if (e.manda({ o: 'investigar', e: q.id, t })) suena('construye'); }, cuenta: () => '★'.repeat(d.aldeas[yo].tec[t]) }));
@@ -354,11 +395,18 @@ export class DueloUI {
       if (tinaja && !mejorada) ordenes.push(this.orden({ id: 'mejorar', figura: figurita(MEJORA.dibujo, 38, 54), texto: 'Mejorar', costo: MEJORA.costo, clase: 'fuerte', no: () => d.porQueNoMejorar(yo), fn: () => void this.preguntarMejora() }));
       if (entrena.length) ordenes.push(this.orden({ id: 'punto', figura: figurita('estandarte', 36, 34), texto: 'Reunión', fn: () => { e.modo = { que: 'punto', e: q.id }; suena('toque'); } }));
       if (q.cola.length) {
-        const fila = h('div', { class: 'd-fila' }, q.cola.map((c, i) => { const avanza = h('i'); if (!i) this.vivos.push(() => { const k = q.cola[0]; if (k) avanza.style.transform = `scaleX(${(1 - k.falta / k.de).toFixed(3)})`; }); return h('button', { type: 'button', 'aria-label': 'Quitar de la fila', al: { click: () => { if (e.manda({ o: 'sacar', e: q.id, i })) suena('quita'); this.pintar(); } } }, c.t === 'mejora' ? figurita(MEJORA.dibujo, 26, 30) : esTecnica(c.t) ? dib(TECNICAS[c.t].icono, 26) : retrato(c.t === 'aldeano' ? 'aldeana' : c.t, 28), i ? null : h('span', { class: 'barra' }, avanza)); }), h('small', null, q.cola.length >= COLA_MAX ? 'Fila llena' : 'Toca para quitar'));
+        const fila = h('div', { class: 'd-fila' }, q.cola.map((c, i) => { const avanza = h('i'); if (!i) this.vivos.push(() => { const k = q.cola[0]; if (k) avanza.style.transform = `scaleX(${(1 - k.falta / k.de).toFixed(3)})`; }); return h('button', { type: 'button', 'aria-label': 'Quitar de la fila', al: { click: () => { if (e.manda({ o: 'sacar', e: q.id, i })) suena('quita'); this.pintar(); } } }, c.t === 'mejora' ? figurita(MEJORA.dibujo, 26, 30) : esTecnica(c.t) ? dib(TECNICAS[c.t].icono, 26) : retrato(c.t === 'aldeano' ? 'aldeana' : retratoDe(c.t), 28), i ? null : h('span', { class: 'barra' }, avanza)); }), h('small', null, q.cola.length >= COLA_MAX ? 'Fila llena' : 'Toca para quitar'));
         ordenes.push(fila);
       }
     }
-    pon([figurita(dibujo, 52, 64), h('div', null, h('strong', null, q.d.nombre), h('span', { class: 'barra' }, vida), nota)], ordenes.length ? ordenes : [h('p', { class: 'd-texto' }, q.avance < 1 ? 'Elige aldeanos y tócalo para que ayuden a levantarlo.' : q.d.texto)]);
+    pon([figurita(dibujo, 52, q.d.muro ? 50 : 64), h('div', null, h('strong', null, q.d.nombre), h('span', { class: 'barra' }, vida), nota)], ordenes.length ? ordenes : [h('p', { class: 'd-texto' }, q.avance < 1 ? 'Elige aldeanos y tócalo para que ayuden a levantarlo.' : q.d.texto)]);
+  }
+
+  /** Cambia un tramo de muro por una puerta: va el aldeano que esté más a mano, primero los que no hacen nada. */
+  private ponerPuerta(q: Edificio, t: EdificioId): void {
+    const { d, yo } = this.c!, lejos = (u: Unidad) => Math.hypot(u.x - q.x, u.y - q.y) + (u.tarea.h === 'nada' ? 0 : u.tarea.h === 'obra' ? 4 : 9), l = d.gente(yo).filter((u) => u.t === 'aldeano').sort((a, b) => lejos(a) - lejos(b)).slice(0, 2);
+    if (!l.length) { this.ui.aviso('Hace falta un aldeano'); suena('no'); return; }
+    if (this.e.manda({ o: 'levantar', u: l.map((u) => u.id), t, x: q.x0, y: q.y0 })) suena('construye');
   }
 
   /** El mercado: arriba se elige qué dar, abajo se toca lo que se quiere recibir. */
@@ -425,7 +473,7 @@ export class DueloUI {
       case 'alarma': if (q.j === yo) { this.alarma = { t: performance.now(), x: q.x, y: q.y }; this.plano?.alarma(q.x, q.y); this.ui.aviso('¡Te están atacando!', 'mal'); suena('aviso'); } break;
       case 'sin': {
         if (q.j !== yo) break;
-        const que = q.mar ? (q.donde ? 'Falta un muelle para dejar la pesca' : 'No quedan peces a la vista') : q.donde ? 'Falta un depósito de ese lado del agua' : q.r === 'comida' ? 'Se acabaron las frutas cerca: construye una huerta' : `Se acabó ${EL[q.r]} cerca: hay aldeanos sin trabajo`;
+        const que = q.mar ? (q.donde ? 'Falta un muelle para dejar la pesca' : 'No quedan peces a la vista') : q.cerrado ? 'Están encerrados: falta una puerta en el muro' : q.donde ? 'Falta un depósito de ese lado del agua' : q.r === 'comida' ? 'Se acabaron las frutas cerca: construye una huerta' : `Se acabó ${EL[q.r]} cerca: hay aldeanos sin trabajo`;
         this.ui.aviso(que);
         break;
       }
@@ -438,8 +486,8 @@ export class DueloUI {
       case 'lejos': if (q.j === yo) this.ui.aviso('No pueden llegar hasta ahí'); break;
       case 'tecnica': if (q.j === yo) this.ui.aviso(`${TECNICAS[q.t].nombre} ${'★'.repeat(q.n)}: ${TECNICAS[q.t].texto.toLowerCase()}`, 'bien'); break;
       case 'lleno': if (q.j === yo) this.ui.aviso('No entra más gente: construye una casa', 'mal'); break;
-      case 'hecho': if (q.e.j === yo && q.e.t === 'castillo') this.ui.aviso('¡El castillo está listo!', 'bien'); else if (q.e.j !== yo && q.e.t === 'castillo' && q.e.visto) this.ui.aviso(`${this.con.nombre} terminó su castillo`, 'mal'); break;
-      case 'mejora': this.ui.aviso(q.j === yo ? '¡Gran Tinaja mejorada! Ya puedes levantar el castillo' : `${this.con.nombre} mejoró su Gran Tinaja`, q.j === yo ? 'bien' : undefined); break;
+      case 'hecho': if (q.e.j === yo && q.e.t === 'castillo') this.ui.aviso('¡El castillo está listo!', 'bien'); else if (q.e.j !== yo && q.e.t === 'castillo' && q.e.visto) this.ui.aviso(`${this.con.nombre} terminó su castillo`, 'mal'); else if (q.e.j === yo && q.e.t === 'horno') this.ui.aviso('¡El horno está listo! Tócalo para llamar un dragón', 'bien'); break;
+      case 'mejora': this.ui.aviso(q.j === yo ? '¡Gran Tinaja mejorada! Ya puedes levantar el castillo y el horno' : `${this.con.nombre} mejoró su Gran Tinaja`, q.j === yo ? 'bien' : undefined); break;
       default: break;
     }
   }

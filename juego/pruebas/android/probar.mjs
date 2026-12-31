@@ -316,8 +316,11 @@ try {
       // como se hace con el dedo: el primer deslizamiento muestra las barras y el segundo baja las notificaciones
       desliza(); await espera(700); desliza(); await espera(1500);
       const conElDedo = abiertas(); if (!conElDedo) sh('cmd statusbar expand-notifications');
-      await espera(3500); await foto('notificaciones');
-      paso('con las notificaciones abiertas no se corre nada', abiertas() && (await medida()) === quieto, `${conElDedo ? 'con el dedo' : 'por orden'}, ${await medida()}`);
+      await espera(3500);
+      // en un emulador lento el deslizamiento queda corto y el teléfono las vuelve a cerrar solo
+      for (let i = 0; i < 3 && !abiertas(); i++) { sh('cmd statusbar expand-notifications'); await espera(3500); }
+      await foto('notificaciones');
+      paso('con las notificaciones abiertas no se corre nada', abiertas() && (await medida()) === quieto, `${abiertas() ? 'abiertas' : 'cerradas'}, ${conElDedo ? 'con el dedo' : 'por orden'}, ${await medida()}`);
       sh('cmd statusbar collapse'); await espera(2500);
       paso('después de mirar las notificaciones queda igual', (await medida()) === quieto && alFrente() && !(await v.mira(hay('.hoja'))), await medida()); await foto('despues-de-notificaciones');
       // hay teléfonos que las dejan puestas: ahí tampoco se corre nada, y al rato se van

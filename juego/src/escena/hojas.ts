@@ -90,8 +90,9 @@ export function soltarHojas(juego: Phaser.Game, seQuedan: Iterable<string>): voi
 
 /** Lo que solo se usa en los duelos. */
 const DE_DUELO = new Set(['castillo', 'caballeriza', 'muelle', 'cardumen']);
+export const DE_MUROS = /^(empalizada|muro|puerta_[mp])_/;
 /** Los edificios de los Resecos van en una lámina aparte; los del duelo, en una por bando, ya con su color. */
-export const laminaDe = (id: string) => (id.includes('@') ? `duelo@${id.split('@')[1][0]}` : id.startsWith('r_') ? 'fuerte' : DE_DUELO.has(id) ? 'duelo' : 'mundo');
+export const laminaDe = (id: string) => (id.includes('@') ? `${DE_MUROS.test(id) ? 'muros' : 'duelo'}@${id.split('@')[1][0]}` : DE_MUROS.test(id) ? 'muros' : id.startsWith('r_') ? 'fuerte' : DE_DUELO.has(id) ? 'duelo' : 'mundo');
 
 /** Dibujo quieto de una pieza, apoyado en el centro de su base. */
 export function ponPieza(s: Phaser.GameObjects.Image, id: string): void {

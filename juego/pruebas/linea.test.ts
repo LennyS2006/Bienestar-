@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MAPA_IDS, type NivelRival } from '../src/datos/duelo';
-import { Duelo, type Bando, type Orden } from '../src/nucleo/duelo';
+import { MAPA_IDS, type EdificioId, type NivelRival, type UnidadId } from '../src/datos/duelo';
+import { Duelo, type Bando, type Edificio, type Orden, type Unidad } from '../src/nucleo/duelo';
 import { PartidaLinea, VERSION_D, limpia, type Canal } from '../src/nucleo/duelo_linea';
 import { RivalSolo } from '../src/nucleo/duelo_rival';
 import { azar } from '../src/nucleo/util';
@@ -213,12 +213,20 @@ describe('las órdenes antes de mandarlas', () => {
  * Si esta prueba falla es porque cambiaron las reglas o los números del duelo. Está bien, pero hay que
  * subir VERSION_D y anotar acá la huella nueva: así nadie juega en línea con dos versiones distintas.
  */
-it('la versión del duelo cambia cuando cambian las reglas', () => {
+it('la versión del duelo cambia cuando cambian las reglas', { timeout: 40000 }, () => {
   // un rato de cada mapa, para que entren también los barcos
   const huella = MAPA_IDS.map((id) => {
     const d = new Duelo(2026, id), l = ([0, 1] as Bando[]).map((j) => new RivalSolo(d, j, j ? 'normal' : 'dificil', (o) => d.ordenar(j, o)));
     for (let i = 0; i < 4200 && !d.fin; i++) { d.paso(); l[0].paso(); l[1].paso(); }
     return d.huella();
-  }).reduce((a, b) => (Math.imul(a ^ b, 16777619) >>> 0), 7);
-  expect({ version: VERSION_D, huella }).toEqual({ version: 4, huella: 606935825 });
+  });
+  // y un asalto con dragones a una esquina amurallada, que en ese rato no llegan a aparecer solos
+  const d = new Duelo(2026, 'pradera'), a = d as unknown as { poner(j: Bando, t: EdificioId, x: number, y: number): Edificio; afirmar(e: Edificio): void; nacer(j: Bando, t: UnidadId, x: number, y: number): Unidad; otear(): void }, c = d.centro(1)!, x = Math.floor(c.x) - 7, y = Math.floor(c.y) - 7;
+  for (let i = 0; i < 10; i++) for (const [t, p, q] of [[i === 4 ? 'puerta_p' : 'muro', x + i, y], [i === 4 ? 'puerta_m' : 'empalizada', x, y + 1 + i]] as [EdificioId, number, number][]) { const e = a.poner(1, t, p, q); e.avance = 1; e.vida = e.max; a.afirmar(e); }
+  const van = (['dragonfuego', 'dragonpiedra', 'lancero', 'arquera'] as UnidadId[]).map((t, i) => a.nacer(0, t, x - 4 - i, y - 3 + i).id);
+  a.otear();
+  d.ordenar(0, { o: 'marchar', u: van, x: c.x, y: c.y });
+  for (let i = 0; i < 400; i++) d.paso();
+  const suma = [...huella, d.huella()].reduce((a, b) => (Math.imul(a ^ b, 16777619) >>> 0), 7);
+  expect({ version: VERSION_D, huella: suma }).toEqual({ version: 5, huella: 605700909 });
 });

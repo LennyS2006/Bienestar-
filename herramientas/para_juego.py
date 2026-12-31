@@ -81,6 +81,22 @@ def ruleta():
         abrir(f'{ARTE}/ruleta/{n}.png').save(f'{SALIDA}/ruleta-{n}.webp', quality=88, alpha_quality=95, method=6)
 
 
+def muros():
+    """Los tramos de muro y las puertas del duelo (los hace muros.py): un dibujo por cada forma de juntarse con los de al lado."""
+    nombres = dict(empalizada='Muro de madera', muro='Muro de piedra', puerta_m='Puerta de madera', puerta_p='Puerta de piedra')
+    imagenes, ficha = [], {}
+    for n in sorted(f[:-4] for f in os.listdir(f'{ARTE}/muros') if f.endswith('.png')):
+        im, q = abrir(f'{ARTE}/muros/{n}.png'), json.load(open(f'{ARTE}/muros/{n}.json'))
+        par = Image.new('RGBA', (im.width + im.width % 2, im.height + im.height % 2))
+        par.paste(im, (0, 0))
+        # con el color ya multiplicado, los bordes no se aclaran al reducir
+        sd = par.convert('RGBa').resize((par.width // 2, par.height // 2), Image.LANCZOS).convert('RGBA')
+        imagenes.append((n, sd))
+        ficha[n] = dict(nombre=next(v for k, v in nombres.items() if n.startswith(k + '_')), casillas=[1, 1], tam=[sd.width, sd.height], ancla=[round(q['ax'] / 2, 2), round(q['ay'] / 2, 2)])
+    print('muros', atlas('muros', imagenes, 92))
+    return ficha
+
+
 def miniatura(im, ancho, alto):
     im = im.crop(im.getbbox())
     k = min(ancho / im.width, alto / im.height, 1)
@@ -121,6 +137,7 @@ def main():
     print('luces', atlas('luces', luces, 80))
     piso()
     ruleta()
+    tramos = muros()
     print('suelo', atlas('suelo', [(p['id'], sd(p)) for p in CATALOGO if p['categoria'] == 'terreno'], 94))
 
     # interfaz: miniaturas e iconos en una sola lámina, para usarlos como fondo en la página
@@ -160,6 +177,7 @@ def main():
                 ficha[p['id']]['vida'] = f
         if p['animaciones']:
             ficha[p['id']]['anim'] = {a: dict(cuadro=media(h['cuadro']), ancla=media(h['ancla']), fps=h['fps']) for a, h in p['animaciones'].items()}
+    ficha.update(tramos)
     os.makedirs(os.path.dirname(FICHA), exist_ok=True)
     texto = json.dumps(dict(interfaz=interfaz, piezas=ficha), ensure_ascii=False)
     open(FICHA, 'w').write(texto.replace('"piezas": {', '"piezas": {\n').replace('}, "', '},\n"') + '\n')

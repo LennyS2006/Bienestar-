@@ -6,8 +6,8 @@ export type RecursoD = 'comida' | 'madera' | 'piedra' | 'oro';
 export const RECURSOS_D: RecursoD[] = ['comida', 'madera', 'piedra', 'oro'];
 export type CostoD = Partial<Record<RecursoD, number>>;
 
-export type UnidadId = 'aldeano' | 'explorador' | 'lancero' | 'arquera' | 'espadachina' | 'jinete' | 'caballero' | 'cucharon' | 'golem' | 'barca' | 'balsa' | 'galera';
-export type EdificioId = 'centro' | 'casa' | 'huerta' | 'deposito' | 'mercado' | 'cuartel' | 'tiro' | 'caballeriza' | 'fragua' | 'muelle' | 'torre' | 'castillo';
+export type UnidadId = 'aldeano' | 'explorador' | 'lancero' | 'arquera' | 'espadachina' | 'jinete' | 'caballero' | 'cucharon' | 'golem' | 'barca' | 'balsa' | 'galera' | 'dragonfuego' | 'dragonpiedra';
+export type EdificioId = 'centro' | 'casa' | 'huerta' | 'deposito' | 'mercado' | 'cuartel' | 'tiro' | 'caballeriza' | 'fragua' | 'muelle' | 'torre' | 'castillo' | 'horno' | 'empalizada' | 'puerta_m' | 'muro' | 'puerta_p';
 /** Lo que se estudia en la fragua. */
 export type TecnicaId = 'filo' | 'puntas' | 'corazas' | 'herraduras' | 'herramientas';
 
@@ -28,13 +28,16 @@ export interface DatosUnidad {
   coraza?: number;
   /** pega también a quienes estén cerca del blanco */
   area?: number;
-  tiro?: 'flecha' | 'olla';
+  /** lo que tira. A lo que vuela solo le llegan las flechas y otros dragones */
+  tiro?: 'flecha' | 'olla' | 'fuego' | 'roca';
   /** cuántas flechas tira cada vez */
   flechas?: number;
   /** no puede pegar más cerca que esto */
   minimo?: number;
   /** va por el agua */
   mar?: boolean;
+  /** pasa por encima de muros, monte y agua */
+  vuela?: boolean;
   /** va montado: lo frenan las lanzas y lo ayudan las herraduras */
   monta?: boolean;
   /** no pelea por su cuenta */
@@ -58,7 +61,7 @@ export const UNIDADES: Record<UnidadId, DatosUnidad> = {
   aldeano: { nombre: 'Aldeano', plural: 'Aldeanos', vida: 60, dano: 5, alcance: 0.5, cadencia: 1.3, vel: 1.75, radio: 0.25, vista: 5, civil: true, contra: { edificio: 0.5 }, costo: { comida: 50 }, seg: 8.5, cupo: 1, de: 'centro', texto: 'Junta frutas, madera, piedra y oro, y construye todo.' },
   explorador: { nombre: 'Explorador', plural: 'Exploradores', vida: 95, dano: 4, alcance: 0.6, cadencia: 1.3, vel: 3, radio: 0.38, vista: 8.5, monta: true, civil: true, contra: { edificio: 0.2 }, costo: { comida: 60 }, seg: 9, cupo: 1, de: 'caballeriza', texto: 'Rápido y de vista larga. Descubre el mapa.' },
   lancero: { nombre: 'Lancero', plural: 'Lanceros', vida: 115, dano: 10, alcance: 0.55, cadencia: 1.2, vel: 1.65, radio: 0.28, vista: 6, contra: { jinete: 2.4, caballero: 2.2, explorador: 2, edificio: 0.55 }, costo: { comida: 40, madera: 25 }, seg: 9, cupo: 1, de: 'cuartel', texto: 'Barato. Frena a los jinetes.' },
-  arquera: { nombre: 'Arquera', plural: 'Arqueras', vida: 78, dano: 10, alcance: 4.4, cadencia: 1.4, vel: 1.65, radio: 0.27, vista: 7, tiro: 'flecha', contra: { lancero: 1.35, golem: 0.8, caballero: 0.8, edificio: 0.2 }, costo: { madera: 35, oro: 30 }, seg: 10, cupo: 1, de: 'tiro', texto: 'Dispara de lejos. Buena contra lanceros, floja contra casas.' },
+  arquera: { nombre: 'Arquera', plural: 'Arqueras', vida: 78, dano: 10, alcance: 4.4, cadencia: 1.4, vel: 1.65, radio: 0.27, vista: 7, tiro: 'flecha', contra: { lancero: 1.35, golem: 0.8, caballero: 0.8, dragonfuego: 1.8, dragonpiedra: 1.7, edificio: 0.2 }, costo: { madera: 35, oro: 30 }, seg: 10, cupo: 1, de: 'tiro', texto: 'Dispara de lejos. La mejor contra dragones, floja contra casas.' },
   espadachina: { nombre: 'Espadachina', plural: 'Espadachinas', vida: 205, dano: 16, alcance: 0.5, cadencia: 1.1, vel: 1.6, radio: 0.3, vista: 6, coraza: 2, contra: { lancero: 1.25, edificio: 0.75 }, costo: { comida: 60, oro: 30 }, seg: 12, cupo: 1, de: 'cuartel', mejora: true, texto: 'Aguanta y pega fuerte. Pide la Tinaja mejorada.' },
   jinete: { nombre: 'Jinete de armadillo', plural: 'Jinetes', corto: 'Jinete', vida: 225, dano: 16, alcance: 0.6, cadencia: 1.2, vel: 2.7, radio: 0.4, vista: 7, coraza: 1, monta: true, contra: { arquera: 1.6, aldeano: 1.5, cucharon: 1.8, edificio: 0.6 }, costo: { comida: 90, oro: 40 }, seg: 14, cupo: 2, de: 'caballeriza', texto: 'Rapidísimo. Persigue arqueras y aldeanos.' },
   caballero: { nombre: 'Caballero', plural: 'Caballeros', vida: 350, dano: 24, alcance: 0.65, cadencia: 1.3, vel: 2.4, radio: 0.44, vista: 6.5, coraza: 3, monta: true, contra: { arquera: 1.3, espadachina: 1.15, cucharon: 1.8, edificio: 0.7 }, costo: { comida: 120, oro: 80 }, seg: 19, cupo: 2, de: 'caballeriza', mejora: true, texto: 'Fuerte y rápido. Pide la Tinaja mejorada.' },
@@ -66,7 +69,9 @@ export const UNIDADES: Record<UnidadId, DatosUnidad> = {
   golem: { nombre: 'Gólem de barro', plural: 'Gólems', corto: 'Gólem', vida: 720, dano: 34, alcance: 0.6, cadencia: 1.8, vel: 1.15, radio: 0.46, vista: 5.5, coraza: 5, area: 0.8, contra: { edificio: 1.7 }, costo: { comida: 150, piedra: 60, oro: 70 }, seg: 26, cupo: 4, de: 'castillo', texto: 'Una pared que camina. Lo más fuerte que hay.' },
   barca: { nombre: 'Barca de pesca', plural: 'Barcas', corto: 'Barca', vida: 130, dano: 0, alcance: 0.6, cadencia: 2, vel: 1.9, radio: 0.55, vista: 5.5, mar: true, civil: true, contra: {}, costo: { madera: 70 }, seg: 11, cupo: 1, de: 'muelle', texto: 'Pesca y trae comida al muelle.' },
   balsa: { nombre: 'Barcaza', plural: 'Barcazas', vida: 280, dano: 0, alcance: 0.6, cadencia: 2, vel: 2.1, radio: 0.7, vista: 6, coraza: 1, mar: true, civil: true, lugar: 12, contra: {}, costo: { madera: 110 }, seg: 14, cupo: 1, de: 'muelle', texto: 'Lleva gente por el agua. Toca la costa para bajarla.' },
-  galera: { nombre: 'Barco de guerra', plural: 'Barcos de guerra', corto: 'Guerra', vida: 320, dano: 10, alcance: 5.6, cadencia: 1.7, vel: 2, radio: 0.7, vista: 7.5, coraza: 1, tiro: 'flecha', flechas: 2, mar: true, contra: { barca: 1.4, balsa: 1.4, golem: 0.8, edificio: 0.55 }, costo: { madera: 110, oro: 45 }, seg: 18, cupo: 2, de: 'muelle', texto: 'Tira dos flechas juntas. Cuida la costa.' },
+  galera: { nombre: 'Barco de guerra', plural: 'Barcos de guerra', corto: 'Guerra', vida: 320, dano: 10, alcance: 5.6, cadencia: 1.7, vel: 2, radio: 0.7, vista: 7.5, coraza: 1, tiro: 'flecha', flechas: 2, mar: true, contra: { barca: 1.4, balsa: 1.4, golem: 0.8, dragonfuego: 1.4, dragonpiedra: 1.3, edificio: 0.55 }, costo: { madera: 110, oro: 45 }, seg: 18, cupo: 2, de: 'muelle', texto: 'Tira dos flechas juntas. Cuida la costa.' },
+  dragonfuego: { nombre: 'Dragón de fuego', plural: 'Dragones de fuego', corto: 'De fuego', vida: 580, dano: 27, alcance: 2.8, cadencia: 1.6, vel: 2.3, radio: 0.55, vista: 8, coraza: 1, area: 1.15, tiro: 'fuego', vuela: true, contra: { golem: 0.8, edificio: 1.3 }, costo: { comida: 340, oro: 280 }, seg: 48, cupo: 6, de: 'horno', texto: 'Vuela y quema a varios juntos. Cuídalo de las flechas.' },
+  dragonpiedra: { nombre: 'Dragón de piedra', plural: 'Dragones de piedra', corto: 'De piedra', vida: 1020, dano: 42, alcance: 2.2, cadencia: 2.2, vel: 1.45, radio: 0.62, vista: 7, coraza: 4, area: 0.9, tiro: 'roca', vuela: true, contra: { edificio: 2.8 }, costo: { comida: 440, piedra: 180, oro: 340 }, seg: 72, cupo: 10, de: 'horno', texto: 'Lento y durísimo. Vuela sobre los muros y rompe edificios.' },
 };
 export const UNIDAD_IDS = Object.keys(UNIDADES) as UnidadId[];
 /** ¿Pelea por su cuenta? */
@@ -90,6 +95,12 @@ export interface DatosEdificio {
   /** va sobre el agua, pegado a la orilla */
   agua?: boolean;
   dispara?: { dano: number; alcance: number; cadencia: number; flechas: number };
+  /** lo que le resta a cada golpe */
+  coraza?: number;
+  /** Es un tramo de muro: 1 de madera, 2 de piedra. Se levanta de a muchos y recién terminado cierra el paso. */
+  muro?: 1 | 2;
+  /** Es una puerta: la gente de su aldea pasa, la otra no. */
+  paso?: boolean;
   /** hace falta haber mejorado la Gran Tinaja */
   mejora?: boolean;
   dibujo: string;
@@ -109,10 +120,19 @@ export const EDIFICIOS_D: Record<EdificioId, DatosEdificio> = {
   muelle: { nombre: 'Muelle', lado: 2, vida: 950, costo: { madera: 100 }, seg: 16, vista: 6, recibe: 'barca', agua: true, dibujo: 'muelle', texto: 'Se construye en la orilla. Hace barcos.' },
   torre: { nombre: 'Torre', lado: 1, vida: 760, costo: { madera: 40, piedra: 80 }, seg: 17, vista: 8.5, dispara: { dano: 13, alcance: 6.4, cadencia: 1.1, flechas: 1 }, dibujo: 'torre_vigia', texto: 'Dispara sola a quien se acerque.' },
   castillo: { nombre: 'Castillo', lado: 4, vida: 3800, costo: { madera: 100, piedra: 300 }, seg: 42, vista: 10.5, cupo: 10, mejora: true, dispara: { dano: 13, alcance: 7.6, cadencia: 1.4, flechas: 3 }, dibujo: 'castillo', texto: 'Se defiende solo y entrena cucharones y gólems.' },
+  horno: { nombre: 'Horno de dragones', corto: 'Horno', lado: 4, vida: 2300, costo: { madera: 180, piedra: 220, oro: 120 }, seg: 40, vista: 6, mejora: true, dibujo: 'horno_2', texto: 'Saca dragones. Son caros, pero vuelan.' },
+  empalizada: { nombre: 'Muro de madera', corto: 'De madera', lado: 1, vida: 280, costo: { madera: 4 }, seg: 2.2, vista: 1.5, coraza: 1, muro: 1, dibujo: 'empalizada_5p', texto: 'Barato y rápido. Frena un rato.' },
+  puerta_m: { nombre: 'Puerta de madera', corto: 'Puerta', lado: 1, vida: 380, costo: { madera: 30 }, seg: 7, vista: 2, coraza: 1, muro: 1, paso: true, dibujo: 'puerta_m_x', texto: 'Pasa tu gente; el rival, no.' },
+  muro: { nombre: 'Muro de piedra', corto: 'De piedra', lado: 1, vida: 1100, costo: { piedra: 7 }, seg: 4.5, vista: 1.5, coraza: 4, muro: 2, dibujo: 'muro_5p', texto: 'Aguanta mucho. Lo rompen cucharones y dragones.' },
+  puerta_p: { nombre: 'Puerta de piedra', corto: 'Puerta', lado: 1, vida: 1250, costo: { piedra: 45 }, seg: 12, vista: 2, coraza: 4, muro: 2, paso: true, dibujo: 'puerta_p_x', texto: 'Pasa tu gente; el rival, no.' },
 };
 export const EDIFICIO_IDS = Object.keys(EDIFICIOS_D) as EdificioId[];
 /** Lo que puede levantar un aldeano, en el orden del menú. */
-export const CONSTRUIBLES: EdificioId[] = ['casa', 'huerta', 'deposito', 'muelle', 'cuartel', 'tiro', 'caballeriza', 'mercado', 'fragua', 'torre', 'castillo'];
+export const CONSTRUIBLES: EdificioId[] = ['casa', 'huerta', 'deposito', 'muelle', 'cuartel', 'tiro', 'caballeriza', 'mercado', 'fragua', 'torre', 'castillo', 'horno', 'empalizada', 'puerta_m', 'muro', 'puerta_p'];
+/** Los que van juntos en el botón «Muros». */
+export const MUROS = CONSTRUIBLES.filter((t) => EDIFICIOS_D[t].muro);
+/** cuántos tramos de muro se pueden trazar de una vez */
+export const TRAMOS_MAX = 40;
 
 /** La única mejora de la Gran Tinaja. */
 export const MEJORA = {
@@ -148,7 +168,7 @@ export const CARGA_BARCA = 15;
 export const AL_EMPEZAR: Record<RecursoD, number> = { comida: 200, madera: 180, piedra: 60, oro: 60 };
 export const ALDEANOS_AL_EMPEZAR = 4;
 /** toda la gente que puede tener una aldea */
-export const CUPO_MAX = 60;
+export const CUPO_MAX = 100;
 export const COLA_MAX = 5;
 
 export type NodoId = 'frutal' | 'arbol' | 'piedra' | 'oro' | 'cardumen';

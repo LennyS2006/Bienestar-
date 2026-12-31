@@ -19,6 +19,7 @@ El género es libre: construir por casillas, juntar recursos, entrenar tropas y 
 | `suelo` | Texturas de suelo que se repiten sin que se note la unión |
 | `vida` | Capas de lo que gira, se mueve o se enciende de noche: aspas, banderas, ventanas |
 | `modelos` | Los mismos diseños en 3D (GLB), con sus animaciones |
+| `muros` | Tramos y puertas de muro, de madera y de piedra, con su JSON |
 | `ruleta` | La ruleta de la tienda, en tres capas que giran por separado |
 | `catalogo.json` | Nombre, tamaño, ancla, casillas y archivos de cada pieza |
 

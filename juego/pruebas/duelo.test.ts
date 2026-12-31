@@ -439,7 +439,7 @@ describe('los barcos', () => {
     const { d, e } = conMuelle('lago');
     d.ordenar(0, { o: 'crear', e: e.id, t: 'galera' });
     pasos(d, 20);
-    const g = d.gente(0).find((u) => u.t === 'galera')!, [tx, ty] = d.libre(g.x, g.y, d.regionDe(d.centro(0)!)), r = nace(d, 1, 'golem', tx, ty);
+    const g = d.gente(0).find((u) => u.t === 'galera')!, [tx, ty] = d.libre(0, g.x, g.y, d.regionDe(d.centro(0)!)), r = nace(d, 1, 'golem', tx, ty);
     pasos(d, 0.5);
     d.ordenar(0, { o: 'atacar', u: [g.id], a: r.id });
     const tiros = pasos(d, 12).filter((s) => s.s === 'tiro' && s.t.de === g.id);
@@ -617,7 +617,7 @@ describe('cuando cae la Gran Tinaja', () => {
 
 describe('los grupos', () => {
   it('dos que van al mismo punto desde lados opuestos no se traban', () => {
-    const d = new Duelo(5, 'pradera'), c = d.centro(0)!, [x, y] = d.libre(c.x + 5, c.y + 5, d.regionDe(c));
+    const d = new Duelo(5, 'pradera'), c = d.centro(0)!, [x, y] = d.libre(0, c.x + 5, c.y + 5, d.regionDe(c));
     const l = [-0.25, 0.25].map((k) => nace(d, 0, 'espadachina', x + k, y));
     for (const u of l) { u.tarea = { h: 'ir', x, y: y + 4 }; u.via = [[x, y], [x, y + 4]]; u.iv = 0; }
     pasos(d, 6);
@@ -652,22 +652,24 @@ describe('los grupos', () => {
 
   it('nadie nace en un hueco sin salida', () => {
     const d = new Duelo(5, 'pradera'), c = d.centro(0)!, reg = d.regionDe(c);
-    d.solido.fill(1);
-    // un hueco pegado a la Gran Tinaja, y el resto de la tierra del otro lado
-    d.solido[(c.y0 + 1) * LADO_D + c.x0 - 1] = 0;
-    for (let y = c.y0 - 4; y < c.y0 + 8; y++) for (let x = c.x0 + c.d.lado; x < c.x0 + c.d.lado + 8; x++) d.solido[y * LADO_D + x] = 0;
+    for (const suelo of d.suelo) {
+      suelo.fill(1);
+      // un hueco pegado a la Gran Tinaja, y el resto de la tierra del otro lado
+      suelo[(c.y0 + 1) * LADO_D + c.x0 - 1] = 0;
+      for (let y = c.y0 - 4; y < c.y0 + 8; y++) for (let x = c.x0 + c.d.lado; x < c.x0 + c.d.lado + 8; x++) suelo[y * LADO_D + x] = 0;
+    }
     (d as unknown as { revuelto: boolean }).revuelto = true;
-    expect(d.libre(c.x0 - 0.5, c.y0 + 1.5, reg)[0]).toBeGreaterThan(c.x0 + c.d.lado);
+    expect(d.libre(0, c.x0 - 0.5, c.y0 + 1.5, reg)[0]).toBeGreaterThan(c.x0 + c.d.lado);
   });
 
   it.each(MAPA_IDS)('%s: todos llegan adonde los mandan', (id) => {
     const n = azar(MAPA_IDS.indexOf(id) + 1), tipos: UnidadId[] = ['lancero', 'arquera', 'espadachina', 'caballero', 'jinete', 'golem'];
     for (let s = 1; s <= 24; s++) {
       const d = descubierto(new Duelo(s * 7919, id), 0), c = d.centro(0)!, reg = d.regionDe(c), [ex, ey] = CENTROS_D[1];
-      const l = Array.from({ length: 16 }, (_, i) => { const [x, y] = d.libre(c.x + 1 + n() * 6, c.y + 1 + n() * 6, reg); return nace(d, 0, tipos[Math.floor(n() * (i % 2 ? 6 : 3))], x, y); });
+      const l = Array.from({ length: 16 }, (_, i) => { const [x, y] = d.libre(0, c.x + 1 + n() * 6, c.y + 1 + n() * 6, reg); return nace(d, 0, tipos[Math.floor(n() * (i % 2 ? 6 : 3))], x, y); });
       for (let o = 0; o < 4; o++) {
         let x = 0, y = 0;
-        do [x, y] = d.libre(n() * LADO_D, n() * LADO_D, reg); while (Math.hypot(x - ex, y - ey) < 16);
+        do [x, y] = d.libre(0, n() * LADO_D, n() * LADO_D, reg); while (Math.hypot(x - ex, y - ey) < 16);
         const van = l.filter(() => n() < 0.6);
         d.ordenar(0, { o: 'ir', u: van.map((u) => u.id), x, y });
         for (let i = 0; i < 75 / PASO_D && van.some((u) => u.tarea.h === 'ir'); i++) d.paso();
@@ -684,7 +686,7 @@ describe('quien ya está parado al lado', () => {
     for (let y = y0 - 1; y <= y0 + n; y++) for (let x = x0 - 1; x <= x0 + n; x++) if (x < x0 || y < y0 || x >= x0 + n || y >= y0 + n) for (const [a, b] of [[0.5, 0.5], [0.03, 0.03], [0.97, 0.03], [0.03, 0.97], [0.97, 0.97]]) l.push([x + a, y + b]);
     return l;
   };
-  const libre = (d: Duelo, u: Unidad, [x, y]: [number, number]) => { const [a, b] = d.libre(x, y, u.reg); return a === x && b === y; };
+  const libre = (d: Duelo, u: Unidad, [x, y]: [number, number]) => { const [a, b] = d.libre(u.j, x, y, u.reg); return a === x && b === y; };
   const para = (u: Unidad, [x, y]: [number, number]) => { u.x = u.ax = u.cx = x; u.y = u.ay = u.cy = y; };
 
   it('construye desde cualquier punta de la casilla', () => {
