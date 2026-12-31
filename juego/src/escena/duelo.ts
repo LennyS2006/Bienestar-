@@ -263,6 +263,8 @@ export class EscenaDuelo extends Phaser.Scene {
       const alto = Math.max(40 * k, q.displayHeight * q.originY * 0.8);
       if (Math.abs(q.x - x) < Math.max(26 * k, q.displayWidth * 0.2) && y < q.y + 16 * k && y > q.y - alto && q.depth > prof) { prof = q.depth; nodo = this.d.nodo(id) ?? null; }
     }
+    // el dedo sobre un edificio propio busca el edificio, no a quien quedó atrás o pasa cerca
+    if (mia && edificio?.j === yo && (dm > 13 * k || mia.x - mia.y < edificio.x - edificio.y)) mia = null;
     return { mia, otra, edificio, nodo };
   }
 
@@ -317,7 +319,7 @@ export class EscenaDuelo extends Phaser.Scene {
       suena('toque');
       return;
     }
-    if (hay.edificio && hay.edificio.j === yo && !(gente.length && aldeanos.length < gente.length)) { this.eligeEdificio(hay.edificio.id); suena('toque'); return; }
+    if (hay.edificio && hay.edificio.j === yo) { this.eligeEdificio(hay.edificio.id); suena('toque'); return; }
     if (gente.length) {
       const o = { u: gente.map((u) => u.id), x: cx, y: cy };
       if (!this.manda({ o: 'ir', ...o })) return;

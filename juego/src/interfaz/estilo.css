@@ -591,9 +591,9 @@ input[type=text], input[type=email], input[type=password] { width: 100%; min-wid
 .d-fila button { position: relative; width: 33px; height: 42px; display: grid; place-items: center; padding-bottom: 6px; border-radius: 9px; background: var(--crema-2); }
 .d-fila .barra { position: absolute; left: 3px; right: 3px; bottom: 3px; height: 5px; }
 .d-fila small { max-width: 62px; margin-left: 3px; font-size: 11.5px; line-height: 1.1; color: var(--tinta-2); }
-.d-guia { position: absolute; left: calc(var(--izq) + 8px); top: calc(var(--arriba) + 46px); max-width: 262px; display: flex; align-items: center; gap: 8px; padding: 7px 9px 6px 11px; border-radius: 5px 15px 15px; background: var(--crema); box-shadow: 0 3px 0 var(--crema-3), 0 5px 12px rgba(43, 26, 20, .35); text-align: left; font-size: 13.5px; font-weight: 700; line-height: 1.2; }
+.d-guia { position: absolute; left: calc(var(--izq) + 8px); top: calc(var(--arriba) + 46px); max-width: 262px; display: flex; align-items: center; gap: 8px; padding: 7px 5px 6px 11px; border-radius: 5px 15px 15px; background: var(--crema); box-shadow: 0 3px 0 var(--crema-3), 0 5px 12px rgba(43, 26, 20, .35); pointer-events: none; text-align: left; font-size: 13.5px; font-weight: 700; line-height: 1.2; }
 .d-guia b { flex: none; font: 700 14px Grandstander; color: var(--barro); }
-.d-guia i { flex: none; font: 700 22px/1 Grandstander; color: var(--tinta-2); }
+.d-guia button { flex: none; width: 36px; height: 36px; margin: -6px 0; font: 700 22px/1 Grandstander; color: var(--tinta-2); pointer-events: auto; }
 .d-guia.nueva { animation: cae .3s cubic-bezier(.2, .9, .3, 1.3); }
 .duelo.esperando::after { content: attr(data-espera); position: absolute; left: 50%; top: 40%; transform: translateX(-50%); width: max-content; max-width: 86%; text-align: center; padding: 10px 20px; border-radius: 16px; background: var(--noche); color: #fff; font: 700 18px Grandstander; }
 .d-fin { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 26px; }

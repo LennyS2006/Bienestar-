@@ -181,7 +181,7 @@ export class DueloUI {
         rapido('libres', retrato('aldeano', 32), 'Libres', () => this.libre()),
         rapido('ejercito', dib('i_ataque', 27), 'Ejército', () => this.ejercito()),
         rapido('aldea', dib('i_poblacion', 27), 'Aldea', () => { const q = d.centro(yo); if (!q) return; suena('toque'); this.e.eligeEdificio(q.id); this.e.mirar(q.x, q.y); })),
-      h('button', { type: 'button', class: 'd-guia oculta', al: { click: () => { this.pasos = []; suena('cierra'); this.pintar(); } } }),
+      h('div', { class: 'd-guia oculta' }),
       h('footer', null, this.plano.nodo, h('div', { class: 'd-mando oculta' })));
     this.ui.raiz.append(this.barra);
     this.pintar();
@@ -462,7 +462,7 @@ export class DueloUI {
       { texto: 'Toca la Gran Tinaja y llama a más aldeanos', listo: () => (centro()?.cola.length ?? 0) > 0 || mios().length > 5, marca: centro, boton: 'u-aldeano' },
       { texto: 'Hace falta lugar: elige un aldeano, toca Construir y pon una casa', listo: () => tiene('casa'), marca: () => (elegido() ? null : aldeano()), boton: this.menu ? 'e-casa' : 'construir' },
       { texto: 'Levanta un cuartel y entrena lanceros', listo: () => mios().some((u) => u.t === 'lancero') || d.edificios.some((q) => q.j === yo && q.t === 'cuartel' && q.cola.length > 0), marca: () => d.edificios.find((q) => q.j === yo && q.t === 'cuartel') ?? (elegido() ? null : aldeano()), boton: tiene('cuartel') ? 'u-lancero' : 'e-cuartel' },
-      { texto: 'Mejora la Gran Tinaja: es una sola vez', listo: () => d.aldeas[yo].mejora || Boolean(centro()?.cola.some((q) => q.t === 'mejora')), marca: () => (e.elegido ? null : centro()), boton: 'mejorar' },
+      { texto: 'Mejora la Gran Tinaja: es una sola vez', listo: () => d.aldeas[yo].mejora || Boolean(centro()?.cola.some((q) => q.t === 'mejora')), marca: () => (d.edificio(e.elegido)?.t === 'centro' ? null : centro()), boton: 'mejorar' },
       { texto: 'Encuentra la Gran Tinaja del rival y derríbala', listo: () => Boolean(d.centro(yo ? 0 : 1)?.visto) },
     ];
   }
@@ -481,7 +481,7 @@ export class DueloUI {
     for (const e of this.barra!.querySelectorAll('.d-orden.guia')) if ((e as HTMLElement).dataset.id !== id) e.classList.remove('guia');
     if (this.pasoVisto === this.paso) return;
     this.pasoVisto = this.paso;
-    caja.replaceChildren(h('b', null, `${this.paso + 1}/${this.pasos.length}`), h('span', null, p.texto), h('i', { 'aria-label': 'Quitar la guía' }, '×'));
+    caja.replaceChildren(h('b', null, `${this.paso + 1}/${this.pasos.length}`), h('span', null, p.texto), h('button', { type: 'button', 'aria-label': 'Quitar la guía', al: { click: () => { this.pasos = []; suena('cierra'); this.pintar(); } } }, '×'));
     caja.classList.remove('nueva');
     void caja.offsetWidth;
     caja.classList.add('nueva');

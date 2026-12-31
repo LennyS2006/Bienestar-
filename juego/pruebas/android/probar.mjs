@@ -172,11 +172,11 @@ async function probarDuelo() {
   await toca(v, '.contrario.facil .boton');
   paso('el duelo empieza', await hasta(v, `${hay('.hud-batalla.duelo')} && !${hay('.cortina')}`, 60)); await espera(1500); await foto('consejos'); await calla(v);
   console.log('  cuadros por segundo:', await cuadros(v));
-  const tareas = await v.mira(ficha('comida', '.d-n'));
+  const tareas = await v.mira(ficha('comida', '.d-n')), eran = await v.mira(`parseInt(${ficha('gente', 'b')})`);
   await toca(v, '.duelo [data-id=libres]');
   paso('se le puede decir a un aldeano que recoja frutas', (await hasta(v, hay('.duelo [data-id=r-comida]'), 15)) && (await toca(v, '.duelo [data-id=r-comida]')) && (await hasta(v, `Number(${ficha('comida', '.d-n')}) > ${Number(tareas)}`, 15)));
   await toca(v, '.duelo [data-id=aldea]');
-  paso('la Gran Tinaja entrena un aldeano', (await hasta(v, hay('.duelo [data-id=u-aldeano]'), 15)) && (await toca(v, '.duelo [data-id=u-aldeano]')) && (await hasta(v, `parseInt(${ficha('gente', 'b')}) === 5`, 90)), await v.mira(ficha('gente', 'b')));
+  paso('la Gran Tinaja entrena un aldeano', (await hasta(v, hay('.duelo [data-id=u-aldeano]'), 15)) && (await toca(v, '.duelo [data-id=u-aldeano]')) && (await hasta(v, `parseInt(${ficha('gente', 'b')}) > ${eran}`, 90)), await v.mira(ficha('gente', 'b')));
   await foto('entrena');
   await toca(v, '.duelo [data-id=libres]'); await hasta(v, hay('.duelo [data-id=construir]'), 15); await toca(v, '.duelo [data-id=construir]'); await hasta(v, hay('.duelo [data-id=e-casa]'), 15); await toca(v, '.duelo [data-id=e-casa]');
   await hasta(v, hay('.d-mando .verde'), 15); await espera(1500); await foto('lugar'); await toca(v, '.d-mando .verde');
@@ -275,6 +275,14 @@ try {
       await calla(v);
       paso('el diálogo de bienvenida y el tutorial se cierran al tocar', await hasta(v, `!${hay('.velo, .tuto')}`, 10));
       await foto('aldea');
+      // mirar las notificaciones no puede achicar ni correr el juego
+      const medida = () => v.mira(`JSON.stringify([innerWidth, innerHeight, ...['.recursos', '.ajustes', '[data-id=construir]'].flatMap((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y)]; })])`);
+      const quieto = await medida(), [ancho, alto] = await v.mira('[Math.max(screen.width, screen.height) * devicePixelRatio, Math.min(screen.width, screen.height) * devicePixelRatio].map(Math.round)');
+      sh(`input swipe ${ancho >> 1} 1 ${ancho >> 1} ${alto >> 1} 250`); await espera(900); await foto('barras');
+      paso('deslizar desde arriba no corre el juego', (await medida()) === quieto, `${quieto} y ${await medida()}`);
+      await espera(4500); await foto('barras-fuera');
+      sh('cmd statusbar expand-notifications'); await espera(1500); await foto('notificaciones'); sh('cmd statusbar collapse'); await espera(2500);
+      paso('después de mirar las notificaciones queda igual', (await medida()) === quieto && alFrente(), await medida()); await foto('despues-de-notificaciones');
       paso('se abre el panel de construir', (await toca(v, '[data-id=construir]')) && (await hasta(v, hay('.hoja'), 10)));
       await espera(1800); await foto('construir');
       sh('input keyevent 4');
