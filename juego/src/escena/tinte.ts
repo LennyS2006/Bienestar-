@@ -29,9 +29,16 @@ const REGLAS: Record<string, Regla[]> = {
   huerta: [{ de: [36, 52], sat: 0.95, luz: 0.82, minima: 0.3, en: [0.6, 0, 1, 0.62], borde: 6 }],
   obra: [{ de: [30, 48], sat: 0.95, luz: 0.86, minima: 0.5, en: [0.62, 0, 1, 0.4], borde: 6 }],
   jinete: [{ de: [336, 363], sat: 0.95, luz: 0.95, minima: 0.45 }],
+  fragua: [{ de: [218, 250], sat: 1, luz: 1.12, minima: 0.2, borde: 14 }],
+  mercado: [{ de: [204, 232], sat: 1, luz: 1, minima: 0.18, en: [0.4, 0, 1, 0.56], borde: 10 }, { de: [346, 366], sat: 1, luz: 0.95, minima: 0.18, en: [0.16, 0, 0.6, 0.45], borde: 8 }],
 };
-const PIEZAS = ['centro_1', 'centro_3', 'casa', 'huerta', 'granero', 'cuartel', 'tiro', 'torre_vigia', 'castillo', 'obra', 'estandarte'];
-export const GENTE_D = ['aldeano', 'aldeana', 'lancero', 'arquera', 'espadachina', 'jinete', 'cucharon', 'golem'];
+/** Lo turquesa que cambia en el rival, cuando no es todo: el agua del bebedero sigue siendo agua. */
+const SUYO: Record<string, Regla[]> = {
+  caballeriza: [{ ...TURQUESA, minima: 0.06, en: [0, 0, 1, 0.57] }, { ...TURQUESA, en: [0, 0.57, 0.55, 1] }],
+};
+const PIEZAS = ['centro_1', 'centro_3', 'casa', 'huerta', 'granero', 'mercado', 'cuartel', 'tiro', 'caballeriza', 'fragua', 'muelle', 'torre_vigia', 'castillo', 'obra', 'estandarte'];
+export const GENTE_D = ['aldeano', 'aldeana', 'explorador', 'lancero', 'arquera', 'espadachina', 'jinete', 'caballero', 'cucharon', 'golem'];
+export const BARCOS_D = ['barca', 'balsa', 'galera'];
 
 /** El nombre que lleva un dibujo con los colores de un bando. `lado` es 0 para lo propio y 1 para lo del rival. */
 export const del = (id: string, lado: number) => `${id}@${lado}`;
@@ -63,7 +70,7 @@ export function tiñe(img: ImageData, tono: number, reglas: Regla[]): void {
   }
 }
 
-const reglasDe = (id: string, lado: number): Regla[] => (lado ? [...(REGLAS[id] ?? []), TURQUESA] : REGLAS[id] ?? []);
+const reglasDe = (id: string, lado: number): Regla[] => (lado ? [...(REGLAS[id] ?? []), ...(SUYO[id] ?? [TURQUESA])] : REGLAS[id] ?? []);
 
 function lienzo(w: number, h: number): CanvasRenderingContext2D {
   const c = document.createElement('canvas');
@@ -72,7 +79,7 @@ function lienzo(w: number, h: number): CanvasRenderingContext2D {
   return c.getContext('2d', { willReadFrequently: true })!;
 }
 
-/** Trae la lámina con el castillo. */
+/** Trae la lámina con lo que solo aparece en los duelos. */
 async function cargarCastillo(juego: Phaser.Game): Promise<void> {
   if (juego.textures.exists('duelo')) return;
   const { default: a } = (await import('../datos/duelo.json')) as unknown as { default: { textures: { image: string; frames: unknown[] }[] } };
@@ -82,8 +89,8 @@ async function cargarCastillo(juego: Phaser.Game): Promise<void> {
   cuadrosDeVida(juego.textures.get('duelo'));
 }
 
-/** Deja listos los edificios y la gente de los dos bandos, cada uno con su color. */
-export async function vestir(juego: Phaser.Game): Promise<void> {
+/** Deja listos los edificios y la gente de los dos bandos, cada uno con su color. Los barcos, solo si hay agua: ocupan bastante memoria. */
+export async function vestir(juego: Phaser.Game, agua = true): Promise<void> {
   await cargarCastillo(juego);
   const t = juego.textures;
   for (const lado of [0, 1]) {
@@ -113,7 +120,7 @@ export async function vestir(juego: Phaser.Game): Promise<void> {
     tela.refresh();
     for (const id of PIEZAS) DIBUJOS[del(id, lado)] = DIBUJOS[id];
   }
-  await Promise.all(GENTE_D.flatMap((id) => (['camina', 'ataca'] as Accion[]).map(async (a) => {
+  await Promise.all([...GENTE_D, ...(agua ? BARCOS_D : [])].flatMap((id) => (['camina', 'ataca'] as Accion[]).map(async (a) => {
     const d = DIBUJOS[id].anim?.[a];
     if (!d || ([0, 1].every((lado) => t.exists(clave(del(id, lado), a))))) return;
     await hoja(juego, id, a);
@@ -136,6 +143,6 @@ export function desvestir(juego: Phaser.Game): void {
   const t = juego.textures;
   for (const lado of [0, 1] as Bando[]) {
     if (t.exists(`duelo@${lado}`)) t.remove(`duelo@${lado}`);
-    for (const id of GENTE_D) for (const a of ['camina', 'ataca'] as Accion[]) if (t.exists(clave(del(id, lado), a))) t.remove(clave(del(id, lado), a));
+    for (const id of [...GENTE_D, ...BARCOS_D]) for (const a of ['camina', 'ataca'] as Accion[]) if (t.exists(clave(del(id, lado), a))) t.remove(clave(del(id, lado), a));
   }
 }

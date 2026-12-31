@@ -97,14 +97,16 @@ function canal(id: string, yo: Bando): Canal {
 
 // ------------------------------------------------------------ encontrarse
 
+/** De la semilla salen el mapa y todo lo que tiene adentro. */
+export const semillaNueva = (): number => crypto.getRandomValues(new Uint32Array(1))[0];
+
 /** Una sala abierta, esperando que entre alguien. */
 class Abierta {
-  readonly semilla = crypto.getRandomValues(new Uint32Array(1))[0];
   perdida = false;
   private baja: Unsubscribe | null = null;
   private listo = false;
 
-  constructor(readonly id: string, private readonly yo: Ficha, private readonly alEntrar: (s: Sala) => void) {}
+  constructor(readonly id: string, private readonly yo: Ficha, private readonly alEntrar: (s: Sala) => void, readonly semilla = semillaNueva()) {}
 
   /** La `pasajera` se borra sola si se corta la conexión. La de un código no: quien invita suele salir a mandar el mensaje. */
   async abrir(pasajera: boolean): Promise<void> {
@@ -198,12 +200,12 @@ export function buscar(yo: Ficha, alEncontrar: (s: Sala) => void, alFallar: (e: 
 }
 
 /** Abre una sala con un código corto para pasarle a alguien. */
-export async function invitar(yo: Ficha, alEntrar: (s: Sala) => void): Promise<{ codigo: string; dejar: () => void }> {
+export async function invitar(yo: Ficha, alEntrar: (s: Sala) => void, semilla = semillaNueva()): Promise<{ codigo: string; dejar: () => void }> {
   tomar();
   for (let i = 0; ; i++) {
     const codigo = clave(LARGO_CODIGO);
     let vivo = true;
-    const a = new Abierta(codigo, yo, (s) => { if (!vivo) { s.canal.cerrar(); return; } vivo = false; soltar(); alEntrar(s); });
+    const a = new Abierta(codigo, yo, (s) => { if (!vivo) { s.canal.cerrar(); return; } vivo = false; soltar(); alEntrar(s); }, semilla);
     try {
       await a.abrir(false);
       return { codigo, dejar: () => { if (!vivo) return; vivo = false; void a.borrar().finally(soltar); } };

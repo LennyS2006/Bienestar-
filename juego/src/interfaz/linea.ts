@@ -4,12 +4,13 @@ import { mensaje, nube } from '../nube/nube';
 import type { Sala } from '../nube/sala';
 import { laureles } from './comun';
 import { boton, dib, h, hoy, precio } from './dom';
+import { semillaDe, type Terreno } from './duelo';
 import type { Interfaz } from './interfaz';
 
 const LARGO = 5;
 
-/** Para jugar un duelo con otra persona: buscar a cualquiera, invitar con un código o entrar con el de alguien. */
-export function enLinea(ui: Interfaz): void {
+/** Para jugar un duelo con otra persona: buscar a cualquiera, invitar con un código o entrar con el de alguien. Quien invita elige la clase de mapa. */
+export function enLinea(ui: Interfaz, terreno: Terreno = 'azar'): void {
   /** cómo dejar de esperar; si es null, no se está esperando a nadie */
   let dejar: (() => void) | null = null, tic = 0, vivo = true, pedido = 0;
   const caja = h('section', { class: 'ventana en-linea', role: 'dialog', 'aria-label': 'Duelo en línea' });
@@ -42,7 +43,7 @@ export function enLinea(ui: Interfaz): void {
     dejar = sala.buscar(yo, juega, falla);
   });
   const invita = () => void pide('Preparando la sala', 'Un momento…', async ({ sala, yo }, sigue) => {
-    const s = await sala.invitar(yo, juega);
+    const s = await sala.invitar(yo, juega, semillaDe(terreno, sala.semillaNueva()));
     if (!sigue()) { s.dejar(); return; }
     dejar = s.dejar;
     const manda = async () => { if (await comparte(`¡Te reto a un duelo en Barro y Brasa! Entra a Mapa → Duelo → Contra otra persona y escribe este código: ${s.codigo}`)) return; try { await navigator.clipboard.writeText(s.codigo); avisar('Código copiado', 'bien'); } catch { avisar(`Tu código es ${s.codigo}`); } };

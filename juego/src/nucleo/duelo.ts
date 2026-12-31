@@ -659,7 +659,7 @@ export class Duelo {
   }
 
   /** ¿Puede alguien de ese pedazo de tierra (o de agua) pararse al lado de algo? */
-  private alcanzable(reg: number, x0: number, y0: number, n: number): boolean {
+  alcanzable(reg: number, x0: number, y0: number, n: number): boolean {
     for (let y = y0 - 1; y <= y0 + n; y++) for (let x = x0 - 1; x <= x0 + n; x++) {
       if (x >= x0 && y >= y0 && x < x0 + n && y < y0 + n) continue;
       const c = celda(x, y);

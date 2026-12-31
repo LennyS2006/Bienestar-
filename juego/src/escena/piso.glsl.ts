@@ -13,6 +13,7 @@ uniform vec4 uMapa;     // x0, y0, ancho y alto de los datos, en casillas
 uniform vec4 uAjuste;   // tiempo, rejilla, velo, casillas por píxel de pantalla
 uniform vec3 uTinte;    // color de lo que todavía no se abrió
 uniform float uBrasa;   // cuánto laten las grietas encendidas del suelo
+uniform vec3 uHierba;   // cuánto cambia el color del pasto: otoño, sequía
 
 #define T uAjuste.x
 
@@ -40,6 +41,7 @@ vec3 blando(float t, vec2 p, vec3 grande) {
   if (t < 2.5) {
     c *= mix(vec3(0.80, 0.90, 0.84), vec3(1.10, 1.06, 0.92), v);
     if (t > 0.5 && t < 1.5) c *= vec3(0.93, 0.98, 0.90);
+    c = min(c * uHierba, vec3(1.0));
   } else c *= mix(0.92, 1.06, v);
   return c;
 }

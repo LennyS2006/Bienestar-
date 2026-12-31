@@ -7,7 +7,7 @@ import { DUELOS_DIA } from '../nucleo/juego';
 import type { Costo, ResecoId, TropaId } from '../nucleo/tipos';
 import { laureles, pestanas } from './comun';
 import { boton, cuenta, dib, estrellas, h, hoy, precio, retrato } from './dom';
-import { CONTRARIOS } from './duelo';
+import { CONTRARIOS, type Terreno } from './duelo';
 import type { Interfaz, Panel } from './interfaz';
 import { enLinea } from './linea';
 
@@ -70,15 +70,22 @@ function fortalezas(ui: Interfaz): HTMLElement[] {
 }
 
 /** Los duelos de aldeas: contra la máquina o contra otra persona. */
+const TERRENOS: [Terreno, string][] = [['azar', 'al azar'], ['agua', 'con agua'], ['seco', 'sin agua']];
+let terreno = 0;
+/** En qué clase de mapa se quiere jugar. */
+export const terrenoElegido = (): Terreno => TERRENOS[terreno][0];
+
 function duelos(ui: Interfaz): HTMLElement[] {
   const j = app.juego, quedan = j.duelosConPremio(hoy()), ganados = j.medida('duelo');
+  const donde = h('button', { type: 'button', class: 'terreno', al: { click: () => { terreno = (terreno + 1) % TERRENOS.length; suena('toque'); pon(); } } }), pon = () => donde.replaceChildren(dib('i_mapa', 22), h('span', null, 'Mapa'), h('b', null, TERRENOS[terreno][1]));
+  pon();
   return [
     h('section', { class: 'duelo-cabeza' }, dib('castillo', 66, 86), h('div', { class: 'medio' }, h('strong', null, 'Duelo de aldeas'), h('small', null, 'Las dos empiezan iguales. Junta, construye y derriba la Gran Tinaja del rival.'),
-      h('span', { class: 'junto' }, h('span', { class: 'par' }, dib('i_trofeo', 20), h('b', null, `${ganados} ${ganados === 1 ? 'ganado' : 'ganados'}`)), h('span', { class: 'par' }, dib('i_cofre', 20), h('b', null, quedan ? `${quedan} de ${DUELOS_DIA} premios hoy` : 'Premios de hoy cobrados')))), boton('Contra otra persona', () => enLinea(ui), { clase: 'verde' })),
+      h('span', { class: 'junto' }, h('span', { class: 'par' }, dib('i_trofeo', 20), h('b', null, `${ganados} ${ganados === 1 ? 'ganado' : 'ganados'}`)), h('span', { class: 'par' }, dib('i_cofre', 20), h('b', null, quedan ? `${quedan} de ${DUELOS_DIA} premios hoy` : 'Premios de hoy cobrados')))), donde, boton('Contra otra persona', () => enLinea(ui, terrenoElegido()), { clase: 'verde' })),
     h('div', { class: 'contrarios' }, (Object.keys(CONTRARIOS) as NivelRival[]).map((n) => {
       const c = CONTRARIOS[n], q = j.premioDuelo(n, hoy()), veces = j.medida(`duelo:${n}`);
       return h('article', { class: `contrario ${n}` }, h('header', null, retrato(c.retrato, 50), h('div', null, h('strong', null, c.nombre), h('i', { class: 'fama' }, veces ? `${c.fama} · ${veces}` : c.fama, veces > 0 && dib('i_trofeo', 14)))), h('small', null, c.texto),
-        h('p', { class: 'junto' }, precio(q.premio, true, 15), laureles(q.laureles, 16)), boton('Jugar', () => void ui.duelo.contraMaquina(n), { clase: 'chico' }));
+        h('p', { class: 'junto' }, precio(q.premio, true, 15), laureles(q.laureles, 16)), boton('Jugar', () => void ui.duelo.contraMaquina(n, terrenoElegido()), { clase: 'chico' }));
     })),
   ];
 }

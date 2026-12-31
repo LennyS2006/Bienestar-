@@ -31,6 +31,8 @@ export interface OpcionesPiso {
   texturas?: Record<string, string>;
   /** de 0 a 1: cuánto laten las grietas encendidas */
   brasa?: number;
+  /** por cuánto se multiplica el color del pasto */
+  hierba?: [number, number, number];
 }
 /** muestras de la distancia a la costa por casilla */
 const F = 4;
@@ -119,7 +121,7 @@ export class Piso {
     this.datos.setFilter(Phaser.Textures.FilterMode.NEAREST);
     const tinte = Phaser.Display.Color.IntegerToRGB(this.op.tinte ?? 0xffffff);
     const nombres = ['uDatos', 'uCosta', 'uRuido', 'uPasto', 'uFlorido', 'uTierra', 'uArena', 'uNieve', 'uSeco', 'uDuro'];
-    const iniciales: Record<string, unknown> = { uMapa: [this.mapa.x0 - this.margen, this.mapa.y0 - this.margen, W, H], uTinte: [tinte.r / 255, tinte.g / 255, tinte.b / 255], uVista: this.vista, uAjuste: this.ajuste, uBrasa: this.op.brasa ?? 0 };
+    const iniciales: Record<string, unknown> = { uMapa: [this.mapa.x0 - this.margen, this.mapa.y0 - this.margen, W, H], uTinte: [tinte.r / 255, tinte.g / 255, tinte.b / 255], uVista: this.vista, uAjuste: this.ajuste, uBrasa: this.op.brasa ?? 0, uHierba: this.op.hierba ?? [1, 1, 1] };
     const texturas = [...TEXTURAS];
     for (const [t, otra] of Object.entries(this.op.texturas ?? {})) if (e.textures.exists(`piso-${otra}`)) texturas[PUESTO[t]] = `piso-${otra}`;
     nombres.forEach((q, i) => { iniciales[q] = i; });
@@ -185,7 +187,7 @@ export class Piso {
   private quieto() {
     const { mapa: m, margen: M } = this, L = new Suelo(this.escena, this.W * this.H + (m.w + m.h) * 2, this.op.profundidad ?? -1000);
     this.losas = L;
-    const x1 = m.x0 + m.w, y1 = m.y0 + m.h, base = this.op.velo ? 0xe6d6bc : 0xffffff, velo = (t: string) => IMITA[this.op.texturas?.[t] ?? ''] ?? base;
+    const x1 = m.x0 + m.w, y1 = m.y0 + m.h, base = this.op.velo ? 0xe6d6bc : 0xffffff, velo = (t: string) => IMITA[this.op.texturas?.[t] ?? ''] ?? (this.op.hierba && t.startsWith('pasto') ? this.seca : base);
     const mojada = (x: number, y: number) => this.tipo(x, y).startsWith('agua');
     const filas = (f: (x: number, y: number) => void) => { for (let s = m.x0 - M - y1 - M; s <= x1 + M - m.y0 + M; s++) for (let y = m.y0 - M; y < y1 + M; y++) { const x = s + y; if (x >= m.x0 - M && x < x1 + M) f(x, y); } };
     filas((x, y) => {
@@ -203,8 +205,11 @@ export class Piso {
       canto.sort((a, b) => a[0] - a[1] - b[0] + b[1]);
       for (const [x, y] of canto) if (!mojada(x, y)) { const t = this.tipo(x, y); L.pon(t === 'arena' || t === 'seco' ? 'bloque_arena' : t === 'nieve' ? 'bloque_nieve' : 'bloque_pasto', x, y, this.tinte(x, y)); }
     }
-    filas((x, y) => { if (this.dentro(x, y)) this.fichas.set((y - m.y0) * m.w + x - m.x0, L.pon(this.tipo(x, y), x, y, m.mar ? this.tinte(x, y) : velo(this.tipo(x, y)))); });
+    filas((x, y) => { if (this.dentro(x, y)) this.fichas.set((y - m.y0) * m.w + x - m.x0, L.pon(this.tipo(x, y), x, y, m.mar && !this.op.hierba ? this.tinte(x, y) : velo(this.tipo(x, y)))); });
   }
+
+  /** El color del pasto para las casillas sueltas, que solo pueden oscurecerse. */
+  private get seca(): number { const q = this.op.hierba!, m = Math.max(...q), [r, g, b] = q.map((v) => Math.round((v / m) * 255)); return (r << 16) | (g << 8) | b; }
 
   private tinte(x: number, y: number): number {
     return this.mapa.niebla(x, y) > 0.5 ? this.op.tinte ?? 0xffffff : 0xffffff;

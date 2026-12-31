@@ -74,6 +74,8 @@ export const esTropa = (t: UnidadId) => !UNIDADES[t].civil;
 
 export interface DatosEdificio {
   nombre: string;
+  /** el nombre para un botón chico */
+  corto?: string;
   /** casillas por lado */
   lado: number;
   vida: number;
@@ -101,7 +103,7 @@ export const EDIFICIOS_D: Record<EdificioId, DatosEdificio> = {
   deposito: { nombre: 'Depósito', lado: 2, vida: 480, costo: { madera: 50 }, seg: 9, vista: 4.5, recibe: 'aldeano', dibujo: 'granero', texto: 'Ponlo cerca del monte o de la mina: caminan menos.' },
   mercado: { nombre: 'Mercado', lado: 3, vida: 900, costo: { madera: 130 }, seg: 17, vista: 5, dibujo: 'mercado', texto: 'Cambia un recurso por otro.' },
   cuartel: { nombre: 'Cuartel', lado: 3, vida: 1100, costo: { madera: 120 }, seg: 19, vista: 5.5, dibujo: 'cuartel', texto: 'Entrena lanceros y espadachinas.' },
-  tiro: { nombre: 'Campo de tiro', lado: 3, vida: 1000, costo: { madera: 130 }, seg: 19, vista: 5.5, dibujo: 'tiro', texto: 'Entrena arqueras.' },
+  tiro: { nombre: 'Campo de tiro', corto: 'Tiro', lado: 3, vida: 1000, costo: { madera: 130 }, seg: 19, vista: 5.5, dibujo: 'tiro', texto: 'Entrena arqueras.' },
   caballeriza: { nombre: 'Caballeriza', lado: 3, vida: 1050, costo: { madera: 150 }, seg: 21, vista: 5.5, dibujo: 'caballeriza', texto: 'Entrena exploradores, jinetes y caballeros.' },
   fragua: { nombre: 'Fragua', lado: 2, vida: 800, costo: { madera: 120, piedra: 30 }, seg: 18, vista: 4.5, dibujo: 'fragua', texto: 'Mejora a tus tropas: más daño y más vida.' },
   muelle: { nombre: 'Muelle', lado: 2, vida: 950, costo: { madera: 100 }, seg: 16, vista: 6, recibe: 'barca', agua: true, dibujo: 'muelle', texto: 'Se construye en la orilla. Hace barcos.' },
