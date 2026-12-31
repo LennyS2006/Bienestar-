@@ -11,7 +11,7 @@ export const CONSEJOS: string[] = [
   'Si unos Resecos acampan cerca, sácalos pronto: se llevan una parte de cada cosecha.',
   'Cuando el suelo se pone rojo, saca a tu gente de ahí.',
   'Un dragón con hambre no crece. Toca la burbuja de comida.',
-  'En un asalto, rompe primero las torres que le tiran a los grupos.',
+  'En los asaltos, destruye primero las torres con daño de área.',
   'Junta dos dragones adultos en el Nidal: a veces nace algo que nadie vio antes.',
   'Las tareas de hoy cambian cada mañana. El cofre también.',
   'Una casa mejorada no solo rinde más: también cambia de aspecto.',
@@ -22,5 +22,6 @@ export const CONSEJOS: string[] = [
   'En un desafío nadie pierde nada. Es entre vecinos.',
   'Las murallas no son para siempre. Tampoco hace falta: alcanza con ganar tiempo.',
   'Si te llevas un huevo de una batalla, el horno hace el resto.',
+  'En un duelo, a los dragones casi solo les llegan las flechas y otros dragones.',
   'La ruleta de la tienda regala un dragón por semana.',
 ];

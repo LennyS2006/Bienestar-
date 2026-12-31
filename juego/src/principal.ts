@@ -108,7 +108,7 @@ async function arrancar(): Promise<void> {
   const motor = app.motor = crearMotor();
   await new Promise<void>((r) => (motor.isBooted ? r() : motor.events.once('ready', () => r())));
   noTildar(motor);
-  await cargarLaminas(motor, (n) => { tubo.style.transform = `scaleX(${n})`; });
+  await cargarLaminas(motor, (n) => { tubo.style.width = `${n * 100}%`; });
   app.juego.revisar();
   app.juego.prepararDia(hoy());
   motor.scene.add('Campo', Campo, false);

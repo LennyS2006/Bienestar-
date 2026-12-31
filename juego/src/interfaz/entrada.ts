@@ -9,7 +9,7 @@ export type Paso = 'menu' | 'crear' | 'entrar';
 const escrito = { nombre: '', correo: '' };
 
 /** La misma portada de la carga: una se apaga encima de la otra y parece que nunca se fue. */
-const portada = () => h('div', { class: 'portada', 'aria-hidden': 'true' }, ['cielo', 'aldea', 'dragon', 'gente'].map((q) => h('img', { class: `p-${q}`, src: `./portada/ancha_${q}.webp`, alt: '' })), Array.from({ length: 7 }, () => h('s')));
+const portada = () => h('div', { class: 'portada', 'aria-hidden': 'true' }, h('div', { class: 'lamina' }, h('img', { src: './portada/carga.webp', alt: '' }), h('i', { class: 'p-llama' }), h('i', { class: 'p-brasas' })), Array.from({ length: 7 }, () => h('s')));
 
 const correoBien = (t: string) => /^\S+@\S+\.\S{2,}$/.test(t);
 
@@ -22,7 +22,7 @@ export interface Entrada { atras(): boolean; fin: Promise<void> }
 export function abrirEntrada(ui: Interfaz, primero: Paso = 'menu'): Entrada {
   let paso = primero, ocupado = false, cerrada = false, listo = () => {};
   const fin = new Promise<void>((r) => { listo = r; });
-  const lugar = h('div', { class: 'puerta' }), e = h('section', { class: 'inicio', role: 'dialog', 'aria-label': 'Entrar al juego' }, portada(), h('h1', null, 'Barro ', h('span', null, 'y Brasa')), lugar);
+  const lugar = h('div', { class: 'puerta' }), e = h('section', { class: 'inicio', role: 'dialog', 'aria-label': 'Entrar al juego' }, portada(), h('h1', { class: 'oculto' }, 'Barro y Brasa'), lugar);
 
   const salir = () => {
     if (cerrada) return;

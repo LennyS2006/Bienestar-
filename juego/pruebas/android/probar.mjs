@@ -36,7 +36,7 @@ async function parte([left, top, width, height], es) {
 /** El cartel de bienvenida, por el color del papel en la mitad de abajo. La portada y la carga no tienen nada así. */
 const cartel = () => parte([0, 50, 100, 50], (r, g, b) => r > 235 && g > 222 && b > 195 && r - b > 10);
 /** La entrada, por el verde del botón «Crear cuenta». */
-const entrada = () => parte([16, 53, 17, 10], (r, g, b) => r < 70 && g > 95 && g < 150 && b > 80 && b < 140);
+const entrada = () => parte([16, 60, 17, 6], (r, g, b) => r < 70 && g > 95 && g < 150 && b > 80 && b < 140);
 /** Si en la pantalla hay letras claras y nada oscuro: la página de aviso, y no la portada con el dragón. */
 async function seLeeElAviso() {
   const d = await sharp(captura()).resize(480, 240, { fit: 'fill' }).removeAlpha().raw().toBuffer();

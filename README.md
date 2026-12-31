@@ -19,6 +19,7 @@ El género es libre: construir por casillas, juntar recursos, entrenar tropas y 
 | `suelo` | Texturas de suelo que se repiten sin que se note la unión |
 | `vida` | Capas de lo que gira, se mueve o se enciende de noche: aspas, banderas, ventanas |
 | `modelos` | Los mismos diseños en 3D (GLB), con sus animaciones |
+| `marca` | Los dibujos del ícono y de la pantalla de carga |
 | `muros` | Tramos y puertas de muro, de madera y de piedra, con su JSON |
 | `ruleta` | La ruleta de la tienda, en tres capas que giran por separado |
 | `catalogo.json` | Nombre, tamaño, ancla, casillas y archivos de cada pieza |
@@ -80,7 +81,7 @@ Los colores están al principio de `taller.py`.
 
 ## Antes de publicar
 
-- Todo el arte sale del código de esta carpeta. No se copiaron ni calcaron archivos de otros juegos y no hay recursos de terceros.
+- El ícono y la pantalla de carga salen de dos dibujos que aportó el dueño del juego (`arte/marca`), hechos a partir de los personajes de este paquete. Todo lo demás sale del código de esta carpeta. No se copiaron ni calcaron archivos de otros juegos y no hay recursos de terceros.
 - Busca el nombre definitivo en el registro de marcas de tu país y en las tiendas de aplicaciones.
 - Los textos, la música, el logo y las pantallas del juego también tienen que ser tuyos.
 - Lo que creas con Blender es tuyo. Los scripts que usan su API, si los publicas, deben llevar una licencia compatible con la GPL ([explicación de Blender](https://www.blender.org/support/faq/)).

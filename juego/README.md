@@ -90,7 +90,7 @@ Cuando cambia la parte de Android, GitHub instala la app en teléfonos emulados 
 | `src/nube` | Firebase |
 | `android` | El proyecto de Android |
 
-La música y los efectos los hace [`herramientas/sonido.py`](../herramientas/sonido.py) con cuentas, sin grabaciones. El ícono sale de [`herramientas/icono.py`](../herramientas/icono.py).
+La música y los efectos los hace [`herramientas/sonido.py`](../herramientas/sonido.py) con cuentas, sin grabaciones. El ícono y la pantalla de carga salen de los dibujos de `arte/marca`, y los prepara [`herramientas/marca.py`](../herramientas/marca.py).
 
 ## Publicarlo en Google Play
 

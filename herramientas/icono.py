@@ -1,4 +1,4 @@
-"""Ícono y pantalla de arranque de la app: la cría de Hornalla, de cerca.
+"""El ícono anterior, la cría de Hornalla de cerca. El de ahora lo hace marca.py; de aquí queda el de un solo color (monochrome).
 
   python icono.py foto  SALIDA.png [lado]     render con fondo transparente
   python icono.py app   FOTO.png PROYECTO     escribe los recursos de Android y del navegador
