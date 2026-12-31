@@ -28,7 +28,7 @@ export class Gestos {
   ultimo = -Infinity;
   private vx = 0;
   private vy = 0;
-  private abajo: { x: number; y: number; t: number; movido: boolean; captura: boolean; mantenido: boolean } | null = null;
+  private abajo: { x: number; y: number; x0: number; y0: number; t: number; movido: boolean; captura: boolean; mantenido: boolean } | null = null;
   private pellizco: { d: number; x: number; y: number } | null = null;
   private viaje: { x: number; y: number; z: number; t: number; dura: number; x0: number; y0: number; z0: number } | null = null;
 
@@ -105,7 +105,7 @@ export class Gestos {
       this.pellizco = null;
       return;
     }
-    this.abajo = { x: p.x, y: p.y, t: performance.now(), movido: false, captura: false, mantenido: false };
+    this.abajo = { x: p.x, y: p.y, x0: this.x, y0: this.y, t: performance.now(), movido: false, captura: false, mantenido: false };
     if (this.alArrastrar?.('empieza', this.mundoX(p.x), this.mundoY(p.y))) this.abajo.captura = true;
   }
 
@@ -146,6 +146,8 @@ export class Gestos {
     this.pellizco = null;
     if (!q || !this.activos) return;
     if (q.captura) { this.alArrastrar?.('termina', this.mundoX(p.x), this.mundoY(p.y)); return; }
+    // el teléfono se quedó con el dedo, por ejemplo para bajar las notificaciones: no fue un toque, y la vista queda donde estaba
+    if (p.wasCanceled) { this.x = q.x0; this.y = q.y0; this.vx = this.vy = 0; return; }
     if (q.movido) { if (performance.now() - q.t > 70) this.vx = this.vy = 0; return; }
     this.vx = this.vy = 0;
     if (!q.mantenido) this.alTocar?.(this.mundoX(p.x), this.mundoY(p.y));
