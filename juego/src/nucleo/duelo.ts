@@ -72,6 +72,8 @@ export interface Unidad {
   foco: number; piensa: number;
   /** la mandaron a atacar: cuando termina con uno busca al siguiente, y también rompe casas */
   bravo: boolean;
+  /** todavía nadie le dio una orden: si le tira una torre se aparta. Una vez que la mandan a un lugar, ahí se queda */
+  nueva: boolean;
   /** a quién no pudo alcanzar, y hasta cuándo no lo vuelve a intentar */
   nolo: number; nohasta: number;
   /** de dónde salió a perseguir a alguien */
@@ -154,6 +156,8 @@ const GOLPE = 0.25, GESTO = 0.6;
 const OTEAR = 5, ACOMODAR = 100;
 /** quienes van y vienen trabajando no se estorban entre ellos */
 const obrero = (t: UnidadId) => t === 'aldeano' || t === 'barca';
+/** ¿Llegan hasta ahí las flechas de alguno de esos edificios? */
+const bajoTiro = (l: Edificio[], x: number, y: number) => l.some((e) => dist(x, y, e.x, e.y) < e.d.dispara!.alcance + 0.8);
 export const cargaDe = (t: UnidadId) => (t === 'barca' ? CARGA_BARCA : CARGA);
 
 /**
@@ -340,6 +344,7 @@ export class Duelo {
     if (this.fin) return 'El duelo ya terminó';
     const mios = 'u' in o ? [...new Set(o.u)].map((id) => this.unidad(id)).filter((u): u is Unidad => u?.j === j).sort((a, b) => a.id - b.id) : [];
     const aldeanos = mios.filter((u) => u.t === 'aldeano');
+    for (const u of mios) u.nueva = false;
     switch (o.o) {
       case 'ir': case 'marchar': {
         if (!mios.length) return 'No hay nadie para mandar';
@@ -557,7 +562,7 @@ export class Duelo {
     const d = UNIDADES[t], m = j ? -1 : 1, vida = this.vidaDe(j, t);
     const u: Unidad = {
       k: 'u', id: this.siguiente++, j, t, d, x, y, ax: x, ay: y, mx: m * 0.7, my: m * 0.7, vida, max: vida, reg: this.mapa.region[celda(x, y)], tarea: { h: 'nada' }, antes: null, via: [], iv: 0, carga: 0, de: null, reloj: 0, gesto: -1, pego: false,
-      foco: 0, piensa: 0, bravo: false, nolo: 0, nohasta: 0, cx: x, cy: y, puesto: -1, junta: 0, atasco: 0, anda: false, trabaja: false, dentro: [],
+      foco: 0, piensa: 0, bravo: false, nueva: true, nolo: 0, nohasta: 0, cx: x, cy: y, puesto: -1, junta: 0, atasco: 0, anda: false, trabaja: false, dentro: [],
     };
     this.unidades.push(u);
     this.porId.set(u.id, u);
@@ -1100,11 +1105,27 @@ export class Duelo {
   /** ¿Hay forma de que le pegue? A quien está del otro lado del agua, solo si le llega desde la orilla. */
   private puede(u: Unidad, a: Unidad | Edificio): boolean { return this.regionDe(a) === u.reg || this.hasta(u.x, u.y, a) <= this.alcance(u, a) || this.desde(u, a) !== null; }
 
+  /** Los edificios del rival que disparan y que una aldea ya conoce. */
+  private tiran(j: Bando): Edificio[] { return this.edificios.filter((e) => e.j !== j && e.visto && e.avance >= 1 && e.d.dispara); }
+
+  /** Si en un lugar llegan las flechas de un edificio del rival, el más cercano donde no llegan, tirando para el lado de la aldea. */
+  private amparo(j: Bando, x: number, y: number, reg: number): P | null {
+    const l = this.tiran(j), c = this.centro(j);
+    if (!bajoTiro(l, x, y)) return null;
+    let mejor: P | null = null, v = Infinity;
+    for (let i = 0; i < N; i++) {
+      if (this.mapa.region[i] !== reg || this.tapada(i)) continue;
+      const a = (i % L) + 0.5, b = Math.floor(i / L) + 0.5, q = dist(a, b, x, y) + (c ? dist(a, b, c.x, c.y) * 0.35 : 0);
+      if (q < v && !bajoTiro(l, a, b)) { v = q; mejor = [a, b]; }
+    }
+    return mejor;
+  }
+
   /** A quién conviene atacar desde acá, entre lo que se ve. Con `casas` negativo no mira los edificios. */
   private blanco(u: Unidad, radio: number, casas: number): Unidad | Edificio | null {
     const veta = this.t < u.nohasta ? u.nolo : 0;
     // quien está de guardia no se mete solo donde ya sabe que le tiran
-    const tiran = u.bravo ? [] : this.edificios.filter((e) => e.j !== u.j && e.visto && e.avance >= 1 && e.d.dispara), teme = (q: Unidad) => tiran.some((e) => dist(q.x, q.y, e.x, e.y) < e.d.dispara!.alcance + 0.8);
+    const tiran = u.bravo ? [] : this.tiran(u.j), teme = (q: Unidad) => bajoTiro(tiran, q.x, q.y);
     let mejor: Unidad | Edificio | null = null, v = Infinity;
     for (const q of this.unidades) {
       if (q.j === u.j || q.id === veta) continue;
@@ -1274,6 +1295,7 @@ export class Duelo {
     if (obrero(u.t)) { if (u.piensa <= 0 && (h === 'nada' || h === 'juntar' || h === 'obra')) this.huir(u); return; }
     if (u.t === 'explorador') { if (h === 'nada') this.huir(u); else if (h === 'explorar') { u.via = []; u.iv = 0; } return; }
     // a una torre no se le va encima por su cuenta: solo si la habían mandado a pelear
+    if (quien?.k === 'e' && u.nueva && h === 'nada' && !u.foco) { const a = this.amparo(u.j, u.x, u.y, u.reg); if (a) this.mandar(u, 'ir', a[0], a[1]); return; }
     if (h !== 'nada' || u.foco || !esTropa(u.t) || !quien || quien.k === 'n' || (quien.k === 'e' && !u.bravo) || (quien.id === u.nolo && this.t < u.nohasta) || !this.puede(u, quien)) return;
     u.foco = quien.id;
     u.piensa = 1.2;
@@ -1307,21 +1329,23 @@ export class Duelo {
     for (let i = 0; i < n; i++) { const u = l[i % l.length]; this.tirar({ de: e.id, a: u.id, j: e.j, clase: 'flecha', x0: e.x, y0: e.y, x: u.x, y: u.y, t: -i * 0.1, dura: Math.max(0.2, dist(e.x, e.y, u.x, u.y) / 11), dano, d: null, alto: true }); }
   }
 
-  /** Alguien termina su entrenamiento y sale por el lado que da a su destino. Los barcos, por el lado del agua. */
+  /** Alguien termina su entrenamiento y sale por el lado que da a su destino. Los barcos, por el lado del agua. Si ahí tira una torre, se aparta. */
   private salir(e: Edificio, t: UnidadId): void {
-    const mar = Boolean(UNIDADES[t].mar), p = e.punto, reg = this.regionDe(e), hx = p?.x ?? LADO_D / 2, hy = p?.y ?? LADO_D / 2;
+    const mar = Boolean(UNIDADES[t].mar), p = e.punto, reg = this.regionDe(e), lejos = p || obrero(t) ? null : this.amparo(e.j, e.x, e.y, reg), [hx, hy] = p ? [p.x, p.y] : lejos ?? [LADO_D / 2, LADO_D / 2];
     let x = e.x, y = e.y, d = Infinity;
     for (let b = -1; b <= e.d.lado; b++) for (let a = -1; a <= e.d.lado; a++) {
       if (a >= 0 && b >= 0 && a < e.d.lado && b < e.d.lado) continue;
       const u = e.x0 + a + 0.5, v = e.y0 + b + 0.5, c = celda(u, v);
       if (c < 0 || this.mapa.region[c] !== reg || this.tapada(c)) continue;
-      const q = mar && !p ? this.mapa.costa(u, v) : dist(u, v, hx, hy);
+      const q = mar && !p && !lejos ? this.mapa.costa(u, v) : dist(u, v, hx, hy);
       if (q < d) { d = q; x = u; y = v; }
     }
     if (d === Infinity) [x, y] = this.libre(e.x, e.y, reg);
     const u = this.nacer(e.j, t, x, y);
     // una barca sale a pescar sola si ya se vieron peces
+    if (lejos) this.mandar(u, 'ir', lejos[0], lejos[1]);
     if (!p) { if (t === 'barca') this.oficio(u, 'comida'); return; }
+    u.nueva = false;
     if (obrero(t)) {
       const n = this.ver(p.n);
       if (n?.k === 'n' && this.regionDe(n) === reg) { if (!this.aNodo(u, n)) this.oficio(u, NODOS[n.t].r, p); return; }

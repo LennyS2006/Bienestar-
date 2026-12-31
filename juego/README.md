@@ -4,18 +4,19 @@ Un juego original de aldeas, dragones y batallas para teléfonos. Está hecho co
 
 El juego es horizontal. En Android la pantalla queda fija acostada, para cualquiera de los dos lados. En una página web vertical se dibuja girado en un teléfono y con forma horizontal en una computadora.
 
-Se puede jugar entero sin internet y sin Firebase. La nube agrega cuatro cosas: copia de la partida, cuentas para cambiar de teléfono, visitas entre personas y duelos en vivo contra otra persona.
+Se puede jugar entero sin internet y sin Firebase. La nube agrega cinco cosas: copia de la partida, cuentas para cambiar de teléfono, un nombre único para la aldea, amigos a quienes visitar y duelos en vivo contra otra persona.
 
 ## Qué trae
 
 - **La aldea.** Una isla de 48 por 48 casillas que se abre de a parcelas, con 29 construcciones de cinco niveles que van cambiando de aspecto y 40 adornos. Hay día y noche, lluvia, nieve, vecinos y animales.
-- **Tutorial.** Siete pasos cortos la primera vez, con el lugar que hay que tocar iluminado. Se puede saltar, y repasar desde Ajustes.
+- **Tutorial.** Ocho pasos cortos la primera vez, con el lugar que hay que tocar iluminado. Se puede saltar, y repasar desde Ajustes.
 - **La campaña.** Seis regiones con cuatro batallas y un jefe cada una. Cada batalla es una isla con bosque y caminos: tu gente desembarca en la playa y hay que llevarla hasta la aldea de los Resecos, con guardias y una carreta perdida en el medio. Después sigue la Grieta Honda, que no termina.
 - **Campamentos.** Cada tanto unos Resecos se instalan al lado de la aldea y se llevan una parte de las cosechas, hasta que lleves a tu gente a sacarlos.
 - **Fortalezas.** Doce para tomar. Tú eliges quién baja, dónde y cuándo.
-- **Duelos.** Una partida de estrategia en tiempo real, uno contra uno. Las dos aldeas empiezan iguales en una isla simétrica y tú decides qué hace cada aldeano: recoger frutas, talar, picar piedra, sacar oro o levantar edificios. La Gran Tinaja tiene una sola mejora, que abre el castillo. Gana quien derribe la Gran Tinaja de la otra aldea, y se lleva premios para la suya. Se juega contra la máquina, con tres rivales, o contra otra persona al azar o invitada con un código.
+- **Duelos.** Una partida de estrategia en tiempo real, uno contra uno. Las dos aldeas empiezan iguales en un mapa simétrico, que cambia cada vez y puede tener agua o no, y tú decides qué hace cada aldeano: recoger frutas, talar, picar piedra, sacar oro o levantar edificios. Al principio el mapa está tapado y se descubre con un explorador a caballo. Hay mercado para cambiar recursos, caballeriza, una fragua que mejora a las tropas y un muelle con barcas de pesca, barcazas que llevan gente y galeras que tiran de a dos flechas. La Gran Tinaja tiene una sola mejora, que abre el castillo. No hay límite de tiempo: gana quien derribe la Gran Tinaja de la otra aldea, y se lleva premios para la suya. Quien pierde peleando también recibe algo; quien se rinde, no. Se juega contra la máquina, con tres rivales, o contra otra persona al azar o invitada con un código.
 - **Desafíos amistosos.** Contra las aldeas de otras personas o tres rivales nuevos cada día, con seis ligas. Nadie pierde nada de lo que construyó.
-- **Dragones.** Once especies. Cinco solo nacen al juntar dos adultos en el Nidal.
+- **Dragones.** Once especies. Cuatro solo nacen al juntar dos adultos en el Nidal.
+- **Tienda.** Una ruleta que regala un dragón por semana, desde el primer día, y recursos a cambio de brasas.
 - **Héroes.** Cuatro, cada uno con su poder.
 - **Metas.** 37 encargos, 31 logros de tres estrellas y tareas nuevas cada día.
 
@@ -52,9 +53,11 @@ Realtime Database regala [100 teléfonos conectados a la vez y 10 GB de bajada p
 | `partidas/{uid}` | Copia de la partida, con un número que sube de a uno | Solo su dueño |
 | `aldeas/{uid}` | Nombre, nivel, encanto y la forma de la aldea | Quien tenga sesión |
 | `aldeas/{uid}/regalos` | Un regalo por vecino y por día | El dueño de la aldea |
+| `aldeas/{uid}/pedidos` | Quién te agregó como amigo | El dueño de la aldea |
+| `nombres/{clave}` | De quién es cada nombre de aldea, para que no se repitan | Quien tenga sesión |
 | `salas/{código}`, en Realtime Database | Un duelo en juego: los nombres, los niveles y las últimas órdenes | Quienes lo juegan. Se borra al terminar |
 
-Los nombres de las aldeas se eligen de una lista, así nadie puede escribir insultos ni datos personales. Desde **Ajustes** se puede borrar la cuenta con todo lo que guarda.
+Sin cuenta, el nombre de la aldea se elige de una lista. Con cuenta se puede escribir uno propio, de 3 a 16 letras, que nadie más puede usar y con el que te encuentran tus amigos. Desde **Ajustes** se puede borrar la cuenta con todo lo que guarda.
 
 ## Trabajar en el juego
 

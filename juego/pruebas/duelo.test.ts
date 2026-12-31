@@ -241,15 +241,44 @@ describe('los soldados obedecen', () => {
     return { d, q, torre };
   };
 
-  it('el que sale del cuartel no se va solo a la torre de al lado', () => {
+  const llega = (torre: Edificio, u: Unidad) => lejosDe(u, torre.x, torre.y) < torre.d.dispara!.alcance;
+
+  it('el que sale del cuartel no se va solo a la torre de al lado: se aparta de sus flechas', () => {
     const { d, q, torre } = conTorre();
+    expect(lejosDe(q, torre.x, torre.y)).toBeLessThan(torre.d.dispara!.alcance);
     expect(d.ordenar(0, { o: 'crear', e: q.id, t: 'lancero' })).toBeNull();
-    const l = pasos(d, 13), u = d.gente(0).find((g) => g.t === 'lancero')!;
+    const l = pasos(d, 40), u = d.gente(0).find((g) => g.t === 'lancero')!;
     expect(u).toBeDefined();
-    expect(u.vida, 'la torre le está tirando').toBeLessThan(u.max);
     expect(l.some((s) => s.s === 'golpe' && s.a === torre)).toBe(false);
-    expect(d.hasta(u.x, u.y, torre)).toBeGreaterThan(1.5);
     expect(torre.vida).toBe(torre.max);
+    expect(llega(torre, u)).toBe(false);
+    expect(u.vida, 'casi no lo tocan').toBeGreaterThan(u.max * 0.7);
+    expect(lejosDe(u, q.x, q.y), 'se queda cerca del cuartel').toBeLessThan(9);
+  });
+
+  it('con una bandera puesta va a la bandera, y adonde lo mandaron se queda', () => {
+    const { d, q, torre } = conTorre();
+    d.ordenar(0, { o: 'crear', e: q.id, t: 'lancero' });
+    expect(d.ordenar(0, { o: 'punto', e: q.id, x: 31.5, y: 28.5 })).toBeNull();
+    let u: Unidad | undefined;
+    for (let i = 0; i < 40 && !u; i++) { pasos(d, 1); u = d.gente(0).find((g) => g.t === 'lancero'); }
+    u!.vida = u!.max = 5000;
+    pasos(d, 9);
+    expect(lejosDe(u!, 31.5, 28.5)).toBeLessThan(1);
+    d.ordenar(0, { o: 'ir', u: [u!.id], x: 31.5, y: 24.5 });
+    pasos(d, 12);
+    expect(llega(torre, u!)).toBe(true);
+    expect(lejosDe(u!, 31.5, 24.5)).toBeLessThan(1.5);
+  });
+
+  it('si levantan una torre al lado de quien nadie mandó, se aparta', () => {
+    const d = descubierto(new Duelo(6, 'pradera'), 0), u = nace(d, 0, 'arquera', 30.5, 24.5);
+    pasos(d, 1);
+    const torre = listo(d, 1, 'torre', 34, 25);
+    expect(llega(torre, u)).toBe(true);
+    pasos(d, 9);
+    expect(llega(torre, u)).toBe(false);
+    expect(u.vida).toBeGreaterThan(u.max * 0.5);
   });
 
   it('va adonde lo mandan aunque le estén tirando, y pega solo si se lo piden', () => {
@@ -273,6 +302,7 @@ describe('los soldados obedecen', () => {
   it('no persiguen a un aldeano hasta abajo de su torre, pero sí lejos de ella', () => {
     const { d } = conTorre(), u = nace(d, 0, 'lancero', 30, 30);
     u.vida = u.max = 5000;
+    d.ordenar(0, { o: 'ir', u: [u.id], x: 30, y: 30 });
     nace(d, 1, 'aldeano', 33.2, 27.4);
     const quieto = pasos(d, 6);
     expect(quieto.some((s) => s.s === 'golpe')).toBe(false);
